@@ -360,7 +360,8 @@ func _validate() -> void:
 	for e in enemy_list:
 		var eid := str(e.get("id", ""))
 		var sp := str(e.get("sprite", ""))
-		if sp != "" and not FileAccess.file_exists("res://assets/sprites/%s.png" % sp):
+		var sp_path := "res://assets/sprites/%s.png" % sp
+		if sp != "" and not (ResourceLoader.exists(sp_path) or FileAccess.file_exists(sp_path)):
 			errors.append("敌人精灵不存在：%s (%s)" % [sp, eid])
 		if bool(e.get("is_aberration", false)):
 			ab_count += 1
@@ -421,7 +422,7 @@ func _validate() -> void:
 		"res://assets/backgrounds/room_battle_01.png",
 		"res://assets/sprites/investigator_idle.png",
 	]:
-		if not FileAccess.file_exists(path):
+		if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 			errors.append("缺少美术文件 %s" % path)
 
 

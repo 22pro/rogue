@@ -27,8 +27,14 @@ static func meta_node() -> Node:
 static func font() -> Font:
 	if _font != null:
 		return _font
+	var fpath := "res://assets/fonts/wqy-microhei.ttc"
+	if ResourceLoader.exists(fpath):
+		var res = load(fpath)
+		if res is Font:
+			_font = res
+			return _font
 	var loaded := FontFile.new()
-	var err := loaded.load_dynamic_font("res://assets/fonts/wqy-microhei.ttc")
+	var err := loaded.load_dynamic_font(fpath)
 	if err != OK:
 		push_error("中文字体加载失败：%s" % err)
 		_font = ThemeDB.fallback_font
@@ -164,7 +170,7 @@ static func badge(text: String, color := Color("f3ecdf"), bg := Color(0.14, 0.17
 static func sprite(key: String, size: int) -> TextureRect:
 	var node := TextureRect.new()
 	var path := SPRITE_DIR + key + ".png"
-	if FileAccess.file_exists(path):
+	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
 		node.texture = load(path)
 	node.custom_minimum_size = Vector2(size, size)
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
