@@ -1,0 +1,113 @@
+{
+  "_note": "被动 12。装备上限 6，持有上限 8。未装上不生效。同屏三张不重复；跨场可再抽到同一件（可持有重复）。",
+  "items": [
+    {
+      "id": "pas_stopped_watch",
+      "name": "停走的怀表",
+      "rarity": "common",
+      "icon": "passive_stopped_pocket_watch",
+      "flavor": "指针不走。你仍会在开战前看它一眼。",
+      "effect_text": "攻击间隔 ×0.95",
+      "effects": [{ "type": "mul_interval", "value": 0.95 }]
+    },
+    {
+      "id": "pas_missing_notes",
+      "name": "缺页笔记",
+      "rarity": "common",
+      "icon": "passive_torn_notebook",
+      "flavor": "中间少了几页。空白处有人用指甲划过。",
+      "effect_text": "生命上限 +15，装上时立刻回复等量",
+      "effects": [{ "type": "max_hp_bonus", "value": 15 }]
+    },
+    {
+      "id": "pas_silver_ring",
+      "name": "磨光银戒",
+      "rarity": "rare",
+      "icon": "passive_polished_silver_ring",
+      "flavor": "戒面花纹只剩轮廓。戴着时，手指不太敢用力。",
+      "effect_text": "开战时护甲 +8",
+      "effects": [{ "type": "combat_start_armor", "value": 8 }]
+    },
+    {
+      "id": "pas_damp_matches",
+      "name": "受潮火柴",
+      "rarity": "common",
+      "icon": "passive_damp_matches",
+      "flavor": "盒里还剩几根。擦不着火，但盒子一直温温的。",
+      "effect_text": "持续伤害每秒 +1",
+      "effects": [{ "type": "dot_dps_bonus", "value": 1 }]
+    },
+    {
+      "id": "pas_faded_photo",
+      "name": "褪色合影",
+      "rarity": "rare",
+      "icon": "passive_faded_group_photo",
+      "flavor": "三人站得很近。你只认得衣服，认不得脸。",
+      "effect_text": "暴击率 +5%",
+      "effects": [{ "type": "add_crit", "value": 0.05 }]
+    },
+    {
+      "id": "pas_one_earpiece",
+      "name": "单边听筒",
+      "rarity": "rare",
+      "icon": "passive_one_sided_earpiece",
+      "flavor": "只有一侧有声音。有时会传来走廊里没有的脚步。",
+      "effect_text": "生命受伤后 1 秒内攻击间隔 ×0.85，冷却 8 秒",
+      "effects": [{ "type": "on_hurt_interval_mul", "value": 0.85, "duration": 1.0, "cooldown": 8.0 }]
+    },
+    {
+      "id": "pas_library_card",
+      "name": "过期借书证",
+      "rarity": "common",
+      "icon": "passive_expired_library_card",
+      "flavor": "印章糊了。姓名栏是空的，像等你填。",
+      "effect_text": "战后稀有权重 +5，从普通里挪出",
+      "effects": [{ "type": "reward_weight_bias", "rare": 5 }]
+    },
+    {
+      "id": "pas_cracked_glasses",
+      "name": "裂开眼镜",
+      "rarity": "rare",
+      "icon": "passive_cracked_glasses",
+      "flavor": "左镜片有一道纹。戴上后，远处的门会近一点。",
+      "effect_text": "伤害 +2",
+      "effects": [{ "type": "add_damage", "value": 2 }]
+    },
+    {
+      "id": "pas_dry_ink",
+      "name": "干墨水瓶",
+      "rarity": "epic",
+      "icon": "passive_dry_ink_bottle",
+      "flavor": "瓶底结块。偶尔仍能挤出一滴，黑得过分。",
+      "effect_text": "伤害 ×1.10",
+      "effects": [{ "type": "mul_damage", "value": 1.1 }]
+    },
+    {
+      "id": "pas_molar",
+      "name": "一枚臼齿",
+      "rarity": "rare",
+      "icon": "passive_molar",
+      "flavor": "根部不整齐。握在掌心时，会觉得嘴里也痒。",
+      "effect_text": "击杀后回复 5 点生命",
+      "effects": [{ "type": "on_kill_heal", "value": 5 }]
+    },
+    {
+      "id": "pas_cold_amulet",
+      "name": "冷护身符",
+      "rarity": "epic",
+      "icon": "passive_cold_amulet",
+      "flavor": "摸上去永远凉。越想捂热，越凉。",
+      "effect_text": "单次受到的伤害不超过生命上限的四分之一",
+      "effects": [{ "type": "incoming_damage_cap_ratio", "value": 0.25 }]
+    },
+    {
+      "id": "pas_salt_crystal",
+      "name": "盐结晶瓶",
+      "rarity": "common",
+      "icon": "passive_salt_crystal_vial",
+      "flavor": "瓶里结成一坨。摇一下，像有细沙在回答。",
+      "effect_text": "对诡异敌人伤害 ×1.1",
+      "effects": [{ "type": "mul_damage_vs_tag", "tag": "eldritch", "value": 1.1 }]
+    }
+  ]
+}

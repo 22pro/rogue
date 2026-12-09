@@ -1,0 +1,46 @@
+{
+  "_note": "对照 ENGINE_LOCK.md（2026-12-08）。残屑（meta_scrap）：开局 2，普通关胜 +1，精英胜 +3；三选一同屏不重复、跨场可重复；战斗超时 60 秒判负。",
+  "player_max_hp": 100,
+  "chain_slots": 4,
+  "passive_equip_cap": 6,
+  "link_hold_cap": 8,
+  "passive_hold_cap": 8,
+  "crit_cap": 0.75,
+  "crit_multiplier": 2,
+  "multicast_cap": 3,
+  "interval_min": 0.35,
+  "battle_timeout": 60,
+  "starting_scrap": 2,
+  "altar_cost": 1,
+  "altar_refresh_cost": 1,
+  "default_weapon_id": "weapon_revolver_old",
+  "weights": [
+    { "stage": 1, "common": 80, "rare": 20, "epic": 0 },
+    { "stage": 2, "common": 70, "rare": 28, "epic": 2 },
+    { "stage": 3, "common": 60, "rare": 32, "epic": 8 },
+    { "stage": 4, "common": 50, "rare": 35, "epic": 15 },
+    { "stage": 5, "common": 40, "rare": 40, "epic": 20 },
+    { "floor": 2, "stage": 1, "depth_from": 1, "depth_to": 3, "common": 40, "rare": 40, "epic": 20 },
+    { "floor": 2, "stage": 4, "depth_from": 4, "depth_to": 6, "common": 32, "rare": 43, "epic": 25 },
+    { "floor": 2, "stage": 7, "depth_from": 7, "depth_to": 9, "common": 25, "rare": 45, "epic": 30 },
+    { "floor": 2, "stage": 10, "depth_from": 10, "depth_to": 10, "common": 20, "rare": 45, "epic": 35 },
+    { "floor": 3, "stage": 1, "depth_from": 1, "depth_to": 3, "common": 20, "rare": 45, "epic": 35 },
+    { "floor": 3, "stage": 4, "depth_from": 4, "depth_to": 6, "common": 16, "rare": 44, "epic": 40 },
+    { "floor": 3, "stage": 7, "depth_from": 7, "depth_to": 9, "common": 12, "rare": 42, "epic": 46 },
+    { "floor": 3, "stage": 10, "depth_from": 10, "depth_to": 10, "common": 10, "rare": 40, "epic": 50 }
+  ],
+  "upgrades": [
+    {
+      "id": "meta_hp_1",
+      "cost": 3,
+      "name": "加固身体",
+      "text": "生命上限 +10"
+    },
+    {
+      "id": "meta_damage_1",
+      "cost": 3,
+      "name": "磨利武器",
+      "text": "伤害 +1"
+    }
+  ]
+}

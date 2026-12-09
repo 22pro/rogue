@@ -1,0 +1,44 @@
+{
+  "_note": "试玩起点。结算顺序不可改。显示名对齐文案词表。",
+  "items": [
+    {
+      "id": "weapon_revolver_old",
+      "name": "旧左轮",
+      "rarity_tier": "primary",
+      "flavor": "转轮有点涩。打完要扳一下，像在跟谁确认「可以了」。",
+      "base_damage": 12,
+      "attack_interval": 1.2,
+      "crit_chance": 0.05,
+      "accuracy": 1.0,
+      "link_slots": 4,
+      "innate_tags": [],
+      "icon": "weapon_old_revolver"
+    },
+    {
+      "id": "weapon_folding_knife",
+      "name": "折叠刀",
+      "rarity_tier": "primary",
+      "flavor": "刀刃偏短，柄上缠过布。很适合贴身，也很适合后悔。",
+      "base_damage": 9,
+      "attack_interval": 0.75,
+      "crit_chance": 0.08,
+      "accuracy": 1.0,
+      "link_slots": 4,
+      "innate_tags": [],
+      "icon": "weapon_folding_knife"
+    },
+    {
+      "id": "weapon_flashlight_baton",
+      "name": "手电棍",
+      "rarity_tier": "primary",
+      "flavor": "前头能亮一下。亮的时候，走廊里有东西会停半拍。",
+      "base_damage": 10,
+      "attack_interval": 1.0,
+      "crit_chance": 0.03,
+      "accuracy": 1.0,
+      "link_slots": 4,
+      "innate_tags": ["flash"],
+      "icon": "weapon_flashlight_baton"
+    }
+  ]
+}

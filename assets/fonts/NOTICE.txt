@@ -1,0 +1,12 @@
+文泉驿微米黑（WenQuanYi Micro Hei）
+Copyright 2008-2009, The WenQuanYi Project Board of Trustees
+Copyright 2008-2009, Qianqian Fang
+Copyright 2008-2009, mozbug
+
+本字体以 Apache License 2.0 再分发（亦可用 GPL-3.0 加字体例外条款；本仓库选用 Apache-2.0）。
+完整许可证见同目录 Apache-2.0.txt。
+
+基于 Google Droid 字族（Copyright 2006-2008 Google Corporation / Steve Matteson, Ascender Corp.）。
+部分标点来自 Ume-Font / 和田研字体。
+
+游戏界面用它显示中文。代码与数值数据不属于该字体的许可证范围。

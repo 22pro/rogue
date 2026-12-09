@@ -1,0 +1,23 @@
+{
+  "_note": "只此三条。未列出的标签组合没有效果。",
+  "items": [
+    {
+      "id": "flash_salt",
+      "all_tags": ["flash", "salt"],
+      "effect": { "type": "delay_enemy", "value": 0.2 },
+      "note": "闪光遇到盐：命中会推迟对方的下次行动。"
+    },
+    {
+      "id": "pipe_damp",
+      "all_tags": ["pipe", "damp"],
+      "effect": { "type": "dot_duration", "value": 1 },
+      "note": "铜管接上受潮雷管：持续伤害会再多撑一会儿。"
+    },
+    {
+      "id": "vessel_salt",
+      "all_tags": ["vessel", "salt"],
+      "effect": { "type": "add_damage", "value": 2 },
+      "note": "空瓶装了盐：这一击额外增加伤害。"
+    }
+  ]
+}

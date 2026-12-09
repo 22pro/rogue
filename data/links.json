@@ -1,0 +1,120 @@
+{
+  "_note": "连携 12。链上先全部加法，再全部乘法。同屏三张不重复；跨场可再抽到同一件（可持有重复）。",
+  "items": [
+    {
+      "id": "link_brass_mag",
+      "name": "黄铜弹匣",
+      "rarity": "common",
+      "icon": "link_brass_magazine",
+      "flavor": "沉甸甸的。接上之后，枪口会多一声金属的「咔」。",
+      "effect_text": "伤害 +4",
+      "effects": [{ "type": "add_damage", "value": 4 }]
+    },
+    {
+      "id": "link_black_tape",
+      "name": "黑胶布卷",
+      "rarity": "common",
+      "icon": "link_black_tape_roll",
+      "flavor": "越缠越紧。有人说它会自己找缝。",
+      "effect_text": "攻击间隔 ×0.92",
+      "effects": [{ "type": "mul_interval", "value": 0.92 }]
+    },
+    {
+      "id": "link_copper_pipe",
+      "name": "一截铜管",
+      "rarity": "common",
+      "icon": "link_copper_pipe",
+      "flavor": "两端都能接。像故意留的接口。",
+      "effect_text": "链上记为铜管",
+      "effects": [{ "type": "tag", "tag": "pipe" }]
+    },
+    {
+      "id": "link_damp_detonator",
+      "name": "受潮雷管",
+      "rarity": "rare",
+      "icon": "link_damp_detonator",
+      "flavor": "纸皮发软。你知道不该摇，但手还是会想碰一下。",
+      "effect_text": "命中后每秒 3 点，持续 3 秒",
+      "effects": [
+        { "type": "on_hit_dot", "dps": 3, "duration": 3 },
+        { "type": "tag", "tag": "damp" }
+      ]
+    },
+    {
+      "id": "link_cracked_lens",
+      "name": "裂口镜片",
+      "rarity": "rare",
+      "icon": "link_cracked_lens",
+      "flavor": "只剩半片。透过它看准星，准星会多一个影子。",
+      "effect_text": "暴击率 +12%",
+      "effects": [{ "type": "add_crit", "value": 0.12 }]
+    },
+    {
+      "id": "link_salt_packet",
+      "name": "粗盐纸包",
+      "rarity": "common",
+      "icon": "link_coarse_salt_packet",
+      "flavor": "纸角渗白霜。撒在链路上时，空气会干一点。",
+      "effect_text": "链上记为盐",
+      "effects": [{ "type": "tag", "tag": "salt" }]
+    },
+    {
+      "id": "link_chapel_clasp",
+      "name": "教堂铜扣",
+      "rarity": "rare",
+      "icon": "link_church_copper_button",
+      "icon_aliases": ["church_copper_button"],
+      "flavor": "扣眼磨亮了。扣上后，链路像被谁收好。",
+      "effect_text": "伤害 ×1.15",
+      "effects": [{ "type": "mul_damage", "value": 1.15 }]
+    },
+    {
+      "id": "link_formula_scrap",
+      "name": "公式纸条",
+      "rarity": "rare",
+      "icon": "link_formula_scrap",
+      "flavor": "字迹挤在格子里。贴上后，开火节奏会跟着纸上的拍子走。",
+      "effect_text": "攻击间隔 -0.10 秒",
+      "effects": [{ "type": "add_interval", "value": -0.1 }]
+    },
+    {
+      "id": "link_empty_vial",
+      "name": "空药瓶",
+      "rarity": "common",
+      "icon": "link_empty_vial",
+      "flavor": "标签撕干净了。瓶口刚好能卡住某节链路。",
+      "effect_text": "链上记为瓶",
+      "effects": [{ "type": "tag", "tag": "vessel" }]
+    },
+    {
+      "id": "link_fishhooks",
+      "name": "鱼钩串",
+      "rarity": "rare",
+      "icon": "link_fishhooks",
+      "flavor": "钩尖还挂着干涸的丝。甩起来时，更像在钓什么。",
+      "effect_text": "连射 +1，最多 3 发",
+      "effects": [{ "type": "multicast", "value": 1 }]
+    },
+    {
+      "id": "link_silver_spoon",
+      "name": "银质小勺",
+      "rarity": "epic",
+      "icon": "link_silver_spoon",
+      "flavor": "勺背刻着缩写。碰到金属会轻轻响一声，像礼貌的敲门。",
+      "effect_text": "伤害 +3，并记为银",
+      "effects": [
+        { "type": "add_damage", "value": 3 },
+        { "type": "tag", "tag": "silver" }
+      ]
+    },
+    {
+      "id": "link_burnt_page",
+      "name": "残页",
+      "rarity": "epic",
+      "icon": "link_burnt_page",
+      "flavor": "纸边焦黄。上面有几个词被墨涂掉了，涂掉的位置仍鼓着。",
+      "effect_text": "伤害 ×1.25",
+      "effects": [{ "type": "mul_damage", "value": 1.25 }]
+    }
+  ]
+}
