@@ -3,16 +3,16 @@
   "items": [
     {
       "id": "link_brass_mag",
-      "name": "铅芯咒弹",
+      "name": "印斯茅斯铅咒弹",
       "rarity": "white",
       "archetypes": [
         "rapid",
         "burst"
       ],
       "icon": "link_brass_magazine",
-      "glyph": "弹",
-      "flavor": "刻着微缩拉丁咒文的铅芯弹丸，最稳妥的基础投射术式。",
-      "effect_text": "当前伤害 +5",
+      "glyph": "铅",
+      "flavor": "弹头刻着深海鱼人的祈祷词，落水后仍朝祭品方向偏转。",
+      "effect_text": "基础伤害 +5，稳定直线飞弹",
       "effects": [
         {
           "type": "add_damage",
@@ -23,34 +23,26 @@
       "action_spec": {
         "style": "bullet",
         "damage": 16,
-        "speed": 640,
+        "speed": 650,
         "range": 520,
         "radius": 6,
         "color": "f2d08b",
-        "glow": false,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "glow": false
       },
-      "action_text": "【投射类】发射直线铅芯咒弹（基础威力 16）",
+      "action_text": "【投射】发射刻咒铅弹，基础伤害 16，飞行迅捷稳定。",
       "icon_motif": "proj_bullet"
     },
     {
       "id": "link_black_tape",
-      "name": "残响加速符",
+      "name": "伊塔库亚疾风符",
       "rarity": "white",
       "archetypes": [
         "rapid"
       ],
       "icon": "link_black_tape_roll",
-      "glyph": "速",
-      "flavor": "压缩载体施法吟唱间的每一拍空白，显著提升射击频率。",
-      "effect_text": "冷却间隔 ×0.84、弹速 +16%",
+      "glyph": "风",
+      "flavor": "北风行者留下的冰凉残风，缠在枪管上能让扳机冷得几乎自己扣动。",
+      "effect_text": "施法冷却 ×0.84，飞弹飞行速度 ×1.25",
       "effects": [
         {
           "type": "mul_interval",
@@ -60,23 +52,23 @@
       "spell_kind": "modifier",
       "action_spec": {
         "interval_mul": 0.84,
-        "speed_mul": 1.16
+        "speed_mul": 1.25
       },
-      "action_text": "【增强/速射】施法间隔 ×0.84 · 弹速 +16%",
+      "action_text": "【修饰】令飞弹射速提升 16%、弹道初速提升 25%。",
       "icon_motif": "mod_rune_haste"
     },
     {
       "id": "link_copper_pipe",
-      "name": "裂音震波",
+      "name": "裂隙颤音弹",
       "rarity": "white",
       "archetypes": [
         "armor",
         "ritual"
       ],
       "icon": "link_copper_pipe",
-      "glyph": "波",
-      "flavor": "刺耳的黄铜管腔共鸣波，能穿透第一名挡路的实体。",
-      "effect_text": "当前伤害 +2，并记为【铜管】仪式标签",
+      "glyph": "音",
+      "flavor": "从废弃灯塔铜哨里刮出的声波残响，掠过肉体时会震裂耳膜。",
+      "effect_text": "高频低伤扇形音刃",
       "effects": [
         {
           "type": "add_damage",
@@ -89,37 +81,30 @@
       ],
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "slug",
-        "damage": 18,
-        "speed": 560,
-        "range": 500,
+        "style": "blade",
+        "damage": 13,
+        "speed": 690,
+        "range": 440,
         "radius": 7,
-        "color": "d99a6c",
+        "color": "d9a86c",
         "glow": false,
-        "pierce": 1,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "pierce": 1
       },
-      "action_text": "【投射类】发射穿透声波弹（基础威力 18，穿透 +1）",
+      "action_text": "【投射】射出高速震荡声波刃（基础伤害 13），自带 1 次穿透。",
       "icon_motif": "proj_wave"
     },
     {
       "id": "link_salt_packet",
-      "name": "粗盐泄压阀",
+      "name": "圣盐吐息泄压仪",
       "rarity": "white",
       "archetypes": [
         "dot",
         "ritual"
       ],
       "icon": "link_coarse_salt_packet",
-      "glyph": "盐",
-      "flavor": "串联在法术流之间自动排泄畸变瘴气，同时撒盐拖慢接近的敌人。",
-      "effect_text": "每次施法降低 5.5% 畸变 · 命中减速敌人",
+      "glyph": "泄",
+      "flavor": "攥在手里就能冲淡耳鸣的粗盐袋，每次翻滚都会把躁动震散在原地。",
+      "effect_text": "翻滚时震退周身敌人并泄压 -8% 畸变",
       "effects": [
         {
           "type": "delay_enemy",
@@ -132,25 +117,25 @@
       ],
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "passive_vent",
-        "vent_aberration": 5.5,
-        "slow": 0.2
+        "trigger_kind": "trigger_on_dash",
+        "vent_aberration": 8.0,
+        "knockback": 155
       },
-      "action_text": "【触发/泄压】每次施法降低 5.5% 畸变并轻度减速敌人",
+      "action_text": "【触发 · 翻滚】翻滚瞬间震退周围怪物并造成伤害，同时清理 8% 畸变值。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_empty_vial",
-      "name": "玻璃游魂",
+      "name": "幻梦境玻璃魂灵",
       "rarity": "white",
       "archetypes": [
         "ritual",
         "greed"
       ],
       "icon": "link_empty_vial",
-      "glyph": "魂",
-      "flavor": "封在透明玻璃壳中的微光小灵，绕行身侧投射细碎微芒。",
-      "effect_text": "每次开火自身护甲 +2，并记为瓶标签",
+      "glyph": "灵",
+      "flavor": "瓶塞松动后飘出的半透明灵魂残影，会自动飘向猎物射出冷光弹。",
+      "effect_text": "召唤游魂射手（不占主光锥）",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -163,34 +148,35 @@
       ],
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "vial_homunculus",
-        "name": "玻璃小人",
-        "hp": 36,
-        "attack_interval": 1.35,
-        "damage": 11,
-        "duration": 16.0,
-        "max_cap": 10,
+        "summon_id": "vial_wisp",
+        "name": "幻梦魂灵",
+        "ai_role": "shooter",
+        "hp": 46,
+        "attack_interval": 1.1,
+        "damage": 12,
+        "duration": 15,
+        "max_cap": 4,
         "glow": true,
-        "light_radius": 75,
+        "light_radius": 72,
         "color": "9cc4ff",
-        "speed": 105,
-        "range": 260
+        "speed": 115,
+        "range": 280
       },
-      "action_text": "【召唤类】召唤「玻璃小人」（伤 11 · 1.35秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤】唤出 1 只机动玻璃魂灵（上限 4 只），自动追踪并朝敌人发射灵质弹。",
       "icon_motif": "sum_pylon"
     },
     {
       "id": "link_damp_detonator",
-      "name": "延程导轨",
+      "name": "远岸灯塔校准镜",
       "rarity": "white",
       "archetypes": [
         "dot",
         "detonate"
       ],
       "icon": "link_damp_detonator",
-      "glyph": "远",
-      "flavor": "延长魔法轨迹的存在时间与飞行距离，射穿整条长廊。",
-      "effect_text": "飞弹射程 ×1.55、弹速 +20%",
+      "glyph": "程",
+      "flavor": "大雾天用来把光束投出十海里的玻璃磨片，哪怕小水滴也能飞过整条走廊。",
+      "effect_text": "射程 ×1.45，速度 ×1.20",
       "effects": [
         {
           "type": "on_hit_dot",
@@ -204,24 +190,24 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "range_mul": 1.55,
+        "range_mul": 1.45,
         "speed_mul": 1.2
       },
-      "action_text": "【增强/射程】射程 ×1.55 · 弹速 +20%（搭配激光/回旋尤佳）",
+      "action_text": "【修饰】射程延长 45%，弹道初速提高 20%，适合短手散弹与范围爆破。",
       "icon_motif": "mod_rail"
     },
     {
       "id": "link_cracked_lens",
-      "name": "精准聚焦",
+      "name": "三叶草准星片",
       "rarity": "white",
       "archetypes": [
         "crit",
         "ritual"
       ],
       "icon": "link_cracked_lens",
-      "glyph": "焦",
-      "flavor": "收束散乱的魔力散射角，令齐射飞弹拧成一线并抬高暴击。",
-      "effect_text": "散射收束归零、暴击率 +14%、弹速 +15%",
+      "glyph": "准",
+      "flavor": "用裂开的教会彩窗磨出来的聚焦镜，让所有散开的弹幕强行捏成一束穿心刺。",
+      "effect_text": "散射缩窄 ×0.50，暴击率 +14%",
       "effects": [
         {
           "type": "add_crit",
@@ -230,25 +216,25 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "spread_mul": 0.0,
+        "spread_mul": 0.5,
         "crit_bonus": 0.14,
         "speed_mul": 1.15
       },
-      "action_text": "【增强/轨迹】消除多重齐射散射偏移 · 暴击 +14% · 弹速 +15%",
+      "action_text": "【修饰】散射角减半，飞弹速度 +15%，暴击率 +14%（极搭多重施法）。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_formula_scrap",
-      "name": "微缩压缩",
+      "name": "廷达罗斯折叠碎片",
       "rarity": "white",
       "archetypes": [
         "crit",
         "burst"
       ],
       "icon": "link_formula_scrap",
-      "glyph": "缩",
-      "flavor": "把咒弹压榨成针尖大小，换来惊人的射速与初速提升。",
-      "effect_text": "飞弹体积 ×0.65、射程 ×0.85、冷却 ×0.78、弹速 ×1.30",
+      "glyph": "微",
+      "flavor": "被时空折角压扁的纸角，让打出去的一切变小一圈但疯狂加快射速！",
+      "effect_text": "弹体缩微 0.65× · 冷却 ×0.80 · 射速飙升",
       "effects": [
         {
           "type": "add_interval",
@@ -259,10 +245,10 @@
       "action_spec": {
         "size_mul": 0.65,
         "range_mul": 0.85,
-        "interval_mul": 0.78,
-        "speed_mul": 1.3
+        "interval_mul": 0.8,
+        "speed_mul": 1.28
       },
-      "action_text": "【增强/微缩】飞弹体积 ×0.65 · 冷却 ×0.78 · 弹速 +30%",
+      "action_text": "【修饰】弹体微缩 0.65×，略微缩程，但冷却大减 20%、弹速暴涨 28%（机关枪必备）。",
       "icon_motif": "mod_rune_haste"
     },
     {
@@ -275,8 +261,8 @@
       ],
       "icon": "",
       "glyph": "脉",
-      "flavor": "搭配公转或黑洞等长留场飞弹的绝配！每 0.65 秒自动朝最近敌人补一记右侧法术。",
-      "effect_text": "【定时触发】左侧留场飞弹每 0.65 秒自动朝敌人射出右侧术式",
+      "flavor": "按照星辰运转的拍子自行叩响撞针，即使身边没有弹丸也会化作公转星核定时爆射！",
+      "effect_text": "定时自动激发右侧术式（可配公转独立运转）",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -291,12 +277,12 @@
       "action_spec": {
         "trigger_kind": "trigger_on_timer"
       },
-      "action_text": "【触发/定时】令左侧留场法术（公转/黑洞/回旋）周期性发射右侧法术",
+      "action_text": "【触发 · 定时脉动】绑定右侧法术，在飞行或公转期间每 0.65 秒自动向最近敌人发射一次右侧术式。",
       "icon_motif": "trig_pendulum"
     },
     {
       "id": "link_lead_primer",
-      "name": "首格雷霆引信",
+      "name": "首槽狂雷引信",
       "rarity": "green",
       "archetypes": [
         "burst",
@@ -304,8 +290,8 @@
       ],
       "icon": "",
       "glyph": "引",
-      "flavor": "必须摆在第 1 格充当点火器，大幅强化全链路的总伤害与暴击率。",
-      "effect_text": "置于第 1 格时伤害 ×1.30 · 暴击 +10%",
+      "flavor": "必须压在弹匣最深处的仪式雷管，抢在第一个发难时引爆双倍杀机。",
+      "effect_text": "放在第 1 槽位时，后方全链 +35% 伤与 +15% 暴击",
       "effects": [
         {
           "type": "first_slot_bonus",
@@ -316,16 +302,16 @@
       ],
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "first_slot_burst",
-        "dmg_mul": 1.3,
-        "crit_bonus": 0.1
+        "trigger_kind": "trigger_first_shot",
+        "dmg_mul": 1.35,
+        "crit_bonus": 0.15
       },
-      "action_text": "【触发/首格】放在首格时全链伤害 ×1.30 · 暴击 +10%",
+      "action_text": "【触发 · 位置】若装在第 1 格，为后续术式提供 +35% 伤害与 +15% 暴击率（其他位置 +12% 伤）。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_chapel_clasp",
-      "name": "三芒星增伤扣",
+      "name": "旧神封印增幅扣",
       "rarity": "white",
       "archetypes": [
         "burst",
@@ -335,9 +321,9 @@
       "icon_aliases": [
         "church_copper_button"
       ],
-      "glyph": "强",
-      "flavor": "经典法术强化符纹，朴实无华地放大穿过该槽位的所有飞弹伤害。",
-      "effect_text": "全链法术伤害 ×1.24",
+      "glyph": "印",
+      "flavor": "黄铜铸就的三芒星古印，直接为整组咒语灌入沉甸甸的真实破坏力。",
+      "effect_text": "全局术式伤害 ×1.22",
       "effects": [
         {
           "type": "mul_damage",
@@ -346,23 +332,23 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "dmg_mul": 1.24
+        "dmg_mul": 1.22
       },
-      "action_text": "【增强/威力】全载匣术式基础伤害 ×1.24",
+      "action_text": "【修饰】整组术式伤害稳定 ×1.22，无副作用。",
       "icon_motif": "mod_coil"
     },
     {
       "id": "link_fishhooks",
-      "name": "击杀连锁触发器",
+      "name": "深潜者噬魂鱼钩",
       "rarity": "blue",
       "archetypes": [
         "dot",
         "rapid"
       ],
       "icon": "link_fishhooks",
-      "glyph": "杀",
-      "flavor": "目标倒下的瞬间立刻在尸体位置原地引爆紧邻右侧的高阶法术。",
-      "effect_text": "【击杀触发】击杀敌人时立刻在尸骸处施放右侧术式并额外泄压 6%",
+      "glyph": "钩",
+      "flavor": "从淹死鬼咽喉里扯出的铁钩，只要有一名猎物断气，右侧咒文立刻从尸骸炸出！",
+      "effect_text": "击杀激发右侧法术 + 额外泄压 -4% 畸变",
       "effects": [
         {
           "type": "multicast",
@@ -372,23 +358,23 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_kill",
-        "vent_on_kill": 6.0
+        "vent_on_kill": 4.0
       },
-      "action_text": "【触发/击杀】击杀敌人瞬间引爆右侧法术，连环清屏！",
+      "action_text": "【触发 · 击杀】左侧飞弹杀死敌人时，立刻在尸体处发射右侧子法术，且每次杀敌额外降低 4% 畸变。",
       "icon_motif": "trig_chalice"
     },
     {
       "id": "link_mirror_shard",
-      "name": "水银分裂棱镜",
+      "name": "诺登斯水银裂片",
       "rarity": "green",
       "archetypes": [
         "crit",
         "salvo"
       ],
       "icon": "",
-      "glyph": "分",
-      "flavor": "正统分裂核心：同时令右侧紧邻一格多重触发，并在命中时额外分裂。",
-      "effect_text": "右侧紧邻术式连发 +1，且命中敌怪裂出 2 枚子弹",
+      "glyph": "裂",
+      "flavor": "一敲就会碎成两半的冰冷银镜，能让下一颗弹丸在皮肉里炸成多股散弹。",
+      "effect_text": "右侧格散射 +1 + 命中分裂 2 枚子碎片",
       "effects": [
         {
           "type": "tag",
@@ -410,12 +396,12 @@
         "split_on_hit": 2,
         "dmg_mul": 1.06
       },
-      "action_text": "【增强/双裂】紧邻右侧 +1 连射，且命中炸出 2 枚子飞弹",
+      "action_text": "【修饰】强化紧邻右侧槽位使其散射 +1（微增伤），且令弹丸命中目标后裂开 2 枚散射片。",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_redirect_gear",
-      "name": "蓄能增幅",
+      "name": "炼金蓄能导轨",
       "rarity": "white",
       "archetypes": [
         "chain_echo",
@@ -423,8 +409,8 @@
       ],
       "icon": "",
       "glyph": "蓄",
-      "flavor": "把本槽收集到的魔力整股灌进紧邻右侧那一格术式，放大其核心威力。",
-      "effect_text": "紧邻右侧格数值 ×1.55",
+      "flavor": "把前段回路的电能全憋进下一格的黄铜蓄能器，接在大威力单发前收益极高。",
+      "effect_text": "紧邻右侧格全部数值 ×1.55（位置传导核心）",
       "effects": [
         {
           "type": "amplify_next",
@@ -435,12 +421,12 @@
       "action_spec": {
         "amplify_next": 1.55
       },
-      "action_text": "【增强/传导】令紧邻右侧格子的术式威力 ×1.55",
+      "action_text": "【传导 · 位置】专用于放大紧邻右侧那 1 格术式的伤害与效用（1.55×）。",
       "icon_motif": "mod_gear"
     },
     {
       "id": "link_salt_needle",
-      "name": "背影寒刺",
+      "name": "幽影背刺针",
       "rarity": "blue",
       "archetypes": [
         "dot",
@@ -448,8 +434,8 @@
       ],
       "icon": "",
       "glyph": "刺",
-      "flavor": "极细的结晶盐寒刺，划破空气时泛出青白曝露微光。",
-      "effect_text": "施加 2 点/秒持续伤害（3 秒）；若目标已有持续伤害则当前伤害 ×1.30",
+      "flavor": "廷达罗斯猎犬留下的折角银针，专从视觉死角钻入骨髓。",
+      "effect_text": "高暴击穿刺冷光飞针",
       "effects": [
         {
           "type": "on_hit_dot",
@@ -464,36 +450,31 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "needle",
-        "damage": 17,
-        "speed": 720,
-        "range": 540,
+        "damage": 21,
+        "speed": 780,
+        "range": 560,
         "radius": 5,
-        "color": "d8f0ff",
+        "color": "9ee8ff",
         "glow": true,
+        "light_radius": 55,
         "pierce": 1,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 3.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "crit_chance": 0.25
       },
-      "action_text": "【投射类】发射高速盐晶寒刺（基础威力 17，发光曝露 / 穿透 +1）",
+      "action_text": "【投射】极速细长银针（基础伤害 21），+20% 暴击率，自带 1 次穿透。",
       "icon_motif": "proj_frost_needle"
     },
     {
       "id": "link_silver_spoon",
-      "name": "弹墙折射",
+      "name": "走廊折射银匙",
       "rarity": "white",
       "archetypes": [
         "shred",
         "ritual"
       ],
       "icon": "link_silver_spoon",
-      "glyph": "弹",
-      "flavor": "在飞弹外层包上一圈弹性水银膜，碰墙或石柱立刻锐角折弹。",
-      "effect_text": "弹墙反弹 +2、弹速 +10%",
+      "glyph": "折",
+      "flavor": "银质古勺在石墙上划出的火花，让每发飞弹碰到石柱或墙壁都拐弯弹射，每弹一次还变痛！",
+      "effect_text": "弹墙次数 +3，且每次弹跳伤害 ×1.20",
       "effects": [
         {
           "type": "add_damage",
@@ -510,24 +491,25 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "bounce": 2,
-        "speed_mul": 1.1
+        "bounce": 3,
+        "bounce_dmg_mul": 1.2,
+        "speed_mul": 1.15
       },
-      "action_text": "【增强/弹跳】赋予全部飞弹弹墙反弹 +2 次",
+      "action_text": "【修饰】弹墙与石柱反弹次数 +3，飞行变快 15%，而且每成功弹跳 1 次伤害膨胀 +20%！",
       "icon_motif": "mod_rail"
     },
     {
       "id": "link_burnt_page",
-      "name": "焚页火球",
+      "name": "死灵灰烬火球",
       "rarity": "purple",
       "archetypes": [
         "rapid",
         "shred"
       ],
       "icon": "link_burnt_page",
-      "glyph": "焰",
-      "flavor": "从禁书燃页中挤出的火球术式，命中炸开炽烈火环。",
-      "effect_text": "当前伤害 ×1.32",
+      "glyph": "烬",
+      "flavor": "《死灵之书》烧剩的书角搓成的火星，落点会冒出舔舐黑暗的苍焰。",
+      "effect_text": "高爆范围火球 + 灼烧",
       "effects": [
         {
           "type": "mul_damage",
@@ -536,36 +518,31 @@
       ],
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "fireball",
+        "style": "orb",
         "damage": 26,
-        "speed": 510,
-        "range": 470,
-        "radius": 9,
-        "color": "ff8a4c",
+        "speed": 540,
+        "range": 500,
+        "radius": 8,
+        "color": "ff8a47",
         "glow": true,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 58,
-        "dot_dps": 2.5,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 92,
+        "aoe": 64,
+        "dot_dps": 4.0
       },
-      "action_text": "【投射类】发射爆裂火球（基础威力 26，发光曝露 / 爆炸半径 58）",
+      "action_text": "【投射】发射爆裂余烬火球（基础伤害 26），命中炸开 64 范围冲击并附加 4 点/秒灼烧。",
       "icon_motif": "proj_fireball"
     },
     {
       "id": "link_echo_prism",
-      "name": "回声复读棱镜",
+      "name": "犹格回声复读石",
       "rarity": "purple",
       "archetypes": [
         "chain_echo"
       ],
       "icon": "",
       "glyph": "复",
-      "flavor": "魔法工艺里的梦幻复读模块：直接把紧邻左侧那一格术式完整复读一遍！",
-      "effect_text": "复读紧邻左侧那一格的全部术式与增强效果",
+      "flavor": "能够录下上一秒咒语并立即再念一遍的晶体，越强的前置格越值得被它复制。",
+      "effect_text": "再触发一遍紧邻左侧那格的完整效果",
       "effects": [
         {
           "type": "echo_prev"
@@ -575,12 +552,12 @@
       "action_spec": {
         "echo_prev": true
       },
-      "action_text": "【增强/复读】再次释放并叠加紧邻左侧那一格的全部法术/修饰",
+      "action_text": "【传导 · 位置】紧跟在强力法术或修饰件右侧，可原样再复制执行一遍左侧格！",
       "icon_motif": "mod_mirror_dual"
     },
     {
       "id": "link_wax_seal",
-      "name": "末格收束封蜡",
+      "name": "密大末位收束封蜡",
       "rarity": "purple",
       "archetypes": [
         "armor",
@@ -588,8 +565,8 @@
       ],
       "icon": "",
       "glyph": "蜡",
-      "flavor": "封在整条载匣链路最后一格的古老火漆，完美收束全部乘区。",
-      "effect_text": "置于末格时伤害 ×1.40 · 开火 +6 护甲",
+      "flavor": "盖在羊皮卷末尾的暗红火漆，越晚落下印记，收尾的反扑越是致命。",
+      "effect_text": "装在末位时总伤 ×1.45 并获 4 点护甲",
       "effects": [
         {
           "type": "last_slot_bonus",
@@ -600,25 +577,25 @@
       ],
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "last_slot_seal",
-        "dmg_mul": 1.4,
-        "armor": 6
+        "trigger_kind": "trigger_last_slot",
+        "dmg_mul": 1.45,
+        "armor": 4
       },
-      "action_text": "【触发/末格】放在载匣末位时伤害 ×1.40 · 获 +6 护甲",
+      "action_text": "【触发 · 末位】装在武器最末一格时总伤 ×1.45 且开火获 4 护甲（其余槽位 ×1.14 伤）。",
       "icon_motif": "trig_chalice"
     },
     {
       "id": "link_boiling_bile",
-      "name": "黑胆酸液弹",
+      "name": "修格斯酸液脓弹",
       "rarity": "orange",
       "archetypes": [
         "dot",
         "detonate"
       ],
       "icon": "",
-      "glyph": "胆",
-      "flavor": "翻滚剧毒的墨绿胆液弹，炸裂同时向目标泼洒深渊侵蚀。",
-      "effect_text": "施加 4 点/秒持续伤害，并在命中时立刻引爆目标剩余持续伤害的 55%",
+      "glyph": "酸",
+      "flavor": "沸腾的黑色原生质囊泡，炸碎后会不断腐蚀并瓦解甲壳。",
+      "effect_text": "溅射腐酸 + 持续侵蚀 + 破甲",
       "effects": [
         {
           "type": "on_hit_dot",
@@ -632,37 +609,34 @@
       ],
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "bile_orb",
-        "damage": 30,
-        "speed": 470,
-        "range": 450,
-        "radius": 10,
-        "color": "88d86b",
+        "style": "orb",
+        "damage": 28,
+        "speed": 480,
+        "range": 480,
+        "radius": 9,
+        "color": "75e06a",
         "glow": true,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 64,
-        "dot_dps": 6.0,
-        "corrupt": 1,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 78,
+        "aoe": 58,
+        "dot_dps": 7.0,
+        "corrupt": 2,
+        "shred": 4
       },
-      "action_text": "【投射类】发射高爆胆液弹（基础威力 30，发光曝露 / 爆炸 64 / 侵蚀 +1）",
+      "action_text": "【投射】抛射沉重酸液囊（基础伤害 28），范围爆炸、每秒 7 点腐蚀、叠 2 层深渊侵蚀并削 4 甲。",
       "icon_motif": "proj_bile"
     },
     {
       "id": "link_silver_rail",
-      "name": "秘银穿甲导轨",
+      "name": "纯银穿甲棘轨",
       "rarity": "blue",
       "archetypes": [
         "shred",
         "rapid"
       ],
       "icon": "",
-      "glyph": "轨",
-      "flavor": "整排槽位的导流滑轨，赋予弹幕极高穿透、弹速与伤害提升。",
-      "effect_text": "穿透 +2、弹速 +28%、伤害 ×1.20",
+      "glyph": "贯",
+      "flavor": "专门用来克制软体怪物与厚甲卫兵的纯银滑轨，越穿人群伤害越滚越高。",
+      "effect_text": "穿透次数 +2 · 每穿 1 敌后继伤 ×1.18 · 全局伤 ×1.12",
       "effects": [
         {
           "type": "mul_damage",
@@ -676,24 +650,25 @@
       "spell_kind": "modifier",
       "action_spec": {
         "pierce": 2,
-        "speed_mul": 1.28,
-        "dmg_mul": 1.2
+        "pierce_dmg_mul": 1.18,
+        "speed_mul": 1.22,
+        "dmg_mul": 1.12
       },
-      "action_text": "【增强/贯穿】全链飞弹穿透 +2 · 弹速 +28% · 伤害 ×1.20",
+      "action_text": "【修饰】飞弹可多穿透 2 名敌人、初速 +22%、基础伤 ×1.12，且每穿过 1 怪后续伤害再涨 18%！",
       "icon_motif": "mod_rail"
     },
     {
       "id": "link_clockwork_escapement",
-      "name": "错拍擒纵轮",
+      "name": "错拍二连脉冲轮",
       "rarity": "purple",
       "archetypes": [
         "salvo",
         "rapid"
       ],
       "icon": "",
-      "glyph": "拍",
-      "flavor": "失控的金铜擒纵机件，狂飙射速同时令每发齐射 +1。",
-      "effect_text": "冷却间隔 ×0.64、弹速 +30%、齐射 +1",
+      "glyph": "连",
+      "flavor": "故意咬错半个齿位的古董擒纵轮：你只扣一次扳机，枪管却会抖着补上第二发。",
+      "effect_text": "弹幕连续两连射（Burst×2） + 射速更快",
       "effects": [
         {
           "type": "mul_interval",
@@ -706,25 +681,25 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "interval_mul": 0.64,
-        "speed_mul": 1.3,
-        "multicast": 1
+        "burst_repeat": 2,
+        "interval_mul": 0.9,
+        "speed_mul": 1.15
       },
-      "action_text": "【增强/狂飙】极速连射 ×0.64 + 弹速 +30% + 齐射 +1",
+      "action_text": "【修饰 · 连脉冲】每发法术会在极短间隔内连续倾泻 2 轮！同时略微加快武器基础冷却。",
       "icon_motif": "mod_gear"
     },
     {
       "id": "link_void_conduit",
-      "name": "虚空吞噬导管",
+      "name": "阿撒托斯暗流导管",
       "rarity": "orange",
       "archetypes": [
         "chain_echo",
         "ritual"
       ],
       "icon": "",
-      "glyph": "虚",
-      "flavor": "为弹幕接入深渊黑洞引力场并附带强力照明与高额侵蚀。",
-      "effect_text": "移动黑洞引力 145px + 穿透 +2 + 强照明 + 伤害 ×1.32",
+      "glyph": "吸",
+      "flavor": "接进星辰暗流里的空心管子，每颗发出去的弹丸都会变成微型黑洞拉扯近敌。",
+      "effect_text": "赋予全弹幕 118 半径引力吸附 + 穿透 +2",
       "effects": [
         {
           "type": "multicast",
@@ -741,28 +716,28 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "pull_radius": 145.0,
-        "pull_strength": 190.0,
+        "pull_radius": 118,
+        "pull_strength": 165,
         "pierce": 2,
         "glow": true,
-        "light_radius": 100.0,
-        "dmg_mul": 1.32
+        "light_radius": 72,
+        "dmg_mul": 1.18
       },
-      "action_text": "【增强/黑洞】所有弹丸化为 145px 引力黑洞并穿透吸怪",
+      "action_text": "【修饰】令发射的所有弹丸带有 118 半径微型黑洞引力吸怪、穿透 +2，自带照明光晕与 +18% 伤害。",
       "icon_motif": "mod_coil"
     },
     {
       "id": "link_nameless_sigil",
-      "name": "深渊触手丛",
+      "name": "黑山羊幼崽群巢",
       "rarity": "red",
       "archetypes": [
         "dot",
         "detonate"
       ],
       "icon": "",
-      "glyph": "丛",
-      "flavor": "从地面黑印里狂乱伸出的巨型触手丛，自带强力照明光环。",
-      "effect_text": "当前伤害 ×1.45，暴击倍率 +0.55，开火时将当前护甲 40% 附加为伤害",
+      "glyph": "羊",
+      "flavor": "森林母神的狂野后嗣，每只都像失控的黑雾般疯狂撕扯走廊里的一切。",
+      "effect_text": "红阶母神幼嗣（高血高伤·上限 5 只）",
       "effects": [
         {
           "type": "mul_damage",
@@ -779,34 +754,35 @@
       ],
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "nameless_tendril",
-        "name": "无名触手丛",
-        "hp": 92,
-        "attack_interval": 1.1,
-        "damage": 26,
-        "duration": 22.0,
-        "max_cap": 10,
+        "summon_id": "abyss_spawn",
+        "name": "黑山羊幼嗣",
+        "ai_role": "shooter",
+        "hp": 115,
+        "attack_interval": 0.72,
+        "damage": 28,
+        "duration": 22,
+        "max_cap": 5,
         "glow": true,
-        "light_radius": 95,
-        "color": "ff7875",
-        "speed": 55,
-        "range": 310
+        "light_radius": 100,
+        "color": "ff4f78",
+        "speed": 130,
+        "range": 330
       },
-      "action_text": "【召唤类】召唤「无名触手丛」（伤 26 · 1.1秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤】唤出高机动深渊触手幼嗣（上限 5 只），超高攻速与 320 射程收割全场。",
       "icon_motif": "sum_tentacle"
     },
     {
       "id": "link_parasite_tick",
-      "name": "节拍甲虫",
+      "name": "米戈节拍颅虫",
       "rarity": "blue",
       "archetypes": [
         "control",
         "dot"
       ],
       "icon": "",
-      "glyph": "甲",
-      "flavor": "背部生着铜齿轮的寄生甲虫，按节拍高速喷吐细弹。",
-      "effect_text": "攻击间隔 ×0.90，每次命中推迟对方 0.10 秒",
+      "glyph": "虫",
+      "flavor": "背甲按秒针跳动的半机械甲虫，喜欢排成队列冲锋或连成爆裂虫群。",
+      "effect_text": "高射速自爆节拍甲虫（可最多同时存在 6 只）",
       "effects": [
         {
           "type": "mul_interval",
@@ -819,25 +795,26 @@
       ],
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "tick_beetle",
-        "name": "节拍甲虫",
-        "hp": 45,
-        "attack_interval": 1.15,
-        "damage": 13,
-        "duration": 16.0,
-        "max_cap": 10,
+        "summon_id": "clock_beetle",
+        "name": "米戈颅虫",
+        "ai_role": "kamikaze",
+        "hp": 36,
+        "attack_interval": 0.8,
+        "damage": 16,
+        "duration": 12,
+        "max_cap": 6,
         "glow": false,
         "light_radius": 0,
-        "color": "68bfa8",
-        "speed": 130,
-        "range": 250
+        "color": "e6c98a",
+        "speed": 175,
+        "range": 240
       },
-      "action_text": "【召唤类】召唤「节拍甲虫」（伤 13 · 1.15秒/次）",
+      "action_text": "【召唤 · 自爆虫】唤出 1 只高速甲虫（上限 6 只），全速扑向敌人并在贴脸时引爆造成双倍范围伤害。",
       "icon_motif": "sum_swarm"
     },
     {
       "id": "link_dark_tide_core",
-      "name": "培养皿触须",
+      "name": "修格斯育皿触须",
       "rarity": "purple",
       "archetypes": [
         "salvo",
@@ -845,8 +822,8 @@
       ],
       "icon": "",
       "glyph": "触",
-      "flavor": "在培养皿与暗潮中蠕动的紫色触须，活体标本箱的经典主力。",
-      "effect_text": "若目标带有持续伤害：开火自身 +5 护甲，本次暴击率 +15%",
+      "flavor": "培养皿破裂后爬出的半活体触须，会像炮台一样喷吐你放在链里的法术！",
+      "effect_text": "召唤炮台触须（标本箱与常规皆强力）",
       "effects": [
         {
           "type": "conditional_vs_dot_bonus",
@@ -856,34 +833,35 @@
       ],
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "abyss_tentacle",
-        "name": "黑潮触手",
-        "hp": 65,
-        "attack_interval": 1.25,
-        "damage": 19,
-        "duration": 18.0,
-        "max_cap": 10,
+        "summon_id": "cult_tentacle",
+        "name": "育皿触须",
+        "ai_role": "shooter",
+        "hp": 72,
+        "attack_interval": 1.15,
+        "damage": 17,
+        "duration": 18,
+        "max_cap": 5,
         "glow": false,
         "light_radius": 0,
-        "color": "926be6",
-        "speed": 45,
+        "color": "a78bfa",
+        "speed": 95,
         "range": 290
       },
-      "action_text": "【召唤类】召唤「黑潮触手」（伤 19 · 1.25秒/次）",
+      "action_text": "【召唤】唤出耐用腐蚀触须（上限 5 只），持续存在 18 秒并稳定倾泻高伤酸液弹。",
       "icon_motif": "sum_tentacle"
     },
     {
       "id": "link_reverse_needle",
-      "name": "逆因果斩杀阀",
+      "name": "死兆斩杀悬针",
       "rarity": "purple",
       "archetypes": [
         "execute",
         "crit"
       ],
       "icon": "",
-      "glyph": "逆",
-      "flavor": "逆转伤口果与因的细针，目标越接近死亡受到的暴烈一击越惨重。",
-      "effect_text": "目标每损失 1% 血，本发穿透伤害最高额外 +85%",
+      "glyph": "斩",
+      "flavor": "针尖永远指向将死之人的心跳，目标血流得越多，刺得就越深。",
+      "effect_text": "目标每少 1% 血，本发增伤 +0.85%",
       "effects": [
         {
           "type": "mul_damage",
@@ -896,25 +874,25 @@
       ],
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "execute_bonus",
+        "trigger_kind": "trigger_execute",
         "execute_ratio": 0.85,
         "dmg_mul": 1.15
       },
-      "action_text": "【触发/斩杀】对残血敌人最高 +85% 伤害，收割 Boss 利器",
+      "action_text": "【触发 · 处决】对受伤敌人造成大幅追伤（满伤倍率最高 +85%）与 +15% 基础伤害。",
       "icon_motif": "trig_pendulum"
     },
     {
       "id": "link_door_whisper",
-      "name": "门缝窃语导引",
+      "name": "克苏鲁秘纹导引仪",
       "rarity": "purple",
       "archetypes": [
         "burst",
         "corrupt"
       ],
       "icon": "",
-      "glyph": "语",
-      "flavor": "越往后置放威力越恐怖，同时赋予弹幕强追踪。",
-      "effect_text": "左侧每已装 1 格本发伤害 +4 · 追踪 +65%",
+      "glyph": "导",
+      "flavor": "在左区叠满越多符文，末尾的咒语就听得越清楚——甚至学会自己绕着石柱找喉咙。",
+      "effect_text": "左侧每装 1 槽总伤 +14% + 追踪寻敌",
       "effects": [
         {
           "type": "scale_by_left_slots",
@@ -924,11 +902,11 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "scale_left_dmg": 4.0,
-        "homing": 0.65,
-        "dmg_mul": 1.12
+        "scale_left_dmg": 0.14,
+        "homing": 0.35,
+        "dmg_mul": 1.0
       },
-      "action_text": "【增强/序列】左侧每有一格伤 +4，赋予 65% 自动追踪",
+      "action_text": "【修饰】越靠右摆收益越大（左侧每有 1 个实装格增伤 +14%），同时附带自动寻敌弯曲轨迹。",
       "icon_motif": "mod_rune_haste"
     },
     {
@@ -940,9 +918,9 @@
         "salvo"
       ],
       "icon": "",
-      "glyph": "相",
-      "flavor": "同时复读左侧、并令紧邻右侧过载分裂的时空棱镜。",
-      "effect_text": "复读左侧 + 紧邻右侧 ×1.45 + 齐射 +1 + 自动追踪",
+      "glyph": "神",
+      "flavor": "传说中能把两侧完全割裂并重铸的格拉基神镜：左侧打出，命中时再把右侧咒语从敌人体内逼出来！",
+      "effect_text": "双重施放左侧术式，且左侧命中时强力激发并增幅右侧术式",
       "effects": [
         {
           "type": "echo_prev"
@@ -954,26 +932,24 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "echo_prev": true,
-        "amplify_next": 1.45,
-        "multicast": 1,
-        "homing": 0.6
+        "bridge_mirror": true,
+        "dmg_mul": 1.3
       },
-      "action_text": "【增强/双向】复读左格 + 增幅右格 ×1.45 + 齐射 +1 + 追踪",
+      "action_text": "【桥梁神镜 · 左→右断层触发】同时双重施放紧邻左侧法术，且左侧每次命中敌怪都会原地引爆并 ×1.45 增幅释放紧邻右侧法术！",
       "icon_motif": "mod_mirror_dual"
     },
     {
       "id": "link_unspoken_loop",
-      "name": "回环幻影炮台",
+      "name": "廷达罗斯凝视回廊",
       "rarity": "red",
       "archetypes": [
         "chain_echo",
         "ritual"
       ],
       "icon": "",
-      "glyph": "环",
-      "flavor": "不可名状的红阶悬浮几何回环，持续照亮全场并自动朝四方倾泻秘法射线。",
-      "effect_text": "召唤红阶悬浮幻影炮台",
+      "glyph": "眼",
+      "flavor": "围绕你身周缓缓旋转的三角裂口眼，时刻在角落里替你放冷箭。",
+      "effect_text": "红阶环绕护卫眼（永不挡道·穿透激光箭）",
       "effects": [
         {
           "type": "multicast",
@@ -992,32 +968,34 @@
       ],
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "echo_wraith",
-        "name": "回环幻影炮台",
-        "hp": 110,
-        "attack_interval": 0.95,
-        "damage": 30,
-        "duration": 22.0,
-        "max_cap": 3,
+        "summon_id": "watcher_eye",
+        "name": "廷达罗斯护眼",
+        "ai_role": "watcher",
+        "orbit_mode": true,
+        "hp": 96,
+        "attack_interval": 0.65,
+        "damage": 25,
+        "duration": 22,
+        "max_cap": 4,
         "glow": true,
-        "light_radius": 135,
-        "color": "ff6688",
-        "speed": 85,
+        "light_radius": 120,
+        "color": "c2f0ff",
+        "speed": 120,
         "range": 380
       },
-      "action_text": "【召唤/红阶】召唤「回环幻影炮台」（伤 30 · 0.95s/射 · 强光曝露）",
+      "action_text": "【召唤 · 护卫环绕】唤出 1 枚环绕你的裂隙魔眼（上限 4 只），自动朝全场射出高伤穿透射线。",
       "icon_motif": "sum_loop"
     },
     {
       "id": "link_copper_coin_hole",
-      "name": "咒钱弹丸",
+      "name": "黄衣铜币咒弹",
       "rarity": "white",
       "archetypes": [
         "greed",
         "rapid"
       ],
-      "flavor": "一枚悬空自旋的穿孔咒钱，遇墙折射弹跳寻找第二个倒霉鬼。",
-      "effect_text": "伤害 +3，击杀敌人额外 +4 旧铜币。",
+      "flavor": "铸着无面王侧影的古币，被击毙的异端会吐出更多铜钱。",
+      "effect_text": "击杀额外掉旧铜币",
       "effects": [
         {
           "type": "add_damage",
@@ -1029,38 +1007,31 @@
         }
       ],
       "icon": "link_copper_coin_hole",
-      "glyph": "钱",
+      "glyph": "币",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "coin",
-        "damage": 14,
-        "speed": 650,
-        "range": 480,
+        "style": "bullet",
+        "damage": 15,
+        "speed": 610,
+        "range": 490,
         "radius": 6,
         "color": "ffd369",
         "glow": false,
-        "pierce": 0,
-        "bounce": 1,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
         "coins": 4
       },
-      "action_text": "【投射类】发射折射咒钱弹（基础威力 14，反弹 +1）",
+      "action_text": "【投射】射出高速沉重咒钱（基础伤害 15），击杀目标额外掉落 4 旧铜币。",
       "icon_motif": "proj_coin_shot"
     },
     {
       "id": "link_blood_gauze",
-      "name": "血嗅吸血附魔",
+      "name": "活血嗜血绷带",
       "rarity": "green",
       "archetypes": [
         "blood",
         "rapid"
       ],
-      "flavor": "让打出的任何咒弹与激光带有血契吮吸，命中按比例恢复生命。",
-      "effect_text": "伤害 ×1.15 · 命中吸取 6% 生命",
+      "flavor": "从急救箱抢出来的缠手红布，每道伤口溅出的血珠都能顺着弹路爬回手背。",
+      "effect_text": "伤害的 5% 转为生命 + 伤害 ×1.12",
       "effects": [
         {
           "type": "tag",
@@ -1079,22 +1050,22 @@
       "glyph": "血",
       "spell_kind": "modifier",
       "action_spec": {
-        "lifesteal": 0.06,
-        "dmg_mul": 1.15
+        "lifesteal": 0.05,
+        "dmg_mul": 1.12
       },
-      "action_text": "【增强/续航】伤害 ×1.15 · 全弹幕附带 6% 生命偷取",
+      "action_text": "【修饰】使命中敌怪造成的伤害中 5% 直接回复自身生命，并小幅增伤 ×1.12。",
       "icon_motif": "mod_seal_wax"
     },
     {
       "id": "link_dry_ink_drop",
-      "name": "酸液微滴",
+      "name": "拉莱耶腐盐微滴",
       "rarity": "white",
       "archetypes": [
         "ritual",
         "control"
       ],
-      "flavor": "培养液里凝出的墨黑酸滴，常装填在幼嗣与触须口器中。",
-      "effect_text": "附带 【秘墨】 标签；基础伤害 +5，推迟敌人 0.05 秒。",
+      "flavor": "海水倒灌进墨水匣后凝出的咸涩黑滴，触碰会让目标动作变得像淹死的人。",
+      "effect_text": "减速 + 持续盐蚀",
       "effects": [
         {
           "type": "tag",
@@ -1110,39 +1081,32 @@
         }
       ],
       "icon": "link_dry_ink_drop",
-      "glyph": "滴",
+      "glyph": "盐",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "ink_orb",
-        "damage": 17,
-        "speed": 520,
-        "range": 460,
-        "radius": 7,
-        "color": "8a99ff",
+        "style": "orb",
+        "damage": 13,
+        "speed": 580,
+        "range": 480,
+        "radius": 6,
+        "color": "68bfa8",
         "glow": false,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "slow": 0.25,
-        "coins": 0
+        "slow": 0.28,
+        "dot_dps": 3.0
       },
-      "action_text": "【投射类】发射浓缩酸液滴（基础威力 17）",
+      "action_text": "【投射】发射盐水黑墨滴（基础伤害 13），命中使目标减速 28% 并造成 3 点/秒盐蚀。",
       "icon_motif": "proj_acid"
     },
     {
       "id": "link_ash_shard",
-      "name": "苍白激光",
+      "name": "伊斯记忆死光",
       "rarity": "green",
       "archetypes": [
         "corrupt",
         "ritual"
       ],
-      "flavor": "无视飞行时间、瞬间贯通整条直线路径的高能苍白激光，极佳的触发引导体。",
-      "effect_text": "当前伤害 +8，高穿透射流",
+      "flavor": "瞬间跨过百米黑暗的苍白直线光束，仿佛伟大种族投下的审视目光。",
+      "effect_text": "瞬发穿透苍白激光",
       "effects": [
         {
           "type": "tag",
@@ -1163,35 +1127,28 @@
       "action_spec": {
         "style": "laser",
         "is_laser": true,
-        "damage": 20,
+        "damage": 22,
         "speed": 1200,
         "range": 560,
         "radius": 8,
-        "color": "c4f5ff",
+        "color": "c2f0ff",
         "glow": true,
-        "light_radius": 72,
-        "pierce": 4,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 1,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 110,
+        "pierce": 6
       },
-      "action_text": "【投射/激光】瞬发直线苍白激光，穿透路径全部敌怪并照亮暗影（基础 20）",
+      "action_text": "【投射 · 光束】瞬发贯通型苍白激光（基础伤害 22），穿透沿途所有敌人并照亮路径。",
       "icon_motif": "proj_void_ray"
     },
     {
       "id": "link_rusted_file",
-      "name": "回旋骨刃",
+      "name": "食尸鬼回旋锯骨",
       "rarity": "green",
       "archetypes": [
         "shred",
         "execute"
       ],
-      "flavor": "自带旋转与自动回返特性的惨白飞刃，去程与归程可各割开一遍敌人。",
-      "effect_text": "当前伤害 +6，去回双切",
+      "flavor": "啃剩的锯齿股骨，飞到尽头会沿着腥味原地折返再割一刀。",
+      "effect_text": "往返穿透飞锯",
       "effects": [
         {
           "type": "shred_armor",
@@ -1203,39 +1160,32 @@
         }
       ],
       "icon": "link_rusted_file",
-      "glyph": "刃",
+      "glyph": "锯",
       "spell_kind": "projectile",
       "action_spec": {
         "style": "blade",
         "boomerang": true,
-        "damage": 19,
-        "speed": 540,
-        "range": 340,
+        "damage": 17,
+        "speed": 520,
+        "range": 380,
         "radius": 9,
-        "color": "f0e2c4",
+        "color": "d8c8b0",
         "glow": false,
-        "pierce": 4,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 1,
-        "lifesteal": 0.0,
-        "coins": 0
+        "pierce": 4
       },
-      "action_text": "【投射/回旋】掷出自带折返属性的回旋飞刃，穿透折返二连切（基础 19）",
+      "action_text": "【投射】旋飞出手的齿骨锯刃（基础伤害 17），可多次穿透并在到达射程后飞回你手中。",
       "icon_motif": "proj_blood_blade"
     },
     {
       "id": "link_thorn_wire",
-      "name": "棘丝傀儡",
+      "name": "棘丝稻草魔偶",
       "rarity": "white",
       "archetypes": [
         "thorns",
         "armor"
       ],
-      "flavor": "满身倒刺铁丝缠成的巡廊人偶，近身时以尖刺扫击敌人。",
-      "effect_text": "开火护甲 +3，伤害 +3。",
+      "flavor": "用生锈铁丝和亚麻碎布扎成的守护傀儡，沉默地替调查员挡在黑暗前。",
+      "effect_text": "高耐久挡子弹前排傀儡",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -1247,35 +1197,36 @@
         }
       ],
       "icon": "link_thorn_wire",
-      "glyph": "傀",
+      "glyph": "偶",
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "thorn_golem",
-        "name": "荆棘傀儡",
-        "hp": 68,
-        "attack_interval": 1.4,
-        "damage": 13,
-        "duration": 18.0,
-        "max_cap": 8,
+        "summon_id": "thorn_doll",
+        "name": "棘丝魔偶",
+        "ai_role": "shooter",
+        "hp": 75,
+        "attack_interval": 1.35,
+        "damage": 11,
+        "duration": 18,
+        "max_cap": 4,
         "glow": false,
         "light_radius": 0,
         "color": "b08968",
-        "speed": 80,
-        "range": 210
+        "speed": 100,
+        "range": 240
       },
-      "action_text": "【召唤类】召唤「荆棘傀儡」（伤 13 · 1.4秒/次）",
+      "action_text": "【召唤】唤出厚实铁丝傀儡（上限 4 只），75 生命极耐打，能替你拦截正面敌方弹幕。",
       "icon_motif": "sum_golem"
     },
     {
       "id": "link_peephole_glass",
-      "name": "命中触发器",
+      "name": "门孔命中连发镜",
       "rarity": "white",
       "archetypes": [
         "crit",
         "execute"
       ],
-      "flavor": "魔法编程的套娃基石！将它放在主弹道与副法术之间，主弹命中即引爆副法术。",
-      "effect_text": "【命中触发】使左侧主弹道命中瞬间立刻施放右侧术式",
+      "flavor": "从腐朽旅馆门眼抠下的凸透镜，子弹打中皮肉的那一刻会顺着伤口再塞一发。",
+      "effect_text": "命中立刻激发右侧子法术 + 8% 暴击率",
       "effects": [
         {
           "type": "add_crit",
@@ -1287,25 +1238,25 @@
         }
       ],
       "icon": "link_peephole_glass",
-      "glyph": "触",
+      "glyph": "击",
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_hit",
-        "crit_bonus": 0.06
+        "crit_bonus": 0.08
       },
-      "action_text": "【触发/命中】主发法术命中目标时，在命中点释放紧邻右侧法术",
+      "action_text": "【触发 · 命中】左侧投射物命中目标时，在弹着点立刻释放右侧装入的子法术。",
       "icon_motif": "trig_eye_gate"
     },
     {
       "id": "link_wooden_clapper",
-      "name": "打更翻滚梆",
+      "name": "夜巡翻滚术式钟",
       "rarity": "white",
       "archetypes": [
         "control",
         "armor"
       ],
-      "flavor": "Space 翻滚瞬间在原地炸开震退气浪并迅速抹平心头畸变。",
-      "effect_text": "Space 翻滚时震退周身敌人并泄压 7% 畸变",
+      "flavor": "守夜人驱散浓雾的乌木梆子，每次闪避都会顺手朝前丢出一记右侧术式！",
+      "effect_text": "翻滚闪避时顺手朝瞄准方向打出右侧术式 + 减畸变",
       "effects": [
         {
           "type": "delay_enemy",
@@ -1320,23 +1271,23 @@
       "glyph": "梆",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "on_dash_trigger",
-        "vent_aberration": 7.0,
-        "knockback": 125.0
+        "trigger_kind": "trigger_on_dash",
+        "vent_aberration": 6.0,
+        "knockback": 135
       },
-      "action_text": "【触发/翻滚】Space 翻滚震开周遭怪并泄压 7% 畸变",
+      "action_text": "【触发 · 翻滚施法】翻滚瞬间震退敌怪、减 6% 畸变，并朝准星方向直接打出一发右侧术式！",
       "icon_motif": "trig_bell"
     },
     {
       "id": "link_double_fuse",
-      "name": "灯油火星",
+      "name": "灯油煞火",
       "rarity": "white",
       "archetypes": [
         "salvo",
         "dot"
       ],
-      "flavor": "一点沾着煤油的跳跃火星，落点爆开小团照明炎爆。",
-      "effect_text": "攻击间隔 ×0.92，持续伤害 3/秒（3秒）。",
+      "flavor": "旧煤油灯芯溅出的幽黄煞火，贴地疾驰并在黑暗里闪烁微光。",
+      "effect_text": "高射速明亮火星弹",
       "effects": [
         {
           "type": "mul_interval",
@@ -1352,35 +1303,28 @@
       "glyph": "火",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "ember",
-        "damage": 17,
-        "speed": 540,
-        "range": 460,
-        "radius": 7,
-        "color": "ffdf8e",
+        "style": "orb",
+        "damage": 15,
+        "speed": 720,
+        "range": 520,
+        "radius": 5,
+        "color": "ffe79e",
         "glow": true,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 36,
-        "dot_dps": 3.5,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 85
       },
-      "action_text": "【投射类】发射明亮灯油火星（基础威力 17，发光曝露 / 爆炸半径 36）",
+      "action_text": "【投射】高速窜出的灼亮灯油火星（基础伤害 15），照亮周围敌人且飞行极稳。",
       "icon_motif": "proj_spark"
     },
     {
       "id": "link_pawn_ticket",
-      "name": "广角散射",
+      "name": "星渊广角齐射令",
       "rarity": "white",
       "archetypes": [
         "greed",
         "burst"
       ],
-      "flavor": "强行掰开枪口导流角度，以牺牲准度换取额外横扫弹道。",
-      "effect_text": "散射角 +32°、齐射 +1、命中掉币 +2",
+      "flavor": "押上整条走廊当抵押品的典当票，挥手就是扇面扫射，死掉的怪还得交抽成。",
+      "effect_text": "扇面多发齐射 (+2发) + 杀敌掉铜币 +2",
       "effects": [
         {
           "type": "mul_damage",
@@ -1392,26 +1336,26 @@
         }
       ],
       "icon": "link_pawn_ticket",
-      "glyph": "散",
+      "glyph": "广",
       "spell_kind": "modifier",
       "action_spec": {
-        "spread_deg": 32.0,
-        "multicast": 1,
+        "spread_deg": 28,
+        "multicast": 2,
         "coins_on_kill": 2
       },
-      "action_text": "【增强/散射】齐射 +1 枚且散射角 +32°，适合近战糊脸清怪",
+      "action_text": "【修饰】将单发弹道展开为 +2 发的扇形齐射扫荡前方，并使被此术击杀的怪物多掉 2 旧铜币。",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_crimson_needle",
-      "name": "毒腺附魔",
+      "name": "夜魇淬毒刺绣针",
       "rarity": "white",
       "archetypes": [
         "blood",
         "crit"
       ],
-      "flavor": "让原本干净的子弹渗出剧毒腐蚀黏液，持续侵蚀目标生命。",
-      "effect_text": "附带持续毒伤 +12/秒、暴击 +5%",
+      "flavor": "在黑暗梦境中浸过百年的黑针，划破皮肤后血液会在 3 秒内煮成粘稠毒浆。",
+      "effect_text": "附加 6/秒 持续毒素 + 8% 暴击",
       "effects": [
         {
           "type": "tag",
@@ -1427,22 +1371,22 @@
       "glyph": "毒",
       "spell_kind": "modifier",
       "action_spec": {
-        "dot_dps": 12.0,
-        "crit_bonus": 0.05
+        "dot_dps": 6.0,
+        "crit_bonus": 0.08
       },
-      "action_text": "【增强/毒蚀】全部飞弹附加每秒 12 点腐化持续伤害",
+      "action_text": "【修饰】使飞弹命中附加 6 点/秒、持续 3 秒毒伤，并提高 8% 暴击率。",
       "icon_motif": "mod_seal_wax"
     },
     {
       "id": "link_flesh_wax",
-      "name": "烛泪灯灵",
+      "name": "黄印烛泪灵体",
       "rarity": "green",
       "archetypes": [
         "blood",
         "armor"
       ],
-      "flavor": "融化的苍白尸蜡中爬出的光灵，用体温与火苗照亮黑暗。",
-      "effect_text": "命中吸血 4%，开火获得 4 点护甲。",
+      "flavor": "用尸体脂肪揉成的微光灵体，不管身处多暗的走廊都能照出猎物的破绽。",
+      "effect_text": "强力移动照明光源 + 持续火弹",
       "effects": [
         {
           "type": "lifesteal_ratio",
@@ -1457,32 +1401,33 @@
       "glyph": "烛",
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "candle_homunculus",
-        "name": "烛泪畸胎",
-        "hp": 48,
-        "attack_interval": 1.3,
-        "damage": 15,
-        "duration": 16.0,
-        "max_cap": 10,
+        "summon_id": "wax_wisp",
+        "name": "黄印烛灵",
+        "ai_role": "shooter",
+        "hp": 54,
+        "attack_interval": 1.05,
+        "damage": 14,
+        "duration": 17,
+        "max_cap": 4,
         "glow": true,
-        "light_radius": 95,
-        "color": "f2c179",
-        "speed": 105,
-        "range": 260
+        "light_radius": 118,
+        "color": "ffe79e",
+        "speed": 118,
+        "range": 270
       },
-      "action_text": "【召唤类】召唤「烛泪畸胎」（伤 15 · 1.3秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤 · 光源】唤出温暖烛泪灯灵（上限 4 只），自带 118 半径强光圈照亮敌方暴出弱点。",
       "icon_motif": "sum_pylon"
     },
     {
       "id": "link_dark_inkstone",
-      "name": "耀光曝露附魔",
+      "name": "旧神圣光引信砚",
       "rarity": "green",
       "archetypes": [
         "corrupt",
         "ritual"
       ],
-      "flavor": "为所有暗淡弹丸镀上一层照妖磷光，所过之处直接驱散潜行。",
-      "effect_text": "全弹发光曝露敌人（半径 90），对曝露敌伤害 ×1.28",
+      "flavor": "研磨着星粉的古墨砚，让黑漆漆的飞弹自己变成一盏小灯，顺手照穿隐身怪物。",
+      "effect_text": "赋予全弹幕照明光晕 + 伤 ×1.16",
       "effects": [
         {
           "type": "tag",
@@ -1498,26 +1443,26 @@
         }
       ],
       "icon": "link_dark_inkstone",
-      "glyph": "光",
+      "glyph": "曜",
       "spell_kind": "modifier",
       "action_spec": {
         "glow": true,
-        "light_radius": 90.0,
-        "dmg_mul": 1.14
+        "light_radius": 96,
+        "dmg_mul": 1.16
       },
-      "action_text": "【增强/照明】所有飞弹化作移动强光源并破除暗处减伤",
+      "action_text": "【修饰】让飞出的弹丸自带 96 半径照明光环（破除黑暗减伤与隐身），并额外增伤 16%。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_salt_spike",
-      "name": "近爆压缩核",
+      "name": "近身死星压缩核",
       "rarity": "green",
       "archetypes": [
         "shred",
         "dot"
       ],
-      "flavor": "大幅缩短飞弹射程换取高密度的爆发威力与超大溅射。",
-      "effect_text": "射程 ×0.58 · 伤害 ×1.38 · 体积 ×1.45 · 爆炸 +20",
+      "flavor": "把光束和飞弹硬生生塞回半米距离内爆炸，贴脸迎敌威力骇人。",
+      "effect_text": "缩减 35% 射程 → 弹体变大 1.3× · 伤 ×1.38 + 爆炸 36",
       "effects": [
         {
           "type": "shred_armor",
@@ -1532,24 +1477,24 @@
       "glyph": "压",
       "spell_kind": "modifier",
       "action_spec": {
-        "range_mul": 0.58,
+        "range_mul": 0.65,
         "dmg_mul": 1.38,
-        "size_mul": 1.45,
-        "extra_aoe": 20.0
+        "size_mul": 1.3,
+        "extra_aoe": 36
       },
-      "action_text": "【增强/近爆】射程压缩至 58%，换取 ×1.38 伤害与超大爆破体积",
+      "action_text": "【修饰】牺牲 35% 射程换取极高近战爆发：伤害 ×1.38、弹体增大 1.3× 并附加 36 范围爆炸。",
       "icon_motif": "mod_gear"
     },
     {
       "id": "link_chain_hook",
-      "name": "回旋折返",
+      "name": "捕鲸者回旋铁钩",
       "rarity": "green",
       "archetypes": [
         "execute",
         "shred"
       ],
-      "flavor": "把飞出弹道系上无形回弹丝线，抵达终点后自动穿透折返飞回手里。",
-      "effect_text": "弹道抵达尽头后自动折返穿透回收，伤害 ×1.12",
+      "flavor": "印斯茅斯船夫用来勾回深潜者尸体的长铁钩，让任何直线术式学会往返清场！",
+      "effect_text": "赋予回旋折返飞行 + 穿透 +2 + 伤 ×1.15",
       "effects": [
         {
           "type": "execute_missing_hp",
@@ -1561,26 +1506,26 @@
         }
       ],
       "icon": "link_chain_hook",
-      "glyph": "回",
+      "glyph": "返",
       "spell_kind": "modifier",
       "action_spec": {
         "boomerang": true,
         "pierce": 2,
-        "dmg_mul": 1.12
+        "dmg_mul": 1.15
       },
-      "action_text": "【增强/回旋】飞出撞壁或耗尽射程后折返飞回并再次伤害路径敌人",
+      "action_text": "【修饰】令本发任意弹道具备【回旋镖折返】特性、穿透 +2 且伤害 ×1.15（一次打击两遍怪）。",
       "icon_motif": "mod_gear"
     },
     {
       "id": "link_amber_bell",
-      "name": "提灯飞蛾",
+      "name": "拜亚基逐光扑蛾",
       "rarity": "green",
       "archetypes": [
         "control",
         "ritual"
       ],
-      "flavor": "扑闪着碎金磷粉翼膜的发光幽蛾，自带跟随移动光环。",
-      "effect_text": "附带 【强光】 标签；推迟敌人 0.14 秒，暴击 +6%。",
+      "flavor": "翅膀上浮现琥珀眼纹的深廊扑蛾，专往怪物成堆的阴影深处钻。",
+      "effect_text": "移动照明蛾 + 环绕护卫眼联动",
       "effects": [
         {
           "type": "tag",
@@ -1599,32 +1544,33 @@
       "glyph": "蛾",
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "lantern_moth",
-        "name": "提灯飞蛾",
-        "hp": 40,
-        "attack_interval": 1.3,
-        "damage": 13,
-        "duration": 20.0,
-        "max_cap": 8,
+        "summon_id": "amber_moth",
+        "name": "逐光扑蛾",
+        "ai_role": "watcher",
+        "hp": 52,
+        "attack_interval": 0.95,
+        "damage": 14,
+        "duration": 16,
+        "max_cap": 5,
         "glow": true,
-        "light_radius": 145,
-        "color": "fff090",
-        "speed": 145,
+        "light_radius": 124,
+        "color": "ffd369",
+        "speed": 140,
         "range": 290
       },
-      "action_text": "【召唤类】召唤「提灯飞蛾」（伤 13 · 1.3秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤 · 照明】唤出逐光扑蛾（上限 5 只），高速巡逻并照亮大范围阴影区。",
       "icon_motif": "sum_moth"
     },
     {
       "id": "link_double_barrel_clamp",
-      "name": "二重施法",
+      "name": "双生仪式束箍",
       "rarity": "white",
       "archetypes": [
         "salvo",
         "rapid"
       ],
-      "flavor": "一根术式分裂成双束齐发，魔法工艺最基础也最核心的倍增器。",
-      "effect_text": "齐射弹道 +1（同时施放 2 枚）",
+      "flavor": "把两段并行念出的咒语绑在一起，轻扣一响便飞出两道并肩弹幕。",
+      "effect_text": "多重施法 +1 发（二重施法）",
       "effects": [
         {
           "type": "multicast",
@@ -1640,22 +1586,22 @@
       "spell_kind": "modifier",
       "action_spec": {
         "multicast": 1,
-        "spread_deg": 10.0,
-        "interval_mul": 1.05
+        "spread_deg": 10,
+        "interval_mul": 1.12
       },
-      "action_text": "【增强/齐射】齐射数量 +1（二重齐射），微微展开扇角",
+      "action_text": "【修饰 · 多重】同轮并发数 +1（二重齐射），微微扩宽 10° 散射，冷却仅 +12%。",
       "icon_motif": "mod_drum"
     },
     {
       "id": "link_mirror_oil",
-      "name": "公转星环",
+      "name": "拉莱耶潮汐星环",
       "rarity": "green",
       "archetypes": [
         "detonate",
         "corrupt"
       ],
-      "flavor": "令法术不再向前飞离，而是化作护身星环持续围绕调查员旋转切割。",
-      "effect_text": "弹道或造物改为环绕自身公转（持续 4.5 秒，重复切割）",
+      "flavor": "仿佛被潮水拖进旋涡的护身符，让原本射出去的法术全化作贴身急转的杀戮星环。",
+      "effect_text": "飞弹变为绕身公转护体 4.5 秒",
       "effects": [
         {
           "type": "dot_detonate",
@@ -1667,27 +1613,27 @@
         }
       ],
       "icon": "link_mirror_oil",
-      "glyph": "转",
+      "glyph": "环",
       "spell_kind": "modifier",
       "action_spec": {
         "orbit": true,
-        "orbit_radius": 82.0,
+        "orbit_radius": 78,
         "orbit_duration": 4.5,
         "dmg_mul": 1.1
       },
-      "action_text": "【增强/公转】飞弹/造物环绕自身高速旋转 4.5 秒，防身绞杀",
+      "action_text": "【修饰 · 公转】将本组术式转化为持续 4.5 秒贴身高速旋转的星环弹幕，触敌高频切割且自动清场。",
       "icon_motif": "mod_mirror_dual"
     },
     {
       "id": "link_counterweight_plate",
-      "name": "巨化魔核",
+      "name": "巨型星铁压重盘",
       "rarity": "white",
       "archetypes": [
         "thorns",
         "armor"
       ],
-      "flavor": "把狂暴膨胀的液态咒力灌入飞弹，弹体与爆炸范围骤然放大。",
-      "effect_text": "飞弹体积 ×1.70、爆炸范围 +22、伤害 ×1.18",
+      "flavor": "压得载匣发出呻吟的重铸铁盘，喷出的每一个火星都膨胀成火球般大小。",
+      "effect_text": "弹体巨化 ×1.70 · 伤 ×1.28 · 附加爆炸 28",
       "effects": [
         {
           "type": "charge_next",
@@ -1708,23 +1654,23 @@
       "spell_kind": "modifier",
       "action_spec": {
         "size_mul": 1.7,
-        "extra_aoe": 22.0,
-        "dmg_mul": 1.18,
-        "interval_mul": 1.12
+        "extra_aoe": 28,
+        "dmg_mul": 1.28,
+        "interval_mul": 1.14
       },
-      "action_text": "【增强/范围】飞弹体积 ×1.70 · 附带/扩大爆炸范围 +22 · 伤 ×1.18",
+      "action_text": "【修饰 · 巨化】把弹道半径膨胀 1.7 倍、总伤 ×1.28 且附加 28 范围冲击（冷却 +14%）。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_echo_tuning_fork",
-      "name": "三重施法",
+      "name": "三重共鸣星叉",
       "rarity": "green",
       "archetypes": [
         "chain_echo",
         "ritual"
       ],
-      "flavor": "三股并行回响波将单个法术立刻复制成三连弹幕齐出。",
-      "effect_text": "齐射弹道 +2（同时施放 3 枚）、暴击 +4%",
+      "flavor": "同时弹出三股不祥泛音的共鸣音叉，三倍弹雨倾泻而下。",
+      "effect_text": "多重施法 +2 发（三重齐射） + 6% 暴击",
       "effects": [
         {
           "type": "amplify_next",
@@ -1741,23 +1687,23 @@
       "spell_kind": "modifier",
       "action_spec": {
         "multicast": 2,
-        "spread_deg": 18.0,
-        "interval_mul": 1.12,
-        "crit_bonus": 0.04
+        "spread_deg": 16,
+        "interval_mul": 1.22,
+        "crit_bonus": 0.06
       },
-      "action_text": "【增强/齐射】齐射数量 +2（三重齐射），小幅散开角度",
+      "action_text": "【修饰 · 多重】同轮并发数 +2（三重扇射），16° 扇面扫荡全场并 +6% 暴击（冷却 +22%）。",
       "icon_motif": "mod_drum"
     },
     {
       "id": "link_abyss_ink_bottle",
-      "name": "重力奇点化",
+      "name": "狂乱混沌重力墨瓶",
       "rarity": "green",
       "archetypes": [
         "ritual",
         "corrupt"
       ],
-      "flavor": "赋予飞弹微型黑洞般的局部重力场，边飞行边将周边怪物往弹道中心拽。",
-      "effect_text": "飞弹附加 115px 重力吸引圈并持续撕扯范围内敌人",
+      "flavor": "打翻在桌面上的渊底墨汁，所有沾到它的普通子弹都开始拽着怪物往弹道中心摔。",
+      "effect_text": "赋予全弹幕 135 强力引力拉拽 + 弹体 ×1.20",
       "effects": [
         {
           "type": "tag",
@@ -1773,26 +1719,26 @@
         }
       ],
       "icon": "link_abyss_ink_bottle",
-      "glyph": "吸",
+      "glyph": "重",
       "spell_kind": "modifier",
       "action_spec": {
-        "pull_radius": 115.0,
-        "pull_strength": 155.0,
-        "size_mul": 1.25
+        "pull_radius": 135,
+        "pull_strength": 190,
+        "size_mul": 1.2
       },
-      "action_text": "【增强/牵引】飞弹化身移动重力场，聚怪并每 0.35s 造成坍缩伤",
+      "action_text": "【修饰】使普通攻击变成拉怪小黑洞（135 半径强力牵引并持续坍缩伤害），弹体放大 1.2 倍。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_black_coral_spore",
-      "name": "深渊黑洞",
+      "name": "阿撒托斯奇点弹",
       "rarity": "blue",
       "archetypes": [
         "corrupt",
         "dot"
       ],
-      "flavor": "缓慢向前飘移的小型虚空奇点，死死将周边怪物扯向中心并反复坍缩碾碎。",
-      "effect_text": "伤害 +10，强力聚怪黑洞",
+      "flavor": "一段不断吮吸光线与肉体的混沌黑核，所过之处万物被迫向中心坍缩。",
+      "effect_text": "缓慢引力黑洞 + 持续拉扯坍缩伤",
       "effects": [
         {
           "type": "apply_corrupt",
@@ -1810,36 +1756,29 @@
       "action_spec": {
         "style": "black_hole",
         "damage": 24,
-        "speed": 210,
-        "range": 380,
-        "radius": 14,
-        "pull_radius": 135,
-        "pull_strength": 190,
+        "speed": 220,
+        "range": 480,
+        "radius": 13,
+        "pull_radius": 140,
+        "pull_strength": 210,
         "color": "b784ff",
         "glow": true,
-        "light_radius": 92,
-        "pierce": 6,
-        "bounce": 0,
-        "aoe": 42,
-        "dot_dps": 0.0,
-        "corrupt": 3,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 90,
+        "pierce": 99
       },
-      "action_text": "【投射/黑洞】缓慢移动的深渊黑洞：吸引 135px 内敌人并持续坍缩伤害（基础 24）",
+      "action_text": "【投射 · 黑洞】缓慢推进的坍缩黑核（基础伤害 24），吸引 140 范围内敌人并持续碾压。",
       "icon_motif": "proj_void_ray"
     },
     {
       "id": "link_guild_coin_die",
-      "name": "寻踪导引",
+      "name": "血瞳追踪导引石",
       "rarity": "white",
       "archetypes": [
         "greed",
         "crit"
       ],
-      "flavor": "细弱却固执的嗅探魔丝，让发射出的弹幕自动拐弯索敌。",
-      "effect_text": "弹道自动追踪 +55%、射程 ×1.15",
+      "flavor": "会偷偷往活人温度转向的小红眼珠，哪怕闭着眼胡乱开枪也能自己咬中猎物。",
+      "effect_text": "赋予强力自动寻敌转向 + 射程 ×1.20",
       "effects": [
         {
           "type": "add_crit",
@@ -1851,25 +1790,25 @@
         }
       ],
       "icon": "link_guild_coin_die",
-      "glyph": "寻",
+      "glyph": "追",
       "spell_kind": "modifier",
       "action_spec": {
-        "homing": 0.55,
-        "range_mul": 1.15
+        "homing": 0.65,
+        "range_mul": 1.2
       },
-      "action_text": "【增强/追踪】赋予弹道 55% 强度自动索敌拐弯",
+      "action_text": "【修饰 · 寻踪】弹幕发射后主动弯曲拐向附近敌人，并将最大射程延展 20%。",
       "icon_motif": "mod_rune_haste"
     },
     {
       "id": "link_blood_siphon_tube",
-      "name": "消散触发器",
+      "name": "枯萎消散导血阀",
       "rarity": "white",
       "archetypes": [
         "blood",
         "execute"
       ],
-      "flavor": "当左侧飞弹飞到尽头或撞墙消散时，自动激发紧邻右侧的第二波法术。",
-      "effect_text": "【消散触发】主弹道撞墙/到极限距离时自动释放右侧术式",
+      "flavor": "接在玻璃管末端的虹吸塞，主弹哪怕打空或飞散，依然会逼出末尾的后手余波。",
+      "effect_text": "飞弹飞尽/撞墙消散时自动接力释放右侧术式",
       "effects": [
         {
           "type": "tag",
@@ -1889,21 +1828,21 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_end",
-        "crit_bonus": 0.05
+        "crit_bonus": 0.08
       },
-      "action_text": "【触发/消散】主发飞弹结束飞行时，在终点自动施放右侧法术",
+      "action_text": "【触发 · 消散】左侧主弹飞行结束、撞墙或命中消失时，自动触发右侧子法术（并 +8% 暴击率）。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_cold_iron_shackle",
-      "name": "连锁引雷",
+      "name": "雷暴异彩引电枷",
       "rarity": "green",
       "archetypes": [
         "control",
         "thorns"
       ],
-      "flavor": "为任何飞弹接通苍白电弧，命中时向周围敌怪跳跃二次电击。",
-      "effect_text": "命中后自动向邻近敌怪跳跃 2 次闪电链（每次 65% 伤）",
+      "flavor": "挂在避雷针尖的冷铁镣铐，每发弹丸打中目标都会串起三米内的倒霉蛋。",
+      "effect_text": "全部弹幕附加 2 段连锁闪电弧",
       "effects": [
         {
           "type": "delay_enemy",
@@ -1915,25 +1854,25 @@
         }
       ],
       "icon": "link_cold_iron_shackle",
-      "glyph": "电",
+      "glyph": "链",
       "spell_kind": "modifier",
       "action_spec": {
         "chain_lightning": 2,
-        "speed_mul": 1.15
+        "speed_mul": 1.12
       },
-      "action_text": "【增强/连锁】命中激发 2 跳连锁闪电，清群利器",
+      "action_text": "【修饰】赋予主发飞弹【连锁闪电】：命中后向周围 2 名其他敌人连续拉出高压电弧造成 65% 溅射伤害。",
       "icon_motif": "mod_coil"
     },
     {
       "id": "link_bone_chisel",
-      "name": "贯骨苍白矛",
+      "name": "猎犬角隅穿骨矛",
       "rarity": "blue",
       "archetypes": [
         "shred",
         "burst"
       ],
-      "flavor": "细长苍白的肋骨咒矛，一口气洞穿两具以上异化躯壳。",
-      "effect_text": "破甲 +9，对无甲敌人伤害 ×1.26。",
+      "flavor": "沿着直角墙角生长出的惨白骨矛，最擅长在黑暗走廊里一口气串起三四个怪。",
+      "effect_text": "高伤深穿刺 + 破甲 +4",
       "effects": [
         {
           "type": "shred_armor",
@@ -1948,35 +1887,29 @@
       "glyph": "矛",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "chisel",
+        "style": "needle",
         "damage": 26,
         "speed": 700,
-        "range": 540,
-        "radius": 6,
-        "color": "f4ede2",
+        "range": 580,
+        "radius": 7,
+        "color": "e6dcd0",
         "glow": false,
-        "pierce": 2,
-        "bounce": 0,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 9,
-        "lifesteal": 0.0,
-        "coins": 0
+        "pierce": 3,
+        "shred": 4
       },
-      "action_text": "【投射类】发射贯通骨矛（基础威力 26，穿透 +2）",
+      "action_text": "【投射】粗重穿透长矛（基础伤害 26），可穿透 3 个目标并剥除 4 点护甲。",
       "icon_motif": "proj_frost_needle"
     },
     {
       "id": "link_obsidian_trigger",
-      "name": "穿刺尖锥",
+      "name": "深渊黑曜穿骨片",
       "rarity": "white",
       "archetypes": [
         "crit",
         "rapid"
       ],
-      "flavor": "给任何球状或散射魔弹前端装上无形楔刃，一口气贯通整列怪群。",
-      "effect_text": "全弹道穿透 +2、弹速 +18%",
+      "flavor": "打磨到几乎透明的黑曜石刀锋，贴在链上能让单发子弹像切黄油般穿过人群。",
+      "effect_text": "穿透数量 +2 · 弹速 +18% · 穿敌递增伤 ×1.12",
       "effects": [
         {
           "type": "mul_interval",
@@ -1992,21 +1925,22 @@
       "spell_kind": "modifier",
       "action_spec": {
         "pierce": 2,
+        "pierce_dmg_mul": 1.12,
         "speed_mul": 1.18
       },
-      "action_text": "【增强/穿透】全部飞弹穿透次数 +2 · 弹速 +18%",
+      "action_text": "【修饰】飞弹可穿透 2 个额外敌人、飞行加速 18%，每次穿透后伤害再提升 12%。",
       "icon_motif": "mod_rail"
     },
     {
       "id": "link_revolving_spindle",
-      "name": "命中分裂",
+      "name": "寄生虫卵分裂纺锤",
       "rarity": "white",
       "archetypes": [
         "salvo",
         "burst"
       ],
-      "flavor": "飞弹撞碎实体的瞬间，内部蓄积的咒丝炸开成双子微弹。",
-      "effect_text": "命中敌人时分裂出 2 枚环形子飞弹",
+      "flavor": "塞满孵化虫囊的木纺锤，在靶子皮肉里扎破后会爆出一圈小针。",
+      "effect_text": "命中立刻分裂 3 枚微型子弹",
       "effects": [
         {
           "type": "multicast",
@@ -2018,25 +1952,25 @@
         }
       ],
       "icon": "link_revolving_spindle",
-      "glyph": "裂",
+      "glyph": "分",
       "spell_kind": "modifier",
       "action_spec": {
-        "split_on_hit": 2,
-        "dmg_mul": 1.04
+        "split_on_hit": 3,
+        "dmg_mul": 1.06
       },
-      "action_text": "【增强/分裂】命中时裂出 2 枚追踪周边敌人的子飞弹",
+      "action_text": "【修饰 · 分裂】弹丸命中首个敌人瞬间，向外环爆裂 3 枚继承一半属性的小型散弹。",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_ambush_primer",
-      "name": "破门先手爆管",
+      "name": "暴击追魂引爆芯",
       "rarity": "blue",
       "archetypes": [
         "burst",
         "execute"
       ],
-      "flavor": "入场首击与暴击时赋予恐怖倍乘与伤害加深。",
-      "effect_text": "全链伤害 ×1.32 · 暴击 +14% · 曝露追伤 ×1.25",
+      "flavor": "用疯僧骨灰压成的暴击引信，唯有精准击穿要害时才会迸发二次法术。",
+      "effect_text": "暴击时额外激发右侧术式 + 对照亮敌 +25% 伤",
       "effects": [
         {
           "type": "first_shot_bonus",
@@ -2049,27 +1983,26 @@
         }
       ],
       "icon": "link_ambush_primer",
-      "glyph": "先",
+      "glyph": "爆",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "ambush_burst",
-        "dmg_mul": 1.32,
+        "trigger_kind": "trigger_on_crit",
         "crit_bonus": 0.14,
         "vs_exposed_mul": 1.25
       },
-      "action_text": "【触发/突袭】伤害 ×1.32 · 暴击 +14% · 击中光域内怪再 ×1.25",
+      "action_text": "【触发 · 暴击】左侧飞弹打出会心暴击时，立刻在目标身上二次激发右侧子法术，且对光锥内敌人 +25% 伤。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_blight_detonator",
-      "name": "终末分裂",
+      "name": "萎缩爆果终末弹巢",
       "rarity": "green",
       "archetypes": [
         "detonate",
         "dot"
       ],
-      "flavor": "飞弹撞墙或飞至射程极限消失时，爆散出三枚环形子弹追扫周边。",
-      "effect_text": "飞弹消散/撞墙时裂出 3 枚环形子飞弹",
+      "flavor": "就算射进空走廊、撞碎在石头柱上，照样在熄灭瞬间迸发 4 发死亡碎芒！",
+      "effect_text": "飞弹消散/撞墙时炸出 4 枚环状散弹",
       "effects": [
         {
           "type": "dot_detonate",
@@ -2081,25 +2014,25 @@
         }
       ],
       "icon": "link_blight_detonator",
-      "glyph": "碎",
+      "glyph": "末",
       "spell_kind": "modifier",
       "action_spec": {
-        "split_on_end": 3,
-        "dmg_mul": 1.06
+        "split_on_end": 4,
+        "dmg_mul": 1.08
       },
-      "action_text": "【增强/分裂】消散或撞墙时炸出 3 枚 360° 碎片飞弹",
+      "action_text": "【修饰 · 终末分裂】飞弹打空到头或撞到柱子时向外炸开 4 枚 360° 追踪环片。",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_mirror_anchor",
-      "name": "照影棱柱",
+      "name": "伊本重力方碑",
       "rarity": "blue",
       "archetypes": [
         "chain_echo",
         "control"
       ],
-      "flavor": "插在地板上的悬浮玻璃棱柱，朝周遭折光点亮黑暗区域。",
-      "effect_text": "基于左侧已装槽数，每格 +4 伤害与 +2% 暴击。",
+      "flavor": "沉重得连脚步声都会被吸进去的暗紫石柱，把狂奔的怪物死死钉在泥泞里。",
+      "effect_text": "重力牵引图腾（拉拽 + 减速周围怪物）",
       "effects": [
         {
           "type": "scale_by_left_slots",
@@ -2108,35 +2041,36 @@
         }
       ],
       "icon": "link_mirror_anchor",
-      "glyph": "柱",
+      "glyph": "碑",
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "prism_pylon",
-        "name": "照影棱柱",
-        "hp": 78,
-        "attack_interval": 1.25,
-        "damage": 18,
-        "duration": 20.0,
-        "max_cap": 8,
+        "summon_id": "gravity_pylon",
+        "name": "伊本重力碑",
+        "ai_role": "gravity_totem",
+        "hp": 110,
+        "attack_interval": 0.95,
+        "damage": 15,
+        "duration": 18,
+        "max_cap": 3,
         "glow": true,
-        "light_radius": 120,
-        "color": "a8d8ff",
+        "light_radius": 96,
+        "color": "a78bfa",
         "speed": 0,
-        "range": 320
+        "range": 170
       },
-      "action_text": "【召唤类】召唤「照影棱柱」（伤 18 · 1.25秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤 · 重力柱】在身侧立起暗紫石柱（上限 3 座），定期发出引力波拉扯 155 范围敌人并减速 35%。",
       "icon_motif": "sum_pylon"
     },
     {
       "id": "link_silver_ward_plate",
-      "name": "水银清浊泄压阀",
+      "name": "弹跳回响炼银阀",
       "rarity": "green",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "在狂乱施法期间持续排出 4.5% 畸变并给调查员叠起圣银护甲。",
-      "effect_text": "每次施法降 4.5% 畸变 · 获得 5 点护甲",
+      "flavor": "贴在走廊拐角的银质共鸣片，每当弹丸擦壁折返，都会炸出一颗新的子弹。",
+      "effect_text": "弹墙时触发右侧子法术 + 获 3 护甲 + 减畸变",
       "effects": [
         {
           "type": "tag",
@@ -2152,26 +2086,26 @@
         }
       ],
       "icon": "link_silver_ward_plate",
-      "glyph": "汞",
+      "glyph": "弹",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "passive_vent",
-        "vent_aberration": 4.5,
-        "armor": 5
+        "trigger_kind": "trigger_on_bounce",
+        "vent_aberration": 3.0,
+        "armor": 3
       },
-      "action_text": "【触发/防卫】每次施法 -4.5% 畸变并附加 5 点护甲",
+      "action_text": "【触发 · 弹跳】左侧飞弹每次弹墙或弹柱时，从折返点向外激发一次右侧子法术（推荐配合弹墙修饰）。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_corrupt_nucleus",
-      "name": "狂乱过载触发核",
+      "name": "每三拍共鸣心脏",
       "rarity": "blue",
       "archetypes": [
         "corrupt",
         "detonate"
       ],
-      "flavor": "畸变涌动期间自动把左侧主弹与右侧大招焊在一起命中齐爆。",
-      "effect_text": "【命中触发】主弹命中必激发右侧子术式，伤害 ×1.18",
+      "flavor": "装着未死透心脏的机械盒，每跳满三拍就顺着脉管喷发一次右侧禁忌。",
+      "effect_text": "每开火第 3 次时额外免费打一轮右侧法术 + 增伤",
       "effects": [
         {
           "type": "apply_corrupt",
@@ -2183,25 +2117,26 @@
         }
       ],
       "icon": "link_corrupt_nucleus",
-      "glyph": "核",
+      "glyph": "拍",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "trigger_on_hit_high_ab",
+        "trigger_kind": "trigger_every_n",
+        "every": 3,
         "dmg_mul": 1.18
       },
-      "action_text": "【触发/过载】稳定命中触发右侧术式且伤害 ×1.18",
+      "action_text": "【触发 · 节拍(每3发)】每完成 3 次主动施法，便额外向准星喷射一轮右侧子法术并总伤 ×1.18。",
       "icon_motif": "trig_eye_gate"
     },
     {
       "id": "link_blood_altar_chalice",
-      "name": "血祭泄压圣杯",
+      "name": "血祭回响金杯",
       "rarity": "purple",
       "archetypes": [
         "blood",
         "burst"
       ],
-      "flavor": "每次施法付出 3 点生命代价，换取高额全链伤害倍率并在击杀时倾泻畸变。",
-      "effect_text": "每次开火耗 3 血换 ×1.42 伤，击杀降低 8% 畸变",
+      "flavor": "越挨打越痛快的异端礼杯，或是献上一滴生血让每次杀戮彻底洗净理智。",
+      "effect_text": "受击触发全向反击 + 击杀清畸变（每次开火微耗 2 血）",
       "effects": [
         {
           "type": "tag",
@@ -2218,27 +2153,27 @@
         }
       ],
       "icon": "link_blood_altar_chalice",
-      "glyph": "杯",
+      "glyph": "祭",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "blood_vent",
-        "hp_cost": 3,
-        "dmg_mul": 1.42,
-        "vent_on_kill": 8.0
+        "trigger_kind": "trigger_on_hurt",
+        "hp_cost": 2,
+        "dmg_mul": 1.36,
+        "vent_on_kill": 6.0
       },
-      "action_text": "【触发/血祭】开火耗 3 血换全链伤害 ×1.42，击杀额外泄压 8%",
+      "action_text": "【触发 · 受击/献祭】挨打时向周身溅射右侧术式；开火耗 2 点生命换取 +36% 总伤且每次击杀降 6% 畸变。",
       "icon_motif": "trig_chalice"
     },
     {
       "id": "link_gold_tooth_key",
-      "name": "毒雾池附魔",
+      "name": "腐烂泥沼毒腺匙",
       "rarity": "green",
       "archetypes": [
         "greed",
         "execute"
       ],
-      "flavor": "击中目标或消散落点时炸出一摊仅伤敌人的强酸腐化毒雾。",
-      "effect_text": "命中或消散处生成持续毒雾池（仅伤敌人），毒伤 +10/秒",
+      "flavor": "深海腐尸胃袋里泡出的镀金匙，落脚处直接摊开一潭咕嘟冒泡的友方酸池。",
+      "effect_text": "命中/落点留友方酸毒池 + 持续腐蚀",
       "effects": [
         {
           "type": "mul_damage",
@@ -2254,22 +2189,22 @@
       "spell_kind": "modifier",
       "action_spec": {
         "poison_pool": true,
-        "dot_dps": 10.0,
+        "dot_dps": 3.5,
         "corrupt": 1
       },
-      "action_text": "【增强/区域】在落点铺设友方强酸毒雾池，持续融化群怪",
+      "action_text": "【修饰】每次命中与终点都在地面留下持续 4.5 秒的友方酸液沼泽，并额外施加侵蚀与毒素。",
       "icon_motif": "mod_seal_wax"
     },
     {
       "id": "link_ritual_astrolabe",
-      "name": "四重齐射星盘",
+      "name": "四象外域齐射仪",
       "rarity": "blue",
       "archetypes": [
         "ritual",
         "chain_echo"
       ],
-      "flavor": "四象限星盘一次牵引四枚术式并行倾泻。",
-      "effect_text": "齐射弹道 +3（同时施放 4 枚）、仪式共鸣增伤",
+      "flavor": "把四座方位失真的铜星盘叠在一起，瞬间化作倾盆泼洒的仪式弾幕风暴。",
+      "effect_text": "多重施法 +3 发（四重齐射） + 仪式共鸣",
       "effects": [
         {
           "type": "tag",
@@ -2289,23 +2224,23 @@
       "spell_kind": "modifier",
       "action_spec": {
         "multicast": 3,
-        "spread_deg": 24.0,
-        "interval_mul": 1.18,
-        "per_fusion_dmg": 0.14
+        "spread_deg": 24,
+        "interval_mul": 1.35,
+        "per_fusion_dmg": 0.08
       },
-      "action_text": "【增强/齐射】齐射数量 +3（四重齐射），且随仪式标签反应增伤",
+      "action_text": "【修饰 · 多重】同轮并发数 +3（四重扇射），并能依据链上合成仪式种类每套再提伤（冷却 +35%）。",
       "icon_motif": "mod_drum"
     },
     {
       "id": "link_guillotine_latch",
-      "name": "断头台处决锁",
+      "name": "银匙断头台锁闩",
       "rarity": "purple",
       "archetypes": [
         "execute",
         "crit"
       ],
-      "flavor": "残血敌人噩梦：不仅暴击大幅提升，还会在命中时斩出高额缺失生命追加。",
-      "effect_text": "暴击 +16% · 对残血最高 +65% 斩杀伤",
+      "flavor": "卡在虚空之门上的冰冷铡刀，一记暴击就是一记处决。",
+      "effect_text": "暴击激发右侧法术 + 高额斩杀残血增伤",
       "effects": [
         {
           "type": "crit_echo_right",
@@ -2321,27 +2256,27 @@
         }
       ],
       "icon": "link_guillotine_latch",
-      "glyph": "斩",
+      "glyph": "铡",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "execute_bonus",
-        "execute_ratio": 0.65,
+        "trigger_kind": "trigger_on_crit",
+        "execute_ratio": 0.6,
         "crit_bonus": 0.16,
         "dmg_mul": 1.15
       },
-      "action_text": "【触发/断头】暴击 +16% + 敌血越低伤越高（最高 +65%）",
+      "action_text": "【触发 · 暴击/处决】暴击率 +16%，每次暴击激发右侧子法术，目标越残血伤害越高（最高 +60%）。",
       "icon_motif": "trig_pendulum"
     },
     {
       "id": "link_armor_crusher_vice",
-      "name": "碎甲高压钳阀",
+      "name": "破暗审讯钳阀",
       "rarity": "blue",
       "archetypes": [
         "shred",
         "execute"
       ],
-      "flavor": "强力撕碎重甲怪或暗影盾兵的正面防护，并放大对曝露目标打击。",
-      "effect_text": "伤害 ×1.18 · 曝露增伤 ×1.35 · 暴伤 +25%",
+      "flavor": "把猎物死死按在手电光柱里的铁钳，只要暴露在强光下就必将遭到连续爆打。",
+      "effect_text": "对光锥内敌人 +38% 伤 + 暴伤 +0.45× + 暴击穿甲触发",
       "effects": [
         {
           "type": "shred_armor",
@@ -2356,24 +2291,24 @@
       "glyph": "钳",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "shred_burst",
+        "trigger_kind": "trigger_on_crit",
         "dmg_mul": 1.18,
-        "vs_exposed_mul": 1.35,
-        "crit_mult_bonus": 0.25
+        "vs_exposed_mul": 1.38,
+        "crit_mult_bonus": 0.45
       },
-      "action_text": "【触发/破盾】曝露敌人受到 ×1.35 伤 · 暴击倍率 +25%",
+      "action_text": "【触发 · 暴击/曝露】对光下暴露的怪物造成 1.38× 伤害与 +0.45× 暴伤，暴击时激发右侧术式。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_chrono_cog",
-      "name": "极速发条机心",
+      "name": "超频黄铜发条心",
       "rarity": "blue",
       "archetypes": [
         "rapid",
         "salvo"
       ],
-      "flavor": "疯狂咬合的细密钟表齿轮，将射速推升到近乎机关枪的倾泻密度。",
-      "effect_text": "冷却间隔 ×0.68、齐射 +1、弹速 +20%",
+      "flavor": "咬碎牙也要往高转速转的黄铜主轴，射速几乎翻倍的同时还附加一连发。",
+      "effect_text": "冷却大减 ×0.74 · 多重 +1 发 · 弹速 ×1.25",
       "effects": [
         {
           "type": "mul_interval",
@@ -2385,26 +2320,26 @@
         }
       ],
       "icon": "link_chrono_cog",
-      "glyph": "疾",
+      "glyph": "速",
       "spell_kind": "modifier",
       "action_spec": {
-        "interval_mul": 0.68,
+        "interval_mul": 0.74,
         "multicast": 1,
-        "speed_mul": 1.2
+        "speed_mul": 1.25
       },
-      "action_text": "【增强/机枪】冷却 ×0.68 极速射流 + 额外齐射 +1",
+      "action_text": "【修饰 · 极速】将武器开火间隔压缩 26%、额外附带 +1 并发射且子弹速度飙升。",
       "icon_motif": "mod_gear"
     },
     {
       "id": "link_thunder_bell_clapper",
-      "name": "链式惊雷",
+      "name": "星之彩电弧弹",
       "rarity": "blue",
       "archetypes": [
         "control",
         "burst"
       ],
-      "flavor": "命中第一时间分裂出炽亮电弧在近身敌群间来回弹跳的超导雷球。",
-      "effect_text": "伤害 +11，连环导电",
+      "flavor": "井底陨星渗出的不可描述彩电，碰到血肉就会不受控制地跳向下一个活物。",
+      "effect_text": "命中跳弹 3 次链式电弧",
       "effects": [
         {
           "type": "delay_enemy",
@@ -2423,37 +2358,29 @@
       "glyph": "雷",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "lightning",
-        "chain_lightning": 3,
-        "damage": 25,
-        "speed": 690,
-        "range": 520,
-        "radius": 8,
-        "color": "8cf0ff",
+        "style": "orb",
+        "damage": 20,
+        "speed": 640,
+        "range": 510,
+        "radius": 7,
+        "color": "8ce8ff",
         "glow": true,
-        "light_radius": 76,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 40,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 95,
+        "chain_lightning": 3
       },
-      "action_text": "【投射/雷电】高速雷球命中自动引爆 3 跳连锁闪电（基础 25）",
+      "action_text": "【投射】高亮异彩电球（基础伤害 20），命中后自动向周围 3 名敌人跳跃连锁电弧。",
       "icon_motif": "proj_lightning"
     },
     {
       "id": "link_gorgon_scale",
-      "name": "石化盐刃",
+      "name": "犹格寒渊冰锥",
       "rarity": "purple",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "旋转弹射的灰白石化刃轮，既能穿透又可贴墙反弹。",
-      "effect_text": "开火护甲 +12，附加 55% 当前护甲的伤害。",
+      "flavor": "门扉另一侧吹来的绝对零度盐晶，触及便连灵魂都僵直一秒。",
+      "effect_text": "冻结 1.1 秒 + 强减速",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -2465,26 +2392,22 @@
         }
       ],
       "icon": "link_gorgon_scale",
-      "glyph": "鳞",
+      "glyph": "冰",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "shard",
-        "damage": 28,
-        "speed": 570,
-        "range": 480,
-        "radius": 8,
-        "color": "b7cedc",
-        "glow": false,
-        "pierce": 1,
-        "bounce": 1,
-        "aoe": 0,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 4,
-        "lifesteal": 0.0,
-        "coins": 0
+        "style": "needle",
+        "damage": 23,
+        "speed": 660,
+        "range": 520,
+        "radius": 7,
+        "color": "7ce0ff",
+        "glow": true,
+        "light_radius": 75,
+        "freeze_dur": 1.1,
+        "slow": 0.45,
+        "shred": 3
       },
-      "action_text": "【投射类】发射盐化弹射刃（基础威力 28，穿透 +1 / 反弹 +1）",
+      "action_text": "【投射】高破甲寒渊冰锥（基础伤害 23），命中直接冻结非头目目标 1.1 秒（头目减速）。",
       "icon_motif": "proj_frost_needle"
     },
     {
@@ -2495,8 +2418,8 @@
         "chain_echo",
         "crit"
       ],
-      "flavor": "同时加倍齐射并展开环绕自身的持久护体弹幕星环。",
-      "effect_text": "齐射 +1 + 公转星环（持续 5.5 秒，半径 88px）",
+      "flavor": "双星相伴转动的古老银环：即便接在定时触发器前独立运转，也能化身护体脉冲星核。",
+      "effect_text": "生成 2 颗绕身公转星体 · 可直接驱动【定时脉动触发器】",
       "effects": [
         {
           "type": "echo_prev"
@@ -2512,27 +2435,27 @@
         }
       ],
       "icon": "link_twin_echo_lens",
-      "glyph": "轨",
+      "glyph": "双",
       "spell_kind": "modifier",
       "action_spec": {
         "orbit": true,
-        "orbit_radius": 88.0,
-        "orbit_duration": 5.5,
+        "orbit_radius": 82,
+        "orbit_duration": 4.8,
         "multicast": 1
       },
-      "action_text": "【增强/双公转】一次释放 2 枚以上环绕自身 5.5 秒的守护弹幕",
+      "action_text": "【修饰 · 双生公转】射出 2 颗贴身旋转 4.8 秒的双生星环弹幕；与【定时脉动触发器】并用时无需前置弹即可化为自动发射星核！",
       "icon_motif": "mod_mirror_dual"
     },
     {
       "id": "link_seething_vitriol",
-      "name": "强酸炼金爆弹",
+      "name": "暗星燃火炼金瓶",
       "rarity": "purple",
       "archetypes": [
         "dot",
         "detonate"
       ],
-      "flavor": "封入不稳定强酸的炼金晶球，撞碎时淹没大片廊道。",
-      "effect_text": "持续伤害 11/秒（4秒），引爆 65% 持续伤害。",
+      "flavor": "密大地下室封存百年的黑绿磷油瓶，摔碎后地上燃起大片久久不灭的诡火。",
+      "effect_text": "大范围爆裂 + 留下持久诡火池",
       "effects": [
         {
           "type": "on_hit_dot",
@@ -2545,38 +2468,34 @@
         }
       ],
       "icon": "link_seething_vitriol",
-      "glyph": "酸",
+      "glyph": "瓶",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "acid_orb",
-        "damage": 31,
-        "speed": 480,
+        "style": "orb",
+        "damage": 30,
+        "speed": 490,
         "range": 470,
-        "radius": 10,
-        "color": "9ef058",
+        "radius": 9,
+        "color": "ff6e3a",
         "glow": true,
-        "pierce": 0,
-        "bounce": 0,
-        "aoe": 70,
-        "dot_dps": 11.0,
-        "corrupt": 0,
-        "shred": 4,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 100,
+        "aoe": 72,
+        "fire_pool": true,
+        "dot_dps": 6.0
       },
-      "action_text": "【投射类】发射沸腾酸爆弹（基础威力 31，发光曝露 / 爆炸半径 70）",
+      "action_text": "【投射】高爆燃瓶（基础伤害 30），炸裂 72 范围并在地上留下持续燃烧的火油池。",
       "icon_motif": "proj_acid"
     },
     {
       "id": "link_elder_corrupt_seal",
-      "name": "古神幼嗣",
+      "name": "犹格回声铜钟灵",
       "rarity": "orange",
       "archetypes": [
         "corrupt",
         "ritual"
       ],
-      "flavor": "不可名状存在落在地上的幼体眼魔，高伤且散发浑浊磷光。",
-      "effect_text": "附带 【虚空】 标签；命中叠 5 层侵蚀，渊爆伤害 +65%。",
+      "flavor": "没有钟绳却会自己鸣响的远古青铜钟魂，每声震响都能替调查员平复一丝疯狂。",
+      "effect_text": "范围震波 + 每次鸣响自动泄压 -2% 畸变",
       "effects": [
         {
           "type": "tag",
@@ -2592,35 +2511,36 @@
         }
       ],
       "icon": "link_elder_corrupt_seal",
-      "glyph": "嗣",
+      "glyph": "钟",
       "spell_kind": "summon",
       "action_spec": {
-        "summon_id": "elder_spawn",
-        "name": "古神幼嗣",
-        "hp": 80,
-        "attack_interval": 1.15,
+        "summon_id": "echo_bell",
+        "name": "犹格回声钟",
+        "ai_role": "echo_bell",
+        "hp": 100,
+        "attack_interval": 1.1,
         "damage": 24,
-        "duration": 20.0,
-        "max_cap": 10,
+        "duration": 20,
+        "max_cap": 3,
         "glow": true,
-        "light_radius": 85,
-        "color": "c97aff",
-        "speed": 125,
-        "range": 300
+        "light_radius": 115,
+        "color": "ffe79e",
+        "speed": 85,
+        "range": 160
       },
-      "action_text": "【召唤类】召唤「古神幼嗣」（伤 24 · 1.15秒/次（自带照明光环曝露敌怪））",
+      "action_text": "【召唤 · 圣钟】唤出悬浮回声灵钟（上限 3 座），定时震碎周围 132 范围敌人并帮你清理 2% 畸变。",
       "icon_motif": "sum_eye"
     },
     {
       "id": "link_crimson_pact_heart",
-      "name": "范围泰坦放大器",
+      "name": "修格斯巨囊放大器",
       "rarity": "blue",
       "archetypes": [
         "blood",
         "burst"
       ],
-      "flavor": "把飞弹轮廓、爆炸光环与引力场同时推大到惊人的尺度。",
-      "effect_text": "飞弹体积 ×2.05、爆炸范围 ×1.55、伤害 ×1.22",
+      "flavor": "像充气的深海鲸胃般膨胀起来，所有爆炸和星环都大得吓人。",
+      "effect_text": "弹体尺寸 ×1.45 · 爆炸范围 ×1.55 · 伤 ×1.24",
       "effects": [
         {
           "type": "tag",
@@ -2637,27 +2557,27 @@
         }
       ],
       "icon": "link_crimson_pact_heart",
-      "glyph": "大",
+      "glyph": "扩",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 2.05,
+        "size_mul": 1.45,
         "aoe_mul": 1.55,
-        "dmg_mul": 1.22,
-        "interval_mul": 1.15
+        "dmg_mul": 1.24,
+        "interval_mul": 1.16
       },
-      "action_text": "【增强/超范围】飞弹体积 ×2.05 · 爆炸面积 ×1.55 · 伤害 ×1.22",
+      "action_text": "【修饰】令爆炸溅射半径扩大 55%、弹体增大 1.45 倍并增伤 ×1.24（冷却 +16%）。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_miser_abyss_vault",
-      "name": "蛇形电弧矩阵",
+      "name": "蛇行幻电导流网",
       "rarity": "purple",
       "archetypes": [
         "greed",
         "salvo"
       ],
-      "flavor": "弹道以高频正弦蛇行扭曲突进，并向周围连续跳跃三段高压闪电。",
-      "effect_text": "蛇形游曳轨迹 + 3 跳连锁闪电 + 穿透 +1 + 伤害 ×1.18",
+      "flavor": "沿着幽灵蛇迹弯曲游走的紫电网络，绕过正面挡格再一齐连电。",
+      "effect_text": "波浪弯曲轨迹 + 3 段链式闪电 + 穿透 +1",
       "effects": [
         {
           "type": "coins_on_kill",
@@ -2676,24 +2596,24 @@
       "glyph": "蛇",
       "spell_kind": "modifier",
       "action_spec": {
-        "wave_amp": 52.0,
+        "wave_amp": 24,
         "chain_lightning": 3,
         "pierce": 1,
         "dmg_mul": 1.18
       },
-      "action_text": "【增强/蛇电】蛇行弹道 + 3 跳连锁闪电 + 穿透 +1",
+      "action_text": "【修饰】让飞弹呈波浪蛇形高速游走、额外穿透 +1 并在命中后接力释放 3 段链式雷击！",
       "icon_motif": "mod_coil"
     },
     {
       "id": "link_crimson_amplifier",
-      "name": "深红过载增幅",
+      "name": "旧神血祭狂潮匣",
       "rarity": "orange",
       "archetypes": [
         "chain_echo",
         "burst"
       ],
-      "flavor": "把近乎危险的狂暴过载魔力倾注入右侧紧邻单格，翻倍放大威力并必提暴击。",
-      "effect_text": "紧邻右侧格数值 ×1.95、暴击 +18%",
+      "flavor": "像饥饿的野兽一样把自身畸变直接烧成毁灭激光——越疯，打人越痛！",
+      "effect_text": "畸变层数大幅增伤 + 放大右侧格 2.1× + 暴击 +14%",
       "effects": [
         {
           "type": "charge_next",
@@ -2702,25 +2622,26 @@
         }
       ],
       "icon": "link_crimson_amplifier",
-      "glyph": "红",
+      "glyph": "亢",
       "spell_kind": "modifier",
       "action_spec": {
-        "charge_next": 1.95,
-        "crit_bonus": 0.18
+        "charge_next": 2.1,
+        "crit_bonus": 0.14,
+        "aberration_scale": 1.0
       },
-      "action_text": "【增强/过载】将右侧紧邻单个术式威力放大至 1.95 倍！",
+      "action_text": "【修饰 · 畸变狂潮】将右侧紧邻格效果强行放大至 2.10 倍并 +14% 暴击，且随你的畸变档位每级额外提升 25% 火力！",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_executioner_pendulum",
-      "name": "处决者大摆锤",
+      "name": "星渊处决大摆锤",
       "rarity": "orange",
       "archetypes": [
         "execute",
         "crit"
       ],
-      "flavor": "悬在光照边界上的无形利斧，所有被照亮的半血恶灵都将在一击下碎裂。",
-      "effect_text": "对曝露怪 ×1.55 伤 · 残血最高 +95% 伤 · 暴伤 +40%",
+      "flavor": "悬在神殿穹顶的沉重星铁钟摆，摆到尽头时，没有哪个重伤怪能躲过腰斩。",
+      "effect_text": "满残血斩杀 + 光照增伤 + 每 2 发射出额外波次",
       "effects": [
         {
           "type": "add_crit",
@@ -2736,27 +2657,28 @@
         }
       ],
       "icon": "link_executioner_pendulum",
-      "glyph": "锤",
+      "glyph": "摆",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "exposed_execute",
-        "vs_exposed_mul": 1.55,
-        "execute_ratio": 0.95,
-        "crit_mult_bonus": 0.4
+        "trigger_kind": "trigger_every_n",
+        "every": 2,
+        "vs_exposed_mul": 1.35,
+        "execute_ratio": 0.9,
+        "crit_mult_bonus": 0.55
       },
-      "action_text": "【触发/处决】曝露增伤 ×1.55 + 残血斩杀 +95% + 暴伤 +40%",
+      "action_text": "【触发 · 节拍(每2发)/处决】对光下敌 ×1.35、残血最高 +90% 伤、暴伤 +0.55×，每 2 发射出右侧法术。",
       "icon_motif": "trig_pendulum"
     },
     {
       "id": "link_barrage_drum",
-      "name": "万向环形齐射",
+      "name": "环廊八方齐射鼓",
       "rarity": "orange",
       "archetypes": [
         "salvo",
         "rapid"
       ],
-      "flavor": "将射向正面的单发咒弹瞬间展开为 360° 五向环形风暴弹幕。",
-      "effect_text": "360° 万向环形齐射（一次放出 5+ 发全周弹幕）",
+      "flavor": "密教徒敲击的八角铜鼓，鼓槌落下的一刻弹幕朝 360 度八面八方喷涌出去。",
+      "effect_text": "360° 全向环形爆发 + 并发 +5 发",
       "effects": [
         {
           "type": "multicast",
@@ -2768,27 +2690,27 @@
         }
       ],
       "icon": "link_barrage_drum",
-      "glyph": "环",
+      "glyph": "圈",
       "spell_kind": "modifier",
       "action_spec": {
-        "multicast": 4,
+        "multicast": 5,
         "ring_360": true,
-        "spread_deg": 360.0,
-        "interval_mul": 1.1
+        "spread_deg": 360,
+        "interval_mul": 1.32
       },
-      "action_text": "【增强/全周】变为 360° 环形弹幕齐射（+4 发环周），清场神技",
+      "action_text": "【修饰 · 环形】直接多出 5 发法术并以 360° 全方向炸开清场（冷却 +32%），配合追踪或反弹堪称清屏机器。",
       "icon_motif": "mod_drum"
     },
     {
       "id": "link_astral_ink_codex",
-      "name": "裂变子母弹魔导",
+      "name": "星穹裂变魔导页",
       "rarity": "blue",
       "archetypes": [
         "ritual",
         "corrupt"
       ],
-      "flavor": "母弹命中炸裂的同时，到达终点再二次爆裂，实现双阶段弹幕增殖。",
-      "effect_text": "命中分裂 2 枚 + 终末再分裂 3 枚 + 自动微追踪",
+      "flavor": "撕自失落天文学家的星空笔记，每一颗飞星打中都会分裂，飞散时还能二次跟踪。",
+      "effect_text": "命中裂变 2 弹 + 消散再裂变 3 弹 + 追踪",
       "effects": [
         {
           "type": "tag",
@@ -2804,26 +2726,26 @@
         }
       ],
       "icon": "link_astral_ink_codex",
-      "glyph": "母",
+      "glyph": "星",
       "spell_kind": "modifier",
       "action_spec": {
         "split_on_hit": 2,
         "split_on_end": 3,
-        "homing": 0.35
+        "homing": 0.45
       },
-      "action_text": "【增强/子母裂】命中裂 2 弹 + 消散裂 3 弹，弹幕瞬间铺屏",
+      "action_text": "【修饰 · 多重裂变】给全弹赋予自动寻敌追踪，命中分裂 2 发且消散再炸出 3 发追踪弹片！",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_void_sunder_claw",
-      "name": "虚空裂爪波",
+      "name": "奈亚千爪裂空斩",
       "rarity": "orange",
       "archetypes": [
         "shred",
         "execute"
       ],
-      "flavor": "撕开走廊空间的弧形虚空刃波，切碎护甲并引爆裂隙。",
-      "effect_text": "破甲 +22，对无甲目标伤害 ×1.45。",
+      "flavor": "一道看不出形状的紫黑空间裂缝，像野兽般弹墙并在切口涂满深渊侵蚀。",
+      "effect_text": "高伤穿透弹墙 + 3层深渊侵蚀",
       "effects": [
         {
           "type": "shred_armor",
@@ -2838,35 +2760,31 @@
       "glyph": "爪",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "crescent",
+        "style": "blade",
         "damage": 36,
-        "speed": 640,
-        "range": 460,
-        "radius": 12,
-        "color": "c97aff",
+        "speed": 680,
+        "range": 560,
+        "radius": 10,
+        "color": "d475ff",
         "glow": true,
-        "pierce": 2,
-        "bounce": 0,
-        "aoe": 40,
-        "dot_dps": 0.0,
-        "corrupt": 2,
-        "shred": 18,
-        "lifesteal": 0.0,
-        "coins": 0
+        "light_radius": 92,
+        "pierce": 3,
+        "bounce": 1,
+        "corrupt": 3
       },
-      "action_text": "【投射类】发射破甲裂隙波（基础威力 36，发光曝露 / 穿透 +2 / 爆炸 40）",
+      "action_text": "【投射】高速穿透裂爪波（基础伤害 36），穿透 3 敌、弹墙 1 次并附加 3 层侵蚀。",
       "icon_motif": "proj_blood_blade"
     },
     {
       "id": "link_fortress_iron_core",
-      "name": "泰坦巨化核心",
+      "name": "拉莱耶巨石碾压核",
       "rarity": "purple",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "把飞弹胀大到几乎占满半条走廊宽度，每一击都如同小型陨石碾压。",
-      "effect_text": "飞弹体积 ×2.45 · 爆炸面积 ×1.70 · 伤害 ×1.45",
+      "flavor": "沉重得难以想象的深海玄武岩，但哪怕只是擦过怪物的衣角也会造成天崩般的范围震击。",
+      "effect_text": "弹体 ×2.1 · 爆炸 ×1.7 · 原地震击波 + 伤 ×1.50",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -2881,25 +2799,26 @@
       "glyph": "泰",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 2.45,
+        "size_mul": 2.1,
         "aoe_mul": 1.7,
-        "dmg_mul": 1.45,
-        "interval_mul": 1.18,
-        "extra_aoe": 32.0
+        "dmg_mul": 1.5,
+        "interval_mul": 1.25,
+        "extra_aoe": 42,
+        "shockwave": true
       },
-      "action_text": "【增强/超巨化】体积 ×2.45 · 爆炸面积 ×1.70 · 伤害 ×1.45",
+      "action_text": "【修饰 · 巨岩震击】巨型化 2.1×、爆炸范围 ×1.7、附加 42 爆炸并额外爆发周身震荡波、总伤 ×1.50（冷却 +25%）。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_stasis_hourglass",
-      "name": "寒霜凝滞镜",
+      "name": "寒渊凝滞倒流镜",
       "rarity": "blue",
       "archetypes": [
         "control",
         "crit"
       ],
-      "flavor": "强追踪与极寒减速同时注入飞弹，将快速扑来的怪物定在原地。",
-      "effect_text": "强追踪 +70%、命中强减速 45%、紧邻右侧 ×1.30",
+      "flavor": "封着极地冰川空气的沙漏镜片，冻住猎物动作并把威力导流给右侧下一件术式。",
+      "effect_text": "冻结目标 1.0 秒 + 强力追踪 + 放大右侧格 ×1.45",
       "effects": [
         {
           "type": "delay_enemy",
@@ -2916,26 +2835,27 @@
         }
       ],
       "icon": "link_stasis_hourglass",
-      "glyph": "霜",
+      "glyph": "冻",
       "spell_kind": "modifier",
       "action_spec": {
-        "homing": 0.7,
-        "slow": 0.45,
-        "amplify_next": 1.3
+        "homing": 0.48,
+        "freeze_dur": 1.0,
+        "slow": 0.42,
+        "amplify_next": 1.45
       },
-      "action_text": "【增强/控场】70% 自动追踪 + 45% 减速 + 放大右侧格 ×1.30",
+      "action_text": "【修饰 · 寒冰】赋予追踪寻敌、命中冻结 1.0 秒（头目大幅减速），同时令紧邻右侧格威力 ×1.45。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_venom_caldera",
-      "name": "火油爆破附魔",
+      "name": "燃渊护盾消弹镜",
       "rarity": "green",
       "archetypes": [
         "dot",
         "detonate"
       ],
-      "flavor": "为普通弹丸包裹烈性火油，击中即爆开灼热照明冲击环。",
-      "effect_text": "赋予/扩大爆炸范围 +48（范围 ×1.35）并自带照明曝光",
+      "flavor": "燃起高温紫焰的火油护镜，打出去的光火居然能直接把敌方飞来的毒弹烧成青烟！",
+      "effect_text": "弹丸可抹除敌方弹幕 + 爆炸 32 + 火油池 + 自带发光",
       "effects": [
         {
           "type": "on_hit_dot",
@@ -2948,27 +2868,29 @@
         }
       ],
       "icon": "link_venom_caldera",
-      "glyph": "爆",
+      "glyph": "盾",
       "spell_kind": "modifier",
       "action_spec": {
-        "extra_aoe": 48.0,
-        "aoe_mul": 1.35,
+        "erase_enemy_bullets": true,
+        "extra_aoe": 32,
+        "aoe_mul": 1.25,
+        "fire_pool": true,
         "glow": true,
-        "light_radius": 78.0
+        "light_radius": 90
       },
-      "action_text": "【增强/范围】爆炸半径 +48 并扩大 35%，落地照亮并曝露敌人",
+      "action_text": "【修饰 · 消弹/燃池】令飞出的弹幕在半空直接抵消碰到的敌人子弹，附加 32 范围爆炸与火油燃烧池！",
       "icon_motif": "mod_seal_wax"
     },
     {
       "id": "link_nyarlath_prism",
-      "name": "千面混沌棱镜",
+      "name": "奈亚千面混沌核",
       "rarity": "red",
       "archetypes": [
         "chain_echo",
         "salvo"
       ],
-      "flavor": "红阶终极棱镜：齐射+2、命中裂3、强追踪、弹墙2、复读左侧一次完成。",
-      "effect_text": "复读左侧 + 齐射 +2 + 命中分裂 3 弹 + 强追踪 + 反弹 2",
+      "flavor": "没有固定法则、也不受常理约束的红阶恶作剧结晶：同时复读、多发、反打后方、穿甲裂变并连弹！",
+      "effect_text": "红阶全能增幅：复读左侧 + 并发 +2 + 背面镜像齐射 + 分裂追弹",
       "effects": [
         {
           "type": "echo_prev"
@@ -2989,24 +2911,25 @@
       "action_spec": {
         "echo_prev": true,
         "multicast": 2,
-        "split_on_hit": 3,
-        "homing": 0.85,
+        "back_shot": true,
+        "split_on_hit": 2,
+        "homing": 0.55,
         "bounce": 2,
-        "dmg_mul": 1.25
+        "dmg_mul": 1.38
       },
-      "action_text": "【红阶/混沌】复读 + 三连齐射 + 命中裂三弹 + 85% 追踪 + 弹墙",
+      "action_text": "【红阶神物 · 千面混沌】复读左侧格、并发 +2 发并顺手朝背后也补射一发、附 2 次弹跳分裂与寻敌，总伤 ×1.38！",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_outer_corrupt_eye",
-      "name": "渊瞳灭世死光",
+      "name": "外神终末视线",
       "rarity": "red",
       "archetypes": [
         "corrupt",
         "detonate"
       ],
-      "flavor": "彻底无视光阴流逝的红阶外神视线，一念闪出贯穿整间廊道的灭绝光束。",
-      "effect_text": "红阶极伤 +18，全图贯穿射线",
+      "flavor": "云层裂缝里投下的一道凝视：视线之内没有躲藏，只有烧焦的阴影。",
+      "effect_text": "毁灭级瞬发终极光束（附吸血与侵蚀）",
       "effects": [
         {
           "type": "tag",
@@ -3027,35 +2950,30 @@
       "action_spec": {
         "style": "laser",
         "is_laser": true,
-        "damage": 46,
+        "damage": 54,
         "speed": 1400,
-        "range": 860,
-        "radius": 14,
+        "range": 740,
+        "radius": 11,
         "color": "ff4f78",
         "glow": true,
-        "light_radius": 130,
-        "pierce": 8,
-        "bounce": 0,
-        "aoe": 52,
-        "dot_dps": 8.0,
+        "light_radius": 140,
+        "pierce": 12,
         "corrupt": 4,
-        "shred": 4,
-        "lifesteal": 0.0,
-        "coins": 0
+        "lifesteal": 0.04
       },
-      "action_text": "【红阶/激光】瞬发大口径外神灭世死光，贯穿全图并爆破（基础 46）",
+      "action_text": "【投射 · 光束】红色不可名状激光（基础伤害 54），贯通全屏、叠 4 层侵蚀并吸取 4% 伤害作生命。",
       "icon_motif": "proj_void_ray"
     },
     {
       "id": "link_eternal_blood_grail",
-      "name": "永涸血潮波",
+      "name": "猩红原液巨浪",
       "rarity": "red",
       "archetypes": [
         "blood",
         "armor"
       ],
-      "flavor": "沸腾的猩红奔流魔弹，裹挟吸血、穿透与大范围血爆。",
-      "effect_text": "附带 【血契】 标签；开火耗 5 血换 ×1.72 伤害，吸血 12% 并护甲 +12！",
+      "flavor": "翻涌出圣杯边缘的滚烫神血，吞没走廊并把猎物的生机倒灌回你血管里。",
+      "effect_text": "超广域高伤血浪 + 8% 吸血",
       "effects": [
         {
           "type": "tag",
@@ -3079,35 +2997,31 @@
       "glyph": "潮",
       "spell_kind": "projectile",
       "action_spec": {
-        "style": "blood_orb",
-        "damage": 42,
-        "speed": 580,
-        "range": 520,
-        "radius": 11,
-        "color": "ff4f5e",
+        "style": "orb",
+        "damage": 48,
+        "speed": 560,
+        "range": 580,
+        "radius": 12,
+        "color": "ff3b5c",
         "glow": true,
-        "pierce": 1,
-        "bounce": 0,
-        "aoe": 60,
-        "dot_dps": 0.0,
-        "corrupt": 0,
-        "shred": 0,
-        "lifesteal": 0.12,
-        "coins": 0
+        "light_radius": 105,
+        "aoe": 86,
+        "pierce": 4,
+        "lifesteal": 0.08
       },
-      "action_text": "【投射类】发射猩红血潮弹（基础威力 42，发光曝露 / 穿透 +1 / 爆炸 60）",
+      "action_text": "【投射】巨型猩红冲击波（基础伤害 48），86 范围巨震、穿透 4 敌并附带 8% 生命偷取。",
       "icon_motif": "proj_blood_blade"
     },
     {
       "id": "link_kings_gold_scale",
-      "name": "无面王黄金秤锤",
+      "name": "黄衣王金衡秤锤",
       "rarity": "red",
       "archetypes": [
         "greed",
         "burst"
       ],
-      "flavor": "用红金铸成的末位天平，榨干怪物钱袋的同时将终伤拉至极限。",
-      "effect_text": "置于末格伤害 ×1.72 · 暴击 +20% · 击杀金币 +15",
+      "flavor": "在哈斯塔的宴席上用来称量灵魂轻重的红金天平：越残暴、越暴击、越贪婪。",
+      "effect_text": "暴击立刻连携右侧 + 全伤 ×1.35 + 暴击 +22% + 杀敌掉 12 币",
       "effects": [
         {
           "type": "mul_damage",
@@ -3125,27 +3039,27 @@
         }
       ],
       "icon": "link_kings_gold_scale",
-      "glyph": "秤",
+      "glyph": "王",
       "spell_kind": "trigger",
       "action_spec": {
-        "trigger_kind": "last_slot_seal",
-        "dmg_mul": 1.72,
-        "crit_bonus": 0.2,
-        "coins_on_kill": 15
+        "trigger_kind": "trigger_on_crit",
+        "dmg_mul": 1.35,
+        "crit_bonus": 0.22,
+        "coins_on_kill": 12
       },
-      "action_text": "【红阶/末格】置于末位总伤 ×1.72 · 暴击 +20% · 击杀掉大把铜币",
+      "action_text": "【触发 · 暴击】红阶神物：暴击时触发右侧术式，自带 +35% 伤、+22% 暴击且杀敌爆落 12 铜币。",
       "icon_motif": "trig_scale"
     },
     {
       "id": "link_apocalypse_codex",
-      "name": "终末真言抄页",
+      "name": "死灵全书终末抄页",
       "rarity": "red",
       "archetypes": [
         "ritual",
         "execute"
       ],
-      "flavor": "只读半行便令空间折叠的红阶真言，成倍放大体积、范围、连锁与终伤。",
-      "effect_text": "体积 ×1.85 + 3 跳闪电 + 穿透 +3 + 全链伤害 ×1.68",
+      "flavor": "哪怕只是扫一眼上面扭曲的红字，都能把普通法术扩成撕裂大厅的恐怖雷暴悬雷阵。",
+      "effect_text": "红阶悬停爆雷/瞬移打击/4链电弧/巨化穿透/杀敌爆炸",
       "effects": [
         {
           "type": "tag",
@@ -3165,29 +3079,31 @@
         }
       ],
       "icon": "link_apocalypse_codex",
-      "glyph": "终",
+      "glyph": "典",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 1.85,
-        "chain_lightning": 3,
-        "pierce": 3,
+        "size_mul": 1.5,
+        "teleport_strike": true,
+        "chain_lightning": 4,
+        "pierce": 4,
+        "kill_burst": 4,
         "glow": true,
-        "light_radius": 120.0,
-        "dmg_mul": 1.68
+        "light_radius": 115,
+        "dmg_mul": 1.6
       },
-      "action_text": "【红阶/终末】巨化 + 三跳链雷 + 三穿 + 伤害 ×1.68",
+      "action_text": "【红阶神物】飞弹巨化 1.5×、瞬移贴近锁敌、穿透 4 次、连引 4 链闪电、杀敌二次爆环并总伤 ×1.60！",
       "icon_motif": "mod_rail"
     },
     {
       "id": "link_abyss_time_anchor",
-      "name": "永恒停摆钟芯",
+      "name": "犹格时停怀表心",
       "rarity": "red",
       "archetypes": [
         "control",
         "rapid"
       ],
-      "flavor": "把冷却压到极致并让弹丸在身边持久公转兼定时折返的禁忌红芯。",
-      "effect_text": "冷却 ×0.58 + 弹速 +40% + 齐射 +2 + 伤害 ×1.38",
+      "flavor": "已经停在零点的无尽银表心，在你手里时却会把整个弹匣的冷却与时间狠狠往前扭快一倍！",
+      "effect_text": "红阶神物：冷却减半(×0.58) + 2连脉冲 + 并发 +1 + 冻结 + 伤害 ×1.35",
       "effects": [
         {
           "type": "mul_interval",
@@ -3204,16 +3120,18 @@
         }
       ],
       "icon": "link_abyss_time_anchor",
-      "glyph": "永",
+      "glyph": "时",
       "spell_kind": "modifier",
       "action_spec": {
         "interval_mul": 0.58,
-        "speed_mul": 1.4,
-        "multicast": 2,
-        "dmg_mul": 1.38,
-        "slow": 0.5
+        "burst_repeat": 2,
+        "speed_mul": 1.35,
+        "multicast": 1,
+        "dmg_mul": 1.35,
+        "freeze_dur": 0.9,
+        "slow": 0.45
       },
-      "action_text": "【红阶/极速】超频冷却 ×0.58 + 齐射 +2 + 伤 ×1.38 + 强减速",
+      "action_text": "【红阶神物 · 时空扭曲】压缩 42% 冷却、连续 2 轮脉冲且额外并发 +1 发、附 0.9 秒冻结与 +35% 总伤！",
       "icon_motif": "mod_gear"
     }
   ]

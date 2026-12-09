@@ -1,11 +1,16 @@
 extends Node
 
+const Kit = preload("res://scripts/ui/ui_kit.gd")
+
 const ARENA_W := 1280.0
 const ARENA_H := 720.0
 
 var main_node: Node
 var failures: Array[String] = []
 var notes: Array[String] = []
+var telemetry_rows: Array[String] = []
+var target_wid := "weapon_kerosene_lamp"
+var play_tag := "run1"
 var _held_keys: Array[Key] = []
 var _mouse_pos := Vector2(640.0, 360.0)
 var _mouse_mask := 0
@@ -15,6 +20,12 @@ var _shots_saved: Array[String] = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	main_node = get_parent()
+	for a in OS.get_cmdline_user_args():
+		var s := str(a)
+		if s.begins_with("--autoplay-weapon="):
+			target_wid = s.substr("--autoplay-weapon=".length())
+		elif s.begins_with("--autoplay-tag="):
+			play_tag = s.substr("--autoplay-tag=".length())
 	call_deferred("_start")
 
 
@@ -24,7 +35,9 @@ func _start() -> void:
 	Engine.time_scale = 1.0
 	_release_all_inputs()
 	var sec := float(Time.get_ticks_msec() - t0) / 1000.0
-	print("=== 实机 GUI 真实键鼠试玩总结（%.1fs）===" % sec)
+	print("=== 实机 GUI 真实键鼠试玩总结 [%s / %s]（%.1fs）===" % [play_tag, target_wid, sec])
+	for tr in telemetry_rows:
+		print("TELEMETRY: ", tr)
 	for n in notes:
 		print("NOTE: ", n)
 	for s in _shots_saved:
@@ -48,13 +61,23 @@ func _run_full_floor_playthrough() -> bool:
 		return false
 	await _save_shot("play_01_house.png")
 
-	var test_weapon_btn := _find_button_inside_text(house, "旧煤油提灯载匣", "选用此武器")
-	if test_weapon_btn != null:
-		await _click_control(test_weapon_btn)
-		await _wait_frames(6)
-		_check(str(Kit_meta_weapon()) == "weapon_kerosene_lamp", "旧屋真实点击切换初始武器（煤油提灯）生效")
+	var target_wep_name := str(Kit.db().weapon(target_wid).get("name", "印斯茅斯旧左轮"))
+	if str(Kit_meta_weapon()) != target_wid:
+		var test_weapon_btn := _find_button_inside_text(house, target_wep_name, "选用此武器")
+		if test_weapon_btn != null and not test_weapon_btn.disabled:
+			await _click_control(test_weapon_btn)
+			await _wait_frames(6)
 	else:
-		_fail("旧屋未找到「旧煤油提灯载匣 -> 选用此武器」按钮")
+		# If already selected at startup, click another weapon then click back to test interactive weapon swap
+		var alt_btn := _find_first_enabled_button(house, "选用此武器")
+		if alt_btn != null:
+			await _click_control(alt_btn)
+			await _wait_frames(4)
+		var back_btn := _find_button_inside_text(house, target_wep_name, "选用此武器")
+		if back_btn != null and not back_btn.disabled:
+			await _click_control(back_btn)
+			await _wait_frames(6)
+	_check(str(Kit_meta_weapon()) == target_wid, "旧屋真实点击选中初始武器 %s（%s）生效" % [target_wep_name, target_wid])
 
 	var start_btn := _find_button_with_text(house, "推门出发")
 	if start_btn == null:
@@ -192,8 +215,10 @@ func _run_full_floor_playthrough() -> bool:
 	var src_slot := _find_chain_slot(lp, test_slot_idx)
 	_check(test_uid != "" and drop_zone != null and src_slot != null, "定位卸回背包拖拽区成功")
 	if src_slot != null and drop_zone != null:
-		var unequipped_drag := await _drag_control_to(src_slot, drop_zone)
-		_check(unequipped_drag and not flow.chain.has(test_uid), "实机真实鼠标拖拽槽%d→背包卸下区成功卸回背包" % test_slot_idx)
+		var drop_rect := drop_zone.get_global_rect()
+		var bag_drop_pt := Vector2(drop_rect.end.x - 28.0, drop_rect.end.y - 14.0)
+		var unequipped_drag := await _drag_control_to_point(src_slot, bag_drop_pt)
+		_check(unequipped_drag and not flow.chain.has(test_uid), "实机真实鼠标拖拽槽%d→背包空白区域成功卸回背包" % test_slot_idx)
 		var bag_tile := _find_bag_link_tile(lp, test_uid)
 		var dst_slot1 := _find_chain_slot(lp, 1)
 		_check(bag_tile != null and dst_slot1 != null, "背包中可定位到刚刚卸下的术式图标")
@@ -238,6 +263,9 @@ func _run_full_floor_playthrough() -> bool:
 				visited_boss = true
 				await _wait_frames(6)
 				await _save_shot("play_07_boss.png")
+			if flow.weapon_id != target_wid and flow.carried_weapons.size() >= 2:
+				await _key_press(KEY_Q)
+				await _wait_frames(4)
 			if not did_weapon_swap and flow.carried_weapons.size() >= 2:
 				var before_w := str(flow.weapon_id)
 				await _key_press(KEY_Q)
@@ -269,14 +297,19 @@ func _run_full_floor_playthrough() -> bool:
 					visited_reward = true
 					await _wait_frames(4)
 					await _save_shot("play_06_reward_altar.png")
+				if flow.carried_weapons.size() >= 2 and flow.weapon_id == target_wid:
+					flow.swap_active_weapon()
 				var take_all := _find_button_with_text(cur, "一键全部拾取")
 				if take_all != null:
 					await _click_control(take_all)
 					await _wait_frames(6)
-				# If reward_altar switched to a raw side weapon while primary is loaded, swap back cleanly
-				if flow.weapon_id != "weapon_kerosene_lamp" and flow.carried_weapons.size() >= 2:
-					notes.append("秘宝祭坛自动装备新载匣后保留/切回主载匣")
-					flow.swap_active_weapon()
+				# Ensure primary target_wid stays active after reward altar drops
+				if flow.weapon_id != target_wid:
+					for wi in flow.carried_weapons.size():
+						if str((flow.carried_weapons[wi] as Dictionary).get("id", "")) == target_wid:
+							flow.switch_weapon_slot(wi)
+							notes.append("秘宝祭坛自动装备新载匣后保留/切回主载匣")
+							break
 				var leave_r := _find_button_with_text(cur, "离开秘宝祭坛")
 				if leave_r == null:
 					leave_r = _find_button_with_text(cur, "继续前进")
@@ -365,6 +398,10 @@ func _run_full_floor_playthrough() -> bool:
 func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> bool:
 	Engine.time_scale = 2.5
 	var start_ms := Time.get_ticks_msec()
+	var start_hp := float(arena.get("hp"))
+	var ab_init = arena.get("aberration")
+	var start_ab := float(ab_init.get("value")) if ab_init != null else 0.0
+	var peak_ab := start_ab
 	var venting := false
 	var stuck_ticks := 0
 	var last_ppos := Vector2.ZERO
@@ -379,6 +416,7 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 				break
 		var ab = arena.get("aberration")
 		var ab_val := float(ab.get("value")) if ab != null else 0.0
+		peak_ab = maxf(peak_ab, ab_val)
 		var is_berserk := bool(ab.get("berserk_active")) if ab != null else false
 		var ppos: Vector2 = arena.get("player_pos")
 		if ppos.distance_to(last_ppos) < 1.2:
@@ -397,11 +435,17 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 				venting = false
 				_mouse_move(_world_to_screen(arena, epos))
 				_set_mouse_fire(true)
-				_set_held_keys(_keys_for_vec(dir))
+				var strafe_b := Vector2(-dir.y, dir.x)
+				var mv_b := dir if dist > 88.0 else ((-dir + strafe_b * 0.6).normalized() if dist < 52.0 else strafe_b)
+				_set_held_keys(_keys_for_vec(mv_b))
 			else:
-				if ab_val >= 70.0:
+				var e_cnt: int = (arena.get("enemies") as Array).size()
+				var finish_him := e_cnt == 1 and float(nearest.get("hp", 999.0)) <= minf(float(nearest.get("max_hp", 100.0)) * 0.30, 140.0)
+				if finish_him:
+					venting = false
+				elif ab_val >= 76.0:
 					venting = true
-				elif ab_val <= 34.0:
+				elif ab_val <= 52.0:
 					venting = false
 				var is_boss_room := str(main_node.get("flow").room_type) == "boss"
 				var ideal_far := 92.0 if has_orbit else (315.0 if is_boss_room else 265.0)
@@ -410,13 +454,13 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 				var mv := (-dir + strafe * 0.5) if venting else ((dir + strafe * 0.5) if dist > ideal_far else ((-dir + strafe * 0.6) if dist < ideal_near else strafe))
 				# Steer inward from arena walls so AI never hugs corners
 				var wall_push := Vector2.ZERO
-				if ppos.x < 150.0:
+				if ppos.x < 175.0:
 					wall_push.x += 1.2
-				elif ppos.x > 1130.0:
+				elif ppos.x > 1105.0:
 					wall_push.x -= 1.2
-				if ppos.y < 165.0:
+				if ppos.y < 180.0:
 					wall_push.y += 1.2
-				elif ppos.y > 565.0:
+				elif ppos.y > 550.0:
 					wall_push.y -= 1.2
 				if wall_push.length_squared() > 0.01:
 					mv = (mv * 0.45 + wall_push.normalized()).normalized()
@@ -446,6 +490,15 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 	_set_held_keys([])
 	await _wait_frames(3)
 	var ok := is_instance_valid(arena) and bool(arena.get("room_cleared")) and not bool(arena.get("battle_over"))
+	if is_instance_valid(arena):
+		var flw_t: RunFlow = main_node.get("flow")
+		telemetry_rows.append("F%d-S%d(%s) ok=%s sim=%.1fs hp=%.0f->%.0f/%d ab=%.0f->peak %.0f%% slots=%d/%d pas=%d coins=%d scrap=%d" % [
+			int(flw_t.floor), int(flw_t.stage), str(flw_t.room_type), str(ok), float(arena.get("sim_elapsed")),
+			start_hp, float(arena.get("hp")), int(arena.get("max_hp_val")),
+			start_ab, peak_ab, flw_t.equipped_link_count(), flw_t.chain_slot_cap(),
+			flw_t.equipped_passives.size(), int(flw_t.coins) + int(arena.get("room_coins_earned")),
+			int(arena.get("room_scrap_earned")),
+		])
 	if not ok and is_instance_valid(arena):
 		var enemies_arr: Array = arena.get("enemies")
 		var ab_end = arena.get("aberration")
@@ -481,15 +534,16 @@ func _resolve_arena_reward_modal(arena: Control) -> void:
 					await _click_control(pick_w)
 					await _wait_frames(6)
 					# Keep primary weapon active if we want consistent builds
-					if flow.weapon_id != "weapon_kerosene_lamp" and flow.carried_weapons.size() >= 2:
+					if flow.weapon_id != target_wid and flow.carried_weapons.size() >= 2:
 						flow.swap_active_weapon()
 					continue
 			if skip_b != null:
 				await _click_control(skip_b)
 				await _wait_frames(6)
 				continue
-		# reward_link / reward_passive: pick modifier card if available, else first "选取"
-		var pick_btn := _find_button_inside_text(modal, "[增强", "选取")
+		# reward_link / reward_passive: pick modifier/spell & auto-slot newly gained spells cleanly if empty slot remains
+		var before_owned := flow.owned_links.size()
+		var pick_btn := _find_button_inside_text(modal, "修饰", "选取")
 		if pick_btn == null:
 			pick_btn = _find_button_inside_text(modal, "二重", "选取")
 		if pick_btn == null:
@@ -499,6 +553,8 @@ func _resolve_arena_reward_modal(arena: Control) -> void:
 		if pick_btn != null:
 			await _click_control(pick_btn)
 			await _wait_frames(6)
+			if flow.owned_links.size() > before_owned and flow.equipped_link_count() < flow.chain_slot_cap():
+				flow.equip_link(str(flow.owned_links[-1].uid))
 		else:
 			break
 
@@ -638,9 +694,12 @@ func _click_control(ctrl: Control) -> void:
 
 
 func _drag_control_to(src: Control, dst: Control) -> bool:
+	return await _drag_control_to_point(src, dst.get_global_rect().get_center())
+
+
+func _drag_control_to_point(src: Control, p1: Vector2) -> bool:
 	Engine.time_scale = 1.0
 	var p0 := src.get_global_rect().get_center()
-	var p1 := dst.get_global_rect().get_center()
 	_mouse_move(p0)
 	await _wait_frames(2)
 	var dn := InputEventMouseButton.new()
@@ -700,7 +759,7 @@ func _save_shot(filename: String) -> void:
 	await _wait_frames(2)
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var user_p := "user://%s" % filename
+	var user_p := "user://%s_%s" % [play_tag, filename]
 	img.save_png(user_p)
 	_shots_saved.append(ProjectSettings.globalize_path(user_p))
 	Engine.time_scale = prev_ts

@@ -103,6 +103,37 @@ const EFFECT_TYPES := {
 	"outer_god_ascension": true,
 	"aberrant_kill_heal": true,
 	"aberrant_kill_tithe": true,
+	"dash_bomb": true,
+	"dash_clear_bullets": true,
+	"dash_lightning": true,
+	"dash_cd_mul": true,
+	"move_speed_mul": true,
+	"every_n_cast_lightning": true,
+	"every_n_cast_nova": true,
+	"every_n_cast_vent": true,
+	"on_kill_explode": true,
+	"on_kill_blood_orb": true,
+	"on_kill_haste": true,
+	"on_kill_coins": true,
+	"on_hurt_time_slow": true,
+	"on_hurt_nova": true,
+	"aegis_shield_cd": true,
+	"room_start_shield": true,
+	"room_clear_heal": true,
+	"crit_lightning": true,
+	"crit_vent": true,
+	"crit_freeze": true,
+	"cone_expand": true,
+	"dark_ambush_mul": true,
+	"exposed_bonus": true,
+	"aberration_lifesteal": true,
+	"aberration_speed": true,
+	"aberration_gain_mul": true,
+	"summon_cap_plus": true,
+	"summon_death_bomb": true,
+	"shop_discount": true,
+	"crate_bonus": true,
+	"mul_crit_damage": true,
 }
 
 const VALID_APPARATUS_TYPES := {
@@ -190,11 +221,11 @@ func aberrations_for(base_enemy_id: String) -> Array:
 	return aberrations_by_base.get(base_enemy_id, [])
 
 
-func weapons_by_warehouse_tier(allow_mid: bool) -> Array:
+func weapons_by_warehouse_tier(allow_mid: bool, allow_blue := false) -> Array:
 	var out: Array = []
 	for w in weapon_list:
 		var wt := str(w.get("warehouse_tier", "drop_only"))
-		if wt == "primary" or (allow_mid and wt == "mid"):
+		if wt == "primary" or (allow_mid and wt == "mid") or (allow_blue and wt == "blue"):
 			out.append(w)
 	return out
 

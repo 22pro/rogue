@@ -43,6 +43,7 @@ static func make_unit(enemy_def: Dictionary, pos: Vector2, floor_num: int, is_mi
 		"lit_this_frame": false,
 		"slow_timer": 0.0,
 		"slow_ratio": 0.0,
+		"freeze_timer": 0.0,
 		"dot_dps": 0.0,
 		"dot_timer": 0.0,
 		"corrupt_stacks": 0,
@@ -88,6 +89,13 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 		u["slow_timer"] = maxf(float(u.slow_timer) - dt, 0.0)
 		if float(u.slow_timer) <= 0.0:
 			u["slow_ratio"] = 0.0
+	var is_frozen := false
+	if float(u.get("freeze_timer", 0.0)) > 0.0:
+		u["freeze_timer"] = maxf(float(u.freeze_timer) - dt, 0.0)
+		is_frozen = true
+		if not bool(u.is_boss):
+			u["vel"] = Vector2.ZERO
+			return
 
 	# Exposure decay/rise
 	if bool(u.lit_this_frame):
@@ -138,7 +146,7 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 			elif eid == "boss_seated_below" or eid.begins_with("outer_god_"):
 				pat = "boss_abyss_gaze"
 
-	var spd := float(u.move_speed) * (1.0 - float(u.slow_ratio))
+	var spd := float(u.move_speed) * (1.0 - float(u.slow_ratio)) * (0.40 if is_frozen else 1.0)
 	if pat == "dark_stalker":
 		if bool(u.exposed):
 			spd *= 0.65

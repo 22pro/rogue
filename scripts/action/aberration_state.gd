@@ -21,16 +21,18 @@ var fallen_god := false
 var min_floor := 0.0
 var idle_timer := 0.0
 var max_hp_penalty_ratio := 0.0
+var vent_speed_mul := 1.0
 var dead := false
 var death_reason := ""
 
 
-func configure_from_run(eyes: int, count_100: int, penalty: float, cap_99: bool, is_fallen: bool) -> void:
+func configure_from_run(eyes: int, count_100: int, penalty: float, cap_99: bool, is_fallen: bool, vent_mul_in := 1.0) -> void:
 	sanity_eyes = clampi(eyes, 0, 3)
 	overdrive_count = maxi(count_100, 0)
 	max_hp_penalty_ratio = clampf(penalty, 0.0, 0.75)
 	cap_locked_99 = cap_99
 	fallen_god = is_fallen
+	vent_speed_mul = maxf(vent_mul_in, 0.5)
 	dead = false
 	death_reason = ""
 	if fallen_god:
@@ -156,9 +158,9 @@ func tick(dt: float, in_combat: bool, room_cleared: bool) -> Dictionary:
 	if room_cleared and not fallen_god:
 		value = maxf(min_floor, value - 24.0 * dt)
 		return ev
-	if in_combat and idle_timer >= 0.65:
+	if in_combat and idle_timer >= 0.75:
 		var t := tier()
-		var decay_rate := 11.0 if t <= 1 else 7.5
+		var decay_rate := (9.0 if t <= 1 else 7.5) * vent_speed_mul
 		value = maxf(min_floor, value - decay_rate * dt)
 	return ev
 

@@ -563,6 +563,14 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 		return max_b >= 2,
 		"实战：定时脉动触发器（link_iron_plate_rivet）使公转弹周期发射焚页子火球")
 
+	_sim_case.call(["link_twin_echo_lens", "link_iron_plate_rivet", "link_double_fuse"], Callable(), func(a) -> bool:
+		var max_b := 0
+		for _t in 36:
+			a.step_sim(0.05)
+			max_b = maxi(max_b, a.player_bullets.size())
+		return max_b >= 3,
+		"实战：双生公转轨道 + 定时脉动触发器 + 灯油煞火（无前置弹直接独立运转并周期发射）")
+
 	# 5. 20次 _roll_links 必含至少 1 张 modifier 且 3 卡无重复
 	var rf := RunFlow.new()
 	rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)

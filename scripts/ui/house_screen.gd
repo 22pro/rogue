@@ -85,10 +85,12 @@ func _rebuild() -> void:
 
 	var w_header := Kit.row(10)
 	w_header.add_child(Kit.label("仓库 · 选择起始武器", 22, Color("f0e2c4")))
-	if not ms.allows_mid_weapons():
-		w_header.add_child(Kit.badge("在购置区解锁『仓库中级许可』后可带绿色异物武器开局", Color("b7ad9e")))
+	if ms.allows_blue_weapons():
+		w_header.add_child(Kit.badge("已解锁：可携带中级异物 + 指定蓝色秘物武器", Color("66b2ff")))
+	elif ms.allows_mid_weapons():
+		w_header.add_child(Kit.badge("已解锁：可携带中级异物武器（解锁『秘物卷』可带蓝武）", Color("68cc7d")))
 	else:
-		w_header.add_child(Kit.badge("已解锁：可携带中级异物武器", Color("68cc7d")))
+		w_header.add_child(Kit.badge("在购置区解锁『军械暗格』后可带绿色异物 / 蓝色秘物开局", Color("b7ad9e")))
 	box.add_child(w_header)
 
 	var w_grid := GridContainer.new()
@@ -96,7 +98,7 @@ func _rebuild() -> void:
 	w_grid.add_theme_constant_override("h_separation", 10)
 	w_grid.add_theme_constant_override("v_separation", 6)
 	w_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var available_weapons: Array = db.weapons_by_warehouse_tier(ms.allows_mid_weapons())
+	var available_weapons: Array = db.weapons_by_warehouse_tier(ms.allows_mid_weapons(), ms.allows_blue_weapons())
 	for w in available_weapons:
 		w_grid.add_child(_weapon_card(w))
 	box.add_child(w_grid)
@@ -119,9 +121,9 @@ func _rebuild() -> void:
 	upgrade_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	upgrade_col.size_flags_stretch_ratio = 1.0
 	lower.add_child(upgrade_col)
-	upgrade_col.add_child(Kit.label("永久购置", 22, Color("f0e2c4")))
+	upgrade_col.add_child(Kit.label("永久购置（共 %d 项 · 向下滚动查看更多，含蓝武暗格）" % (db.balance.get("upgrades", []) as Array).size(), 22, Color("f0e2c4")))
 	var u_grid := GridContainer.new()
-	u_grid.columns = 2
+	u_grid.columns = 3
 	u_grid.add_theme_constant_override("h_separation", 8)
 	u_grid.add_theme_constant_override("v_separation", 8)
 	u_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL

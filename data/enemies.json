@@ -270,7 +270,7 @@
       "sprite": "boss_floor1_stage10",
       "ai_pattern": "ring_shot",
       "secondary_pattern": "summoner",
-      "action_hp": 2400,
+      "action_hp": 2550,
       "move_speed": 104.0,
       "contact_damage": 14,
       "bullet_damage": 10,

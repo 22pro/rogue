@@ -161,14 +161,15 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 		action_desc,
 	]
 	if not step_info.is_empty():
-		var note := "当前槽位结算：该格后单发 %d" % int(step_info.get("damage_after", 0))
+		var tags_live: Array[String] = []
 		if float(step_info.get("amp", 1.0)) > 1.01:
-			note += "（受增幅 ×%.2f）" % float(step_info.get("amp", 1.0))
+			tags_live.append("受左侧蓄能/增幅 ×%.2f" % float(step_info.get("amp", 1.0)))
 		if int(step_info.get("split_in", 0)) > 0:
-			note += "（折射连射 +%d）" % int(step_info.get("split_in", 0))
+			tags_live.append("获前置折射散射 +%d" % int(step_info.get("split_in", 0)))
 		if bool(step_info.get("echoed", false)) or bool(step_info.get("repeated", false)):
-			note += "（已触发复读）"
-		lines.append(note)
+			tags_live.append("已触发复读回响")
+		if not tags_live.is_empty():
+			lines.append("当前实时连携状态：" + " · ".join(tags_live))
 	var extra_tips: Array[String] = []
 	for eff in item.get("effects", []):
 		var kind := str(eff.get("type", ""))
@@ -190,7 +191,7 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 
 static func passive_tooltip(item: Dictionary) -> String:
 	if item.is_empty():
-		return "空被动栏\n右键单击下方被动图标即可装备（最多上场 6 件）。"
+		return "遗物栏\n拾取遗物后将永久自动激活生效，无数量上限且不可卸除。"
 	var rarity := str(item.get("rarity", "white"))
 	var sk := str(item.get("spell_kind", ""))
 	var sk_txt := str(SPELL_KIND_INFO.get(sk, {}).get("name", ""))

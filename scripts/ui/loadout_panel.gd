@@ -298,47 +298,34 @@ func _rebuild() -> void:
 	summary_panel.add_child(sum_col)
 	add_child(summary_panel)
 
-	# 4. Equipped passives (6 slots)
+	# 4. Equipped passives (unlimited & permanent on pickup)
 	var pas_head := Kit.row(10)
-	pas_head.add_child(Kit.label_fit("已上场遗物（%d/%d · 悬停看特效 · 右键卸下）" % [flow.equipped_passives.size(), int(db.balance.passive_equip_cap)], 15, Color("f0e2c4")))
+	pas_head.add_child(Kit.label_fit("已激活遗物（共 %d 件 · 拾取永久生效，不可卸除 · 悬停看效果）" % flow.equipped_passives.size(), 15, Color("f0e2c4")))
 	var pas_row := HFlowContainer.new()
-	pas_row.add_theme_constant_override("h_separation", 8)
+	pas_row.add_theme_constant_override("h_separation", 6)
 	pas_row.add_theme_constant_override("v_separation", 6)
 	pas_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var pas_cap := int(db.balance.passive_equip_cap)
-	for idx in pas_cap:
-		if idx < flow.equipped_passives.size():
-			var uid := str(flow.equipped_passives[idx])
+	if flow.equipped_passives.is_empty():
+		pas_row.add_child(Kit.label_fit("（尚未持有遗物）", 13, Color("8d8794")))
+	else:
+		for uid_raw in flow.equipped_passives:
+			var uid := str(uid_raw)
 			var item := db.passive(flow._passive_id(uid))
-			pas_row.add_child(_build_equipped_passive_icon(uid, item))
-		else:
-			var empty_tile := DragTile.new()
-			var est := _tile_style(false, "")
-			empty_tile.add_theme_stylebox_override("panel", est)
-			empty_tile.custom_minimum_size = Vector2(44, 44)
-			empty_tile.tooltip_text = GlossaryScript.passive_tooltip({})
-			empty_tile.accept_kinds = ["bag_passive"]
-			empty_tile.on_drop_cb = func(data: Dictionary):
-				flow.toggle_passive(str(data.get("uid", "")))
-				_emit_rebuild()
-			var sw := Kit.empty_slot_swatch(36)
-			_ignore_mouse_tree(sw)
-			empty_tile.add_child(sw)
-			pas_row.add_child(empty_tile)
+			if not item.is_empty():
+				pas_row.add_child(_build_equipped_passive_icon(uid, item))
 	add_child(pas_head)
 	add_child(pas_row)
 
-	# 5. 3-in-1 Synthesis bar
+	# 5. 3-in-1 Synthesis bar (strictly backpack unequipped spells)
 	var link_synths := flow.synthesizable_groups("link")
-	var pas_synths := flow.synthesizable_groups("passive")
-	if not link_synths.is_empty() or not pas_synths.is_empty() or status_note != "":
+	if not link_synths.is_empty() or status_note != "":
 		var syn_panel := Kit.card(false, "purple")
 		var syn_col := Kit.column(5)
-		if not link_synths.is_empty() or not pas_synths.is_empty():
+		if not link_synths.is_empty():
 			var syn_row := HFlowContainer.new()
 			syn_row.add_theme_constant_override("h_separation", 8)
 			syn_row.add_theme_constant_override("v_separation", 6)
-			syn_row.add_child(Kit.label_fit("同阶三合一晋阶：", 14, Color("f0e2c4")))
+			syn_row.add_child(Kit.label_fit("同阶三合一晋阶（仅限背包未装槽术式）：", 14, Color("f0e2c4")))
 			for g in link_synths:
 				var r := str(g.get("rarity", "white"))
 				var nr := str(g.get("next_rarity", "green"))
@@ -350,95 +337,61 @@ func _rebuild() -> void:
 					_emit_rebuild()
 				)
 				syn_row.add_child(btn)
-			for g in pas_synths:
-				var r := str(g.get("rarity", "white"))
-				var nr := str(g.get("next_rarity", "green"))
-				var btn := Kit.button("3×[%s遗物]→1件[%s]（存%d）" % [Kit.rarity_name(r), Kit.rarity_name(nr), int(g.get("count", 3))], 30)
-				btn.pressed.connect(func():
-					var res := flow.synthesize_upgrade("passive", r)
-					status_note = str(res.get("message", ""))
-					Kit.play_sfx("reward")
-					_emit_rebuild()
-				)
-				syn_row.add_child(btn)
 			syn_col.add_child(syn_row)
 		if status_note != "":
 			syn_col.add_child(Kit.label(status_note, 13, Color("68cc7d")))
 		syn_panel.add_child(syn_col)
 		add_child(syn_panel)
 
-	# 6. Infinite backpack (bag links + bag passives + explicit unequip drop pad)
-	var bag_panel := Kit.card(false, "")
-	var bag_col := Kit.column(6)
-	var bag_head := Kit.row(10)
-	bag_head.add_child(Kit.label("随身背包（无限容量 · 左键拖拽至上方槽位 / 单击或右键快速装入）", 14, Color("d9d0c2")))
-	var drop_out := DragTile.new()
-	drop_out.tile_role = "bag_drop"
-	drop_out.accept_kinds = ["chain_slot"]
-	var do_st := StyleBoxFlat.new()
-	do_st.bg_color = Color(0.18, 0.13, 0.16, 0.90)
-	do_st.border_color = Color("b06878")
-	do_st.set_border_width_all(1)
-	do_st.set_corner_radius_all(4)
-	do_st.set_content_margin_all(4)
-	drop_out.add_theme_stylebox_override("panel", do_st)
-	drop_out.custom_minimum_size = Vector2(180, 28)
-	drop_out.on_drop_cb = func(data: Dictionary):
+	# 6. Infinite spell backpack (entire panel accepts chain_slot drops to unequip!)
+	var bag_drop_fn := func(data: Dictionary):
 		var idx := int(data.get("index", -1))
 		if idx >= 0:
 			flow.unequip_chain(idx)
 			selected_slot = -1
 			_emit_rebuild()
-	var do_lbl := Kit.label_fit("↓ 拖至此处卸回背包", 12, Color("f0a8b8"))
-	do_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	do_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	drop_out.add_child(do_lbl)
-	bag_head.add_child(drop_out)
-	bag_col.add_child(bag_head)
-	var bag_split := Kit.row(14)
-	bag_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var l_col := Kit.column(5)
-	l_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var unequipped_links := maxi(flow.owned_links.size() - eq_cnt, 0)
-	l_col.add_child(Kit.label("术式背包（未装入当前载匣 %d / 共 %d）" % [unequipped_links, flow.owned_links.size()], 14, Color("e6c98a")))
+	var bag_panel := DragTile.new()
+	bag_panel.tile_role = "bag_drop"
+	bag_panel.accept_kinds = ["chain_slot"]
+	bag_panel.on_drop_cb = bag_drop_fn
+	var bag_st := StyleBoxFlat.new()
+	bag_st.bg_color = Color(0.11, 0.13, 0.19, 0.94)
+	bag_st.border_color = Color("3a4258")
+	bag_st.set_border_width_all(1)
+	bag_st.set_corner_radius_all(6)
+	bag_st.set_content_margin_all(10)
+	bag_panel.add_theme_stylebox_override("panel", bag_st)
+	bag_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var bag_col := Kit.column(6)
+	bag_col.mouse_filter = Control.MOUSE_FILTER_PASS
+	var bag_head := Kit.row(10)
+	bag_head.mouse_filter = Control.MOUSE_FILTER_PASS
+	var unequipped_links := maxi(flow.owned_links.size() - flow.equipped_link_uids().size(), 0)
+	var bag_title := Kit.label("术式背包（未装任意载匣 %d / 共 %d · 拖拽术式至背包任意区域即可卸下）" % [unequipped_links, flow.owned_links.size()], 14, Color("e6c98a"))
+	bag_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bag_head.add_child(bag_title)
+	bag_col.add_child(bag_head)
+
+	var equipped_all: Dictionary = flow.equipped_link_uids()
 	var l_grid := HFlowContainer.new()
 	l_grid.add_theme_constant_override("h_separation", 6)
 	l_grid.add_theme_constant_override("v_separation", 6)
 	l_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	var shown_bag_links := 0
 	for entry in flow.owned_links:
 		var uid := str(entry.uid)
-		if flow.chain.has(uid):
+		if equipped_all.has(uid):
 			continue
 		shown_bag_links += 1
-		l_grid.add_child(_build_bag_link_tile(uid, db.link(str(entry.id)), db))
+		l_grid.add_child(_build_bag_link_tile(uid, db.link(str(entry.id)), db, bag_drop_fn))
 	if shown_bag_links == 0:
-		l_grid.add_child(Kit.label_fit("（全部术式均已装入当前载匣）", 13, Color("8d8794")))
-	l_col.add_child(l_grid)
-	bag_split.add_child(l_col)
-
-	var p_col := Kit.column(5)
-	p_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var unequipped_pas := maxi(flow.owned_passives.size() - flow.equipped_passives.size(), 0)
-	p_col.add_child(Kit.label("遗物背包（未上场 %d / 共 %d）" % [unequipped_pas, flow.owned_passives.size()], 14, Color("9cc4ff")))
-	var p_grid := HFlowContainer.new()
-	p_grid.add_theme_constant_override("h_separation", 6)
-	p_grid.add_theme_constant_override("v_separation", 6)
-	p_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var shown_bag_pas := 0
-	for entry in flow.owned_passives:
-		var uid := str(entry.uid)
-		if flow.equipped_passives.has(uid):
-			continue
-		shown_bag_pas += 1
-		p_grid.add_child(_build_bag_passive_tile(uid, db.passive(str(entry.id))))
-	if shown_bag_pas == 0:
-		p_grid.add_child(Kit.label_fit("（没有未上场的遗物）", 13, Color("8d8794")))
-	p_col.add_child(p_grid)
-	bag_split.add_child(p_col)
-
-	bag_col.add_child(bag_split)
+		var empty_bag := Kit.label_fit("（背包空：将上方槽位拖至此区域可卸回）", 13, Color("8d8794"))
+		empty_bag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l_grid.add_child(empty_bag)
+	bag_col.add_child(l_grid)
 	bag_panel.add_child(bag_col)
 	add_child(bag_panel)
 
@@ -524,28 +477,26 @@ func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap:
 	return tile
 
 
-func _build_equipped_passive_icon(uid: String, item: Dictionary) -> Control:
+func _build_equipped_passive_icon(_uid: String, item: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
-	var tile := DragTile.new()
+	var tile := PanelContainer.new()
 	tile.add_theme_stylebox_override("panel", _tile_style(true, rarity))
-	tile.custom_minimum_size = Vector2(44, 44)
+	tile.custom_minimum_size = Vector2(40, 40)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
 	tile.tooltip_text = GlossaryScript.passive_tooltip(item)
-	tile.on_right_cb = func():
-		flow.toggle_passive(uid)
-		_emit_rebuild()
-	tile.on_left_cb = func():
-		flow.toggle_passive(uid)
-		_emit_rebuild()
-	var sw := Kit.passive_swatch(item, 36)
+	var sw := Kit.passive_swatch(item, 32)
 	_ignore_mouse_tree(sw)
 	tile.add_child(sw)
 	return tile
 
 
-func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control:
+func _build_bag_link_tile(uid: String, item: Dictionary, db: Content, bag_drop_fn := Callable()) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var tile := DragTile.new()
 	tile.tile_role = "bag_link"
+	tile.accept_kinds = ["chain_slot"]
+	if bag_drop_fn.is_valid():
+		tile.on_drop_cb = bag_drop_fn
 	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
 	tile.custom_minimum_size = Vector2(46, 46)
 	tile.tooltip_text = GlossaryScript.link_tooltip(item, db) + "\n\n【操作】左键拖入上方载匣槽可放置/互换；单击或右键自动装入空槽。"
@@ -564,36 +515,11 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control
 		elif selected_slot >= 0 and selected_slot < flow.chain_slot_cap():
 			flow.place_link_in_slot(uid, selected_slot)
 		else:
-			status_note = "载匣槽已满，请先右键卸下一件，或直接将术式拖入目标槽位替换。"
+			status_note = "载匣槽已满，请先右键或拖拽卸下一件，或直接将术式拖入目标槽位替换。"
 		_emit_rebuild()
 	tile.on_right_cb = quick_equip
 	tile.on_left_cb = quick_equip
 	var sw := Kit.link_swatch(item, 34)
-	_ignore_mouse_tree(sw)
-	tile.add_child(sw)
-	return tile
-
-
-func _build_bag_passive_tile(uid: String, item: Dictionary) -> Control:
-	var rarity := str(item.get("rarity", "white"))
-	var tile := DragTile.new()
-	tile.tile_role = "bag_passive"
-	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
-	tile.custom_minimum_size = Vector2(46, 46)
-	tile.tooltip_text = GlossaryScript.passive_tooltip(item) + "\n\n【操作】左键或右键点击直接上场（最多 6 件）。"
-	tile.on_right_cb = func():
-		if flow.equipped_passives.size() >= int(Kit.db().balance.passive_equip_cap):
-			status_note = "上场遗物已满 6 件，请先右键卸下一件。"
-		else:
-			flow.toggle_passive(uid)
-		_emit_rebuild()
-	tile.on_left_cb = func():
-		if flow.equipped_passives.size() >= int(Kit.db().balance.passive_equip_cap):
-			status_note = "上场遗物已满 6 件，请先右键卸下一件。"
-		else:
-			flow.toggle_passive(uid)
-		_emit_rebuild()
-	var sw := Kit.passive_swatch(item, 34)
 	_ignore_mouse_tree(sw)
 	tile.add_child(sw)
 	return tile
@@ -646,9 +572,9 @@ func _short_slot_summary(item: Dictionary) -> String:
 			return "召唤:%s" % str(sp.get("name", "造物")).substr(0, 5)
 		"trigger":
 			var tk := str(sp.get("trigger_kind", ""))
-			if float(sp.get("vent_aberration", 0.0)) > 0.0:
-				return "泄压-%.0f%%" % float(sp.get("vent_aberration", 0.0))
-			if tk == "on_dash_trigger":
+			if float(sp.get("vent_aberration", 0.0)) > 0.0 and tk == "trigger_on_dash":
+				return "翻滚泄压"
+			if tk == "on_dash_trigger" or tk == "trigger_on_dash":
 				return "翻滚触发"
 			if tk == "trigger_on_kill":
 				return "击杀→右"
@@ -656,18 +582,34 @@ func _short_slot_summary(item: Dictionary) -> String:
 				return "消散→右"
 			if tk == "trigger_on_timer":
 				return "定时→右"
+			if tk == "trigger_on_crit":
+				return "暴击→右"
+			if tk == "trigger_on_bounce":
+				return "弹跳→右"
+			if tk == "trigger_on_hurt":
+				return "受击反击"
+			if tk == "trigger_every_n":
+				return "每%d发→右" % maxi(int(sp.get("every", 3)), 1)
 			if tk.begins_with("trigger_on"):
 				return "命中→右"
 			return "触发仪式"
 		_:
 			var em := maxi(int(sp.get("multicast", 0)), int(sp.get("extra_multicast", 0)))
+			if bool(sp.get("bridge_mirror", false)):
+				return "左×2+右触"
+			if bool(sp.get("orbit", false)):
+				return "双生公转" if em > 0 else "公转星环"
 			if bool(sp.get("ring_360", false)):
 				return "万向环形" if em <= 0 else "万向+%d发" % em
 			if em > 0:
 				var labels := {1: "二重+1", 2: "三重+2", 3: "四重+3"}
 				return str(labels.get(em, "齐射+%d" % em))
-			if bool(sp.get("orbit", false)):
-				return "公转星环"
+			if int(sp.get("burst_repeat", 1)) > 1:
+				return "%d连脉冲" % int(sp.get("burst_repeat", 2))
+			if bool(sp.get("erase_enemy_bullets", false)):
+				return "燃池消弹"
+			if float(sp.get("freeze_dur", 0.0)) > 0.0:
+				return "冰冻控场"
 			if bool(sp.get("boomerang", false)):
 				return "回旋折返"
 			if int(sp.get("split_on_hit", 0)) > 0:

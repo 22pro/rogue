@@ -1,20 +1,27 @@
 {
-  "_note": "深廊调查第一版测试切片平衡配置：6阶稀有度、5大流派、旧铜币商店与祭坛升级轨道。",
+  "_note": "深廊调查平衡配置：6阶稀有度、无限遗物上场、24项长期旧物成长与10%血肉祭坛。",
   "player_max_hp": 100,
-  "passive_equip_cap": 6,
+  "passive_equip_cap": 999,
   "link_hold_cap": 999,
   "passive_hold_cap": 999,
   "crit_cap": 0.85,
   "crit_multiplier": 2.0,
   "multicast_cap": 4,
-  "interval_min": 0.30,
+  "interval_min": 0.3,
   "battle_timeout": 60,
   "starting_scrap": 2,
   "starting_coins": 15,
   "altar_cost": 1,
   "altar_refresh_cost": 1,
   "default_weapon_id": "weapon_revolver_old",
-  "rarities": ["white", "green", "blue", "purple", "orange", "red"],
+  "rarities": [
+    "white",
+    "green",
+    "blue",
+    "purple",
+    "orange",
+    "red"
+  ],
   "rarity_names": {
     "white": "常物",
     "green": "异物",
@@ -42,17 +49,94 @@
     "corrupt": "深渊污染"
   },
   "rarity_weights_by_context": {
-    "1_early": { "white": 55, "green": 35, "blue": 10, "purple": 0, "orange": 0, "red": 0 },
-    "1_mid":   { "white": 30, "green": 42, "blue": 22, "purple": 6, "orange": 0, "red": 0 },
-    "1_late":  { "white": 15, "green": 35, "blue": 34, "purple": 14, "orange": 2, "red": 0 },
-    "1_elite": { "white": 0,  "green": 0,  "blue": 60, "purple": 32, "orange": 8, "red": 0 },
-    "1_boss":  { "white": 0,  "green": 0,  "blue": 0,  "purple": 0,  "orange": 100, "red": 0 },
-    "2_normal":{ "white": 5,  "green": 25, "blue": 40, "purple": 24, "orange": 6, "red": 0 },
-    "2_elite": { "white": 0,  "green": 0,  "blue": 35, "purple": 45, "orange": 18, "red": 2 },
-    "2_boss":  { "white": 0,  "green": 0,  "blue": 0,  "purple": 0,  "orange": 70, "red": 30 },
-    "3_normal":{ "white": 0,  "green": 12, "blue": 33, "purple": 35, "orange": 17, "red": 3 },
-    "3_elite": { "white": 0,  "green": 0,  "blue": 15, "purple": 40, "orange": 35, "red": 10 },
-    "3_boss":  { "white": 0,  "green": 0,  "blue": 0,  "purple": 0,  "orange": 35, "red": 65 }
+    "1_early": {
+      "white": 55,
+      "green": 35,
+      "blue": 10,
+      "purple": 0,
+      "orange": 0,
+      "red": 0
+    },
+    "1_mid": {
+      "white": 30,
+      "green": 42,
+      "blue": 22,
+      "purple": 6,
+      "orange": 0,
+      "red": 0
+    },
+    "1_late": {
+      "white": 15,
+      "green": 35,
+      "blue": 34,
+      "purple": 14,
+      "orange": 2,
+      "red": 0
+    },
+    "1_elite": {
+      "white": 0,
+      "green": 0,
+      "blue": 60,
+      "purple": 32,
+      "orange": 8,
+      "red": 0
+    },
+    "1_boss": {
+      "white": 0,
+      "green": 0,
+      "blue": 0,
+      "purple": 0,
+      "orange": 100,
+      "red": 0
+    },
+    "2_normal": {
+      "white": 5,
+      "green": 25,
+      "blue": 40,
+      "purple": 24,
+      "orange": 6,
+      "red": 0
+    },
+    "2_elite": {
+      "white": 0,
+      "green": 0,
+      "blue": 35,
+      "purple": 45,
+      "orange": 18,
+      "red": 2
+    },
+    "2_boss": {
+      "white": 0,
+      "green": 0,
+      "blue": 0,
+      "purple": 0,
+      "orange": 70,
+      "red": 30
+    },
+    "3_normal": {
+      "white": 0,
+      "green": 12,
+      "blue": 33,
+      "purple": 35,
+      "orange": 17,
+      "red": 3
+    },
+    "3_elite": {
+      "white": 0,
+      "green": 0,
+      "blue": 15,
+      "purple": 40,
+      "orange": 35,
+      "red": 10
+    },
+    "3_boss": {
+      "white": 0,
+      "green": 0,
+      "blue": 0,
+      "purple": 0,
+      "orange": 35,
+      "red": 65
+    }
   },
   "shop_prices": {
     "white": 18,
@@ -63,66 +147,318 @@
     "red": 160,
     "weapon_mul": 1.35,
     "potion": 22,
-    "potion_heal_ratio": 0.30,
+    "potion_heal_ratio": 0.3,
     "refresh_base": 15,
     "refresh_step": 10
   },
   "upgrades": [
     {
       "id": "meta_hp_1",
-      "cost": 3,
+      "cost": 4,
       "requires": "",
-      "name": "加固身体 I",
-      "text": "生命上限 +10",
-      "effect": { "type": "max_hp", "value": 10 }
+      "name": "躯壳缝合 I",
+      "text": "开局生命上限 +10",
+      "effect": {
+        "type": "max_hp",
+        "value": 10
+      }
     },
     {
       "id": "meta_hp_2",
-      "cost": 6,
+      "cost": 12,
       "requires": "meta_hp_1",
-      "name": "加固身体 II",
-      "text": "生命上限再 +15",
-      "effect": { "type": "max_hp", "value": 15 }
+      "name": "躯壳缝合 II",
+      "text": "生命上限再 +12",
+      "effect": {
+        "type": "max_hp",
+        "value": 12
+      }
+    },
+    {
+      "id": "meta_hp_3",
+      "cost": 26,
+      "requires": "meta_hp_2",
+      "name": "深潜血脉 III",
+      "text": "生命上限再 +16",
+      "effect": {
+        "type": "max_hp",
+        "value": 16
+      }
+    },
+    {
+      "id": "meta_hp_4",
+      "cost": 52,
+      "requires": "meta_hp_3",
+      "name": "不可名状韧性 IV",
+      "text": "生命上限再 +22",
+      "effect": {
+        "type": "max_hp",
+        "value": 22
+      }
     },
     {
       "id": "meta_damage_1",
-      "cost": 3,
+      "cost": 5,
       "requires": "",
-      "name": "磨利武器 I",
-      "text": "基础伤害 +1",
-      "effect": { "type": "damage", "value": 1 }
+      "name": "银纹刻蚀 I",
+      "text": "全术式基础伤害 +1",
+      "effect": {
+        "type": "damage",
+        "value": 1
+      }
     },
     {
       "id": "meta_damage_2",
-      "cost": 6,
+      "cost": 14,
       "requires": "meta_damage_1",
-      "name": "磨利武器 II",
+      "name": "银纹刻蚀 II",
       "text": "基础伤害再 +2",
-      "effect": { "type": "damage", "value": 2 }
+      "effect": {
+        "type": "damage",
+        "value": 2
+      }
+    },
+    {
+      "id": "meta_damage_3",
+      "cost": 30,
+      "requires": "meta_damage_2",
+      "name": "外域铭文 III",
+      "text": "基础伤害再 +3",
+      "effect": {
+        "type": "damage",
+        "value": 3
+      }
+    },
+    {
+      "id": "meta_damage_4",
+      "cost": 60,
+      "requires": "meta_damage_3",
+      "name": "旧日锋芒 IV",
+      "text": "基础伤害再 +4",
+      "effect": {
+        "type": "damage",
+        "value": 4
+      }
+    },
+    {
+      "id": "meta_crit_1",
+      "cost": 8,
+      "requires": "",
+      "name": "盲眼窥视 I",
+      "text": "暴击率 +3%",
+      "effect": {
+        "type": "crit_chance",
+        "value": 0.03
+      }
+    },
+    {
+      "id": "meta_crit_2",
+      "cost": 20,
+      "requires": "meta_crit_1",
+      "name": "盲眼窥视 II",
+      "text": "暴击率再 +4%",
+      "effect": {
+        "type": "crit_chance",
+        "value": 0.04
+      }
+    },
+    {
+      "id": "meta_crit_3",
+      "cost": 42,
+      "requires": "meta_crit_2",
+      "name": "破绽裁决 III",
+      "text": "暴击伤害倍率 +0.25×",
+      "effect": {
+        "type": "crit_mult",
+        "value": 0.25
+      }
     },
     {
       "id": "meta_coins_1",
-      "cost": 4,
+      "cost": 6,
       "requires": "",
-      "name": "暗袋储备",
-      "text": "开局携带旧铜币 +20",
-      "effect": { "type": "coins", "value": 20 }
+      "name": "隐秘金袋 I",
+      "text": "开局旧铜币 +12",
+      "effect": {
+        "type": "coins",
+        "value": 12
+      }
+    },
+    {
+      "id": "meta_coins_2",
+      "cost": 16,
+      "requires": "meta_coins_1",
+      "name": "隐秘金袋 II",
+      "text": "开局旧铜币再 +18",
+      "effect": {
+        "type": "coins",
+        "value": 18
+      }
+    },
+    {
+      "id": "meta_coins_3",
+      "cost": 36,
+      "requires": "meta_coins_2",
+      "name": "秘社信托 III",
+      "text": "开局旧铜币再 +25",
+      "effect": {
+        "type": "coins",
+        "value": 25
+      }
+    },
+    {
+      "id": "meta_shop_1",
+      "cost": 12,
+      "requires": "meta_coins_1",
+      "name": "黑市暗语 I",
+      "text": "异界商店全品售价 -6%",
+      "effect": {
+        "type": "shop_discount",
+        "value": 0.06
+      }
+    },
+    {
+      "id": "meta_shop_2",
+      "cost": 30,
+      "requires": "meta_shop_1",
+      "name": "黑市暗语 II",
+      "text": "商店售价再 -8%",
+      "effect": {
+        "type": "shop_discount",
+        "value": 0.08
+      }
+    },
+    {
+      "id": "meta_light_1",
+      "cost": 8,
+      "requires": "",
+      "name": "煤油聚焦镜 I",
+      "text": "前照光锥张角 +6°",
+      "effect": {
+        "type": "cone_angle",
+        "value": 6
+      }
+    },
+    {
+      "id": "meta_light_2",
+      "cost": 22,
+      "requires": "meta_light_1",
+      "name": "高压灯芯 II",
+      "text": "前照光锥射程 +32",
+      "effect": {
+        "type": "cone_range",
+        "value": 32
+      }
+    },
+    {
+      "id": "meta_ab_resist_1",
+      "cost": 14,
+      "requires": "",
+      "name": "铅衬护额 I",
+      "text": "施法畸变增量 -6%",
+      "effect": {
+        "type": "aberration_gain_mul",
+        "value": 0.94
+      }
+    },
+    {
+      "id": "meta_ab_resist_2",
+      "cost": 32,
+      "requires": "meta_ab_resist_1",
+      "name": "浊息吐纳 II",
+      "text": "停火泄压与退散速率 +16%",
+      "effect": {
+        "type": "vent_speed_mul",
+        "value": 1.16
+      }
+    },
+    {
+      "id": "meta_armor_1",
+      "cost": 10,
+      "requires": "",
+      "name": "亚麻防衣 I",
+      "text": "每场战斗初始护甲 +4",
+      "effect": {
+        "type": "start_armor",
+        "value": 4
+      }
+    },
+    {
+      "id": "meta_armor_2",
+      "cost": 26,
+      "requires": "meta_armor_1",
+      "name": "银丝内衬 II",
+      "text": "每场战斗初始护甲再 +6",
+      "effect": {
+        "type": "start_armor",
+        "value": 6
+      }
     },
     {
       "id": "meta_warehouse_mid",
-      "cost": 5,
+      "cost": 12,
       "requires": "",
-      "name": "仓库中级许可",
-      "text": "仓库解锁携带绿色异物武器开局",
-      "effect": { "type": "warehouse_mid", "value": 1 }
+      "name": "军械暗格：异物卷",
+      "text": "仓库解锁携带绿色【异物】武器开局",
+      "effect": {
+        "type": "warehouse_mid",
+        "value": 1
+      }
+    },
+    {
+      "id": "meta_warehouse_blue",
+      "cost": 45,
+      "requires": "meta_warehouse_mid",
+      "name": "军械暗格：秘物卷",
+      "text": "仓库解锁携带指定蓝色【秘物】武器开局",
+      "effect": {
+        "type": "warehouse_blue",
+        "value": 1
+      }
     }
   ],
   "altar_tiers": [
-    { "level": 1, "max_rarity": "white",  "cost": 0,  "name": "尘封祭台", "text": "可随出白色常物" },
-    { "level": 2, "max_rarity": "green",  "cost": 3,  "name": "微温石皿", "text": "最高可随出绿色异物" },
-    { "level": 3, "max_rarity": "blue",   "cost": 5,  "name": "潮汐铜盘", "text": "最高可随出蓝色秘物" },
-    { "level": 4, "max_rarity": "purple", "cost": 8,  "name": "裂隙烛座", "text": "最高可随出紫色诡器" },
-    { "level": 5, "max_rarity": "orange", "cost": 12, "name": "禁忌祭坛", "text": "最高可随出橙色禁忌（两者至多出 1 件橙）" },
-    { "level": 6, "max_rarity": "red",    "cost": 16, "name": "无名神龛", "text": "最高可随出红色不可名状（两者至多出 1 件红）" }
+    {
+      "level": 1,
+      "max_rarity": "white",
+      "cost": 0,
+      "name": "尘封祭台",
+      "text": "可随出白色常物"
+    },
+    {
+      "level": 2,
+      "max_rarity": "green",
+      "cost": 3,
+      "name": "微温石皿",
+      "text": "最高可随出绿色异物"
+    },
+    {
+      "level": 3,
+      "max_rarity": "blue",
+      "cost": 5,
+      "name": "潮汐铜盘",
+      "text": "最高可随出蓝色秘物"
+    },
+    {
+      "level": 4,
+      "max_rarity": "purple",
+      "cost": 8,
+      "name": "裂隙烛座",
+      "text": "最高可随出紫色诡器"
+    },
+    {
+      "level": 5,
+      "max_rarity": "orange",
+      "cost": 12,
+      "name": "禁忌祭坛",
+      "text": "最高可随出橙色禁忌（两者至多出 1 件橙）"
+    },
+    {
+      "level": 6,
+      "max_rarity": "red",
+      "cost": 16,
+      "name": "无名神龛",
+      "text": "最高可随出红色不可名状（两者至多出 1 件红）"
+    }
   ]
 }

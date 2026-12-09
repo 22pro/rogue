@@ -3,16 +3,15 @@
   "items": [
     {
       "id": "weapon_revolver_old",
-      "name": "旧左轮载匣",
+      "name": "印斯茅斯旧左轮",
       "rarity": "white",
-      "warehouse_tier": "primary",
       "archetypes": [
         "crit",
         "rapid"
       ],
       "flavor": "转轮刻着暗纹。扣下扳机前，弹巢会像心跳般轻微震颤。",
       "trait_name": "热膛尾弹",
-      "trait_text": "【左轮底盘】仅限投射弹道作为主发，第 6 发伤害 +40% 且必暴（高畸变下微泄压 -8%）",
+      "trait_text": "弹道载匣：仅装入投射类主发（可接命中触发召唤）；第 6 发必暴且高畸变泄压 -8%",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
@@ -39,20 +38,20 @@
       "icon_motif": "gun_revolver",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "primary"
     },
     {
       "id": "weapon_folding_knife",
-      "name": "袖珍燧发针枪",
+      "name": "拉莱耶燧发针铳",
       "rarity": "white",
-      "warehouse_tier": "mid",
       "archetypes": [
         "rapid",
         "crit"
       ],
       "flavor": "短管单发燧发铳，枪机缠过盐渍亚麻布，专射极窄微弹。",
       "trait_name": "连刺追击",
-      "trait_text": "暴击后下一次攻击间隔 ×0.85",
+      "trait_text": "暴击后下一发冷却缩短 15%",
       "trait": {
         "type": "on_crit_next_interval_mul",
         "mul": 0.85
@@ -78,20 +77,20 @@
       "icon_motif": "gun_needle",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_flashlight_baton",
-      "name": "守夜信号提灯",
+      "name": "夜巡守夜提灯杖",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "control",
         "armor"
       ],
       "flavor": "铜壳焦距灯，光束扫过之处，阴影里的东西会短暂僵直。",
       "trait_name": "强光震慑",
-      "trait_text": "附带 闪光 标签与 5 点开战护甲；每次推迟敌人额外 +0.06 秒",
+      "trait_text": "自带强光词条与 5 护甲，击退感更强",
       "trait": {
         "type": "bonus_delay",
         "value": 0.06
@@ -119,20 +118,20 @@
       "icon_motif": "lamp_signal",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_rusty_shotgun",
-      "name": "双管猎魔短铳",
+      "name": "双管驱魔猎铳",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "salvo",
         "burst"
       ],
       "flavor": "锯短的双膛猎枪，每次击发都吐出成片滚烫咒砂。",
       "trait_name": "双管齐射",
-      "trait_text": "基础连射数固定为 2 发",
+      "trait_text": "先天每次连射 2 发散射弹",
       "trait": {
         "type": "dual_barrel"
       },
@@ -157,20 +156,20 @@
       "icon_motif": "gun_shotgun",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_salt_censer",
-      "name": "渗盐香炉提灯",
+      "name": "克苏鲁盐香提灯",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "dot",
         "detonate"
       ],
       "flavor": "铜链垂吊的镂空盐炉，每阵青烟都在光锥里析出盐芒。",
       "trait_name": "白霜余烬",
-      "trait_text": "附带 盐与瓶 标签，攻击自带 2.5 点/秒、持续 3 秒盐蚀",
+      "trait_text": "附带粗盐与空瓶词条，攻击自带盐蚀持续伤",
       "trait": {
         "type": "innate_dot",
         "dps": 2.5,
@@ -200,20 +199,20 @@
       "icon_motif": "lamp_censer",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_pendulum_club",
-      "name": "停摆铜钟管",
+      "name": "钟楼停摆铜管枪",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "armor",
         "burst"
       ],
       "flavor": "从礼拜堂钟楼拆下的共鸣铜管，震波能把人的脉搏拧错拍。",
       "trait_name": "沉重节拍",
-      "trait_text": "每次开火推迟对方 0.12 秒，并获得 2 点护甲",
+      "trait_text": "每次开火获得 2 点临时护甲",
       "trait": {
         "type": "heavy_pendulum",
         "delay": 0.12,
@@ -241,20 +240,21 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_brass_needle_gun",
-      "name": "黄铜针匣枪",
+      "name": "密大黄铜针匣枪",
       "rarity": "blue",
-      "warehouse_tier": "drop_only",
+      "warehouse_tier": "blue",
       "archetypes": [
         "rapid",
         "shred"
       ],
       "flavor": "六联簧片驱动的细针射匣，专为高速穿刺咒弹而生。",
       "trait_name": "针雨倾泻",
-      "trait_text": "5 格连携槽，连射上限 +1（最多 4 发）",
+      "trait_text": "5 格连携槽，并发连射上限提升至 4 发",
       "trait": {
         "type": "needle_barrage"
       },
@@ -283,16 +283,15 @@
     },
     {
       "id": "weapon_surgical_saw",
-      "name": "锯齿骨栓步枪",
+      "name": "解剖室锯骨长步枪",
       "rarity": "blue",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "crit",
         "execute"
       ],
       "flavor": "枪身焊着镀银外科锯齿轨，弹丸出膛时自带撕甲旋纹。",
       "trait_name": "裂创撕扯",
-      "trait_text": "暴击时额外施加 4 点/秒、持续 3 秒持续伤害",
+      "trait_text": "每次暴击额外附带 4 点/秒强流血",
       "trait": {
         "type": "crit_bleed",
         "dps": 4.0,
@@ -319,20 +318,21 @@
       "icon_motif": "gun_carbine",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_whisper_bell",
-      "name": "裂口唤铃匣",
+      "name": "裂口唤灵仪式匣",
       "rarity": "blue",
-      "warehouse_tier": "drop_only",
+      "warehouse_tier": "blue",
       "archetypes": [
         "control",
         "chain_echo"
       ],
       "flavor": "一道横裂纹贯穿铃口，摇响时同时震出两段不协和音。",
       "trait_name": "空腔回震",
-      "trait_text": "5 格连携槽，附带 闪光 标签；每第 2 次开火伤害 ×1.25 并额外跳动 1 次持续伤害",
+      "trait_text": "5 格连携，自带强光；第 2 发总伤 ×1.25",
       "trait": {
         "type": "bell_echo",
         "n": 2,
@@ -366,16 +366,16 @@
     },
     {
       "id": "weapon_iron_reliquary",
-      "name": "铁匣圣骨育巢",
+      "name": "圣骨匣守卫巢箱",
       "rarity": "blue",
-      "warehouse_tier": "drop_only",
+      "warehouse_tier": "blue",
       "archetypes": [
         "armor",
         "thorns"
       ],
       "flavor": "铆死的圣骨盒内传出细碎抓挠声，开盖即放出一群护主畸虫。",
       "trait_name": "铁壳压碾",
-      "trait_text": "开战护甲 +14；每次开火将当前护甲的 45% 附加为本次伤害",
+      "trait_text": "开战 +14 护甲；开火把当前 45% 护甲化为附加伤害",
       "trait": {
         "type": "armor_to_damage",
         "ratio": 0.45
@@ -406,16 +406,15 @@
     },
     {
       "id": "weapon_inverted_hourglass",
-      "name": "倒流沙漏双镜盒",
+      "name": "犹格倒流沙漏盒",
       "rarity": "purple",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "control",
         "ritual"
       ],
       "flavor": "两面水银砂漏反扣在一起，正面施术的同时背面悄然逆演。",
       "trait_name": "借时蓄势",
-      "trait_text": "6 格连携槽；每成功推迟对方行动，下次开火暴击 +20% 且伤害 ×1.25",
+      "trait_text": "6 格连携；暴击与控场后下发大幅增强",
       "trait": {
         "type": "delay_empowers_next",
         "crit_bonus": 0.2,
@@ -449,20 +448,20 @@
         "",
         "",
         "link_salt_needle"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_flesh_spindle",
-      "name": "活筋织巢纺匣",
+      "name": "修格斯活筋织纺匣",
       "rarity": "purple",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "dot",
         "corrupt"
       ],
       "flavor": "用浸盐羊肠线缠绕的活体织匣，每一圈旋转都纺出新幼嗣。",
       "trait_name": "腐丝叠织",
-      "trait_text": "6 格连携槽，附带 铜管与受潮 标签；每次命中使敌方持续伤害每秒 +1.5",
+      "trait_text": "6 格连携，自带铜管与受潮；持续伤害叠层加深",
       "trait": {
         "type": "stacking_dot",
         "dps_gain": 1.5,
@@ -493,20 +492,20 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_mirror_lancet",
-      "name": "双面银镜棱匣",
+      "name": "格拉基双面银镜匣",
       "rarity": "purple",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "crit",
         "salvo"
       ],
       "flavor": "两片背靠背的手术镀银棱镜，能将术式同时折射到身前与身后。",
       "trait_name": "首槽镜映",
-      "trait_text": "6 格连携槽，附带 镜 标签，暴击倍率 2.25；链上第 1 格连携额外生效一次",
+      "trait_text": "6 格连携，自带裂镜与 2.25× 暴伤；第 1 槽自动复读 2 次",
       "trait": {
         "type": "repeat_first_slot"
       },
@@ -540,20 +539,20 @@
         "",
         "",
         "link_salt_needle"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_keymaster_lantern",
-      "name": "房东的错位提灯",
+      "name": "房东的错位钥匙灯",
       "rarity": "orange",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "burst",
         "chain_echo"
       ],
       "flavor": "拎在手里时会多出三道不该存在的影子，光锥内一切无处遁形。",
       "trait_name": "末格终束",
-      "trait_text": "7 格连携槽，自带闪光与盐；链上最后一格连携数值 ×1.5，每次开火自身 +3 护甲",
+      "trait_text": "7 格连携，自带强光与粗盐；末位槽位倍率 ×1.5 并每次加 3 甲",
       "trait": {
         "type": "boost_last_slot",
         "mul": 1.5,
@@ -583,20 +582,20 @@
       "icon_motif": "lamp_kerosene",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_starless_carbine",
-      "name": "无星黑铁卡宾枪",
+      "name": "无星深空黑铁步枪",
       "rarity": "orange",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "salvo",
         "execute"
       ],
       "flavor": "冷蚀黑铁锻造的长管卡宾，枪机在无星暗夜里泛着深蓝死光。",
       "trait_name": "递进齐射",
-      "trait_text": "7 格连携槽，天生 2 连射、连射上限 4；同轮后续每发伤害递进 +18%",
+      "trait_text": "7 格连携，天生 2 连发（上限 4），同轮后续弹丸递进 +18% 伤",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.18
@@ -622,20 +621,20 @@
       "icon_motif": "gun_carbine",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_unspoken_choir",
-      "name": "不可名状回声喉",
+      "name": "不可名状十槽圣喉",
       "rarity": "red",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "chain_echo",
         "ritual"
       ],
       "flavor": "像是一截干瘪的风琴音管与声带缝合体，能一口气齐唱十格术式。",
       "trait_name": "逆向合唱",
-      "trait_text": "10 格满槽、连射上限 4、附带 五重仪式 标签；每第 2 次开火额外造成 65% 逆向回声连击",
+      "trait_text": "10 格满槽且上限 4 连发；每第 2 次开火爆发 65% 逆向回响连击",
       "trait": {
         "type": "reverse_echo_chain",
         "n": 2,
@@ -669,20 +668,20 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_bone_metronome",
-      "name": "骨质节拍风琴盒",
+      "name": "白骨节拍手风琴匣",
       "rarity": "purple",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "rapid",
         "blood"
       ],
       "flavor": "肋骨雕成的节拍簧片，只要律动不停，声浪术式便成片共振。",
       "trait_name": "失拍共振",
-      "trait_text": "6 格连携槽；每第 2 次开火推迟目标 0.28 秒且本次冷却 ×0.85",
+      "trait_text": "6 格连携；每第 2 次开火大幅加快当发冷却 ×0.85",
       "trait": {
         "type": "every_nth_delay",
         "n": 2,
@@ -711,20 +710,20 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_abyssal_prism",
-      "name": "深渊多面折光棱",
+      "name": "深渊多面折光棱镜",
       "rarity": "orange",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "detonate",
         "corrupt"
       ],
       "flavor": "十面切割的深海黑水晶盒，前四面照敌人，后四面照身后的阴影。",
       "trait_name": "棱镜噬创",
-      "trait_text": "8 格连携槽，暴击倍率 2.30，自带镜与受潮；暴击额外施加 6 点/秒、持续 3.5 秒腐化",
+      "trait_text": "8 格连携，2.30× 暴伤并自带裂镜受潮；暴击附加深渊腐化",
       "trait": {
         "type": "crit_bleed",
         "dps": 6.0,
@@ -761,20 +760,20 @@
         "",
         "",
         "link_salt_needle"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_flesh_belltower",
-      "name": "倒悬钟舌管风琴",
+      "name": "拉莱耶倒悬钟楼风琴",
       "rarity": "red",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "armor",
         "thorns"
       ],
       "flavor": "每敲响一次就多一条血红回响波纹，彻底释放所有声律槽位。",
       "trait_name": "钟壳镇压",
-      "trait_text": "8 格连携槽，开战护甲 +22，自带闪光与瓶；开火将当前护甲 60% 转为伤害，推迟敌方 0.15 秒并自身 +4 护甲",
+      "trait_text": "8 格连携，开战 +22 护甲，将 60% 护甲化为伤害且开火 +4 甲",
       "trait": {
         "type": "belltower_armor",
         "ratio": 0.6,
@@ -806,20 +805,20 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_void_loom",
-      "name": "织隙育虫秘仪机",
+      "name": "虚空育虫九槽织仪",
       "rarity": "red",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "chain_echo",
         "greed"
       ],
       "flavor": "空悬于黑框中的半透明纺梭，持续将深廊雾气织成虚空幼嗣。",
       "trait_name": "裂隙织射",
-      "trait_text": "9 格连携槽，天生双发且连射上限 4，自带铜管与镜；同轮后续每发伤害递进 +22%",
+      "trait_text": "9 格连携，天生 2 发且上限 4 发，同轮后续弹丸递进 +22% 伤",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.22
@@ -849,20 +848,20 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_copper_abacus",
-      "name": "黄铜虫算标本匣",
+      "name": "黄衣铜算标本盒",
       "rarity": "white",
-      "warehouse_tier": "drop_only",
       "archetypes": [
         "greed",
         "rapid"
       ],
       "flavor": "每拨动一颗铜珠，玻璃盒内便钻出一只啮虫，为弹道装填毒酸。",
       "trait_name": "账目清偿",
-      "trait_text": "每次斩杀敌人额外 +3 旧铜币（配合连携更强），每第 3 发伤害 ×1.25",
+      "trait_text": "击杀额外掉 3 旧铜币，每第 3 发伤 ×1.25",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
@@ -892,20 +891,20 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_leach_syringe",
-      "name": "放血玻璃培养箱",
+      "name": "夜魇放血培养匣",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "blood",
         "shred"
       ],
       "flavor": "连着虹吸玻璃管的便携标本箱，造物啜饮敌血后反哺主人。",
       "trait_name": "嗜血倒灌",
-      "trait_text": "暴击后使目标下一次受腐化叠层，且暴击附加额外流血效果",
+      "trait_text": "暴击后引爆额外腐化与持续流血",
       "trait": {
         "type": "crit_bleed",
         "dps": 4.5,
@@ -935,20 +934,20 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_chitin_crowbar",
-      "name": "甲壳重膛猎管枪",
+      "name": "伊本甲壳重膛猎枪",
       "rarity": "green",
-      "warehouse_tier": "mid",
       "archetypes": [
         "shred",
         "armor"
       ],
       "flavor": "裹着甲壳残片的重型猎枪，扣扳机时能硬生生敲碎敌人护甲。",
       "trait_name": "重撬入骨",
-      "trait_text": "每次暴击附加流血 3/秒（3秒），开战附带 6 点护甲",
+      "trait_text": "开战 +6 甲，暴击附 3 点/秒流血伤",
       "trait": {
         "type": "crit_bleed",
         "dps": 3.0,
@@ -977,20 +976,20 @@
       "icon_motif": "gun_shotgun",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_ledger_quill",
-      "name": "账房双折射羽镜",
+      "name": "星库双折射羽笔盒",
       "rarity": "blue",
-      "warehouse_tier": "mid",
       "archetypes": [
         "greed",
         "ritual"
       ],
       "flavor": "镶在象牙镜架上的折光羽镜，精准结算前后端的每一道秘墨弹幕。",
       "trait_name": "首行批注",
-      "trait_text": "附带 【秘墨】 标签，第 1 个连携槽触发 2 次",
+      "trait_text": "自带秘墨标签，第 1 槽位术式额外触发 1 次",
       "trait": {
         "type": "repeat_first_slot"
       },
@@ -1025,11 +1024,12 @@
         "",
         "",
         "link_salt_needle"
-      ]
+      ],
+      "warehouse_tier": "mid"
     },
     {
       "id": "weapon_abyssal_monolith",
-      "name": "禁忌碑刻共鸣管",
+      "name": "忌讳黑曜石限槽碑",
       "rarity": "blue",
       "archetypes": [
         "burst",
@@ -1037,7 +1037,7 @@
       ],
       "flavor": "刻满异星楔文的黑石号角，低频嘶鸣会让所有槽内术式齐齐震荡。",
       "trait_name": "禁忌倍增契",
-      "trait_text": "【禁忌限槽】固定 4 槽无法扩充，但链上全部 4 个连携效果 ×1.85！",
+      "trait_text": "【禁忌限槽】锁死 4 槽不可扩，但链上全部 4 格效果强行 ×1.85！",
       "trait": {
         "type": "locked_amplify_all",
         "amp": 1.85
@@ -1067,11 +1067,12 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_brimstone_organ",
-      "name": "硫磺铜管小风琴",
+      "name": "阿撒托斯硫磺小风琴",
       "rarity": "blue",
       "archetypes": [
         "detonate",
@@ -1079,7 +1080,7 @@
       ],
       "flavor": "管口始终冒着微黄硫烟的便携管风琴，能喷出炽烈震波连射。",
       "trait_name": "逐管叠加",
-      "trait_text": "每次连射时，后续每发额外 +18% 伤害（上限 +2 连射）",
+      "trait_text": "连射时后续每发伤害递进 +18%（并发上限 +2）",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.18
@@ -1109,11 +1110,12 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_severed_sundial",
-      "name": "残缺日晷转轮铳",
+      "name": "伊斯断片日晷左轮",
       "rarity": "purple",
       "archetypes": [
         "crit",
@@ -1121,7 +1123,7 @@
       ],
       "flavor": "用断裂日晷铜盘改制的转轮手铳，时间越乱，尾弹爆发越恐怖。",
       "trait_name": "定影必杀",
-      "trait_text": "【禁忌限槽】固定 4 槽无法扩充，每次普通开火必定暴击（暴击率固定 100%）",
+      "trait_text": "【禁忌限槽】锁死 4 槽不可扩，普通开火固定 100% 暴击！",
       "trait": {
         "type": "always_crit_heavy"
       },
@@ -1150,11 +1152,12 @@
       "icon_motif": "gun_sundial",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_vermin_flute",
-      "name": "唤鼠骨笛标本匣",
+      "name": "地下唤鼠骨笛盒",
       "rarity": "purple",
       "archetypes": [
         "dot",
@@ -1162,7 +1165,7 @@
       ],
       "flavor": "孔洞渗出腐香的骨笛连着育虫笼，吹响便引来成群啮齿造物。",
       "trait_name": "腐疫叠涌",
-      "trait_text": "自带 12/秒（4秒）持续伤害，每次命中额外 +2/秒 叠毒上限",
+      "trait_text": "攻击自带 12 点/秒猛毒，叠毒极快",
       "trait": {
         "type": "stacking_dot",
         "dps": 12.0,
@@ -1194,11 +1197,12 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_silver_candelabra",
-      "name": "银枝守灵三烛台",
+      "name": "守灵三枝圣银烛台",
       "rarity": "purple",
       "archetypes": [
         "thorns",
@@ -1206,7 +1210,7 @@
       ],
       "flavor": "三支永不熄灭的苍白尸油蜡烛，在惨白光锥内自行脉动施法。",
       "trait_name": "圣烛甲御",
-      "trait_text": "当前护甲的 45% 转化为附加伤害；每次开火获得 4 点护甲",
+      "trait_text": "将 45% 当前护甲附在弹道里，开火自身 +4 护甲",
       "trait": {
         "type": "belltower_armor",
         "armor": 4,
@@ -1237,11 +1241,12 @@
       "icon_motif": "lamp_candelabra",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_crimson_rosary",
-      "name": "猩红血契孵卵匣",
+      "name": "黑山羊猩红血契匣",
       "rarity": "orange",
       "archetypes": [
         "blood",
@@ -1249,7 +1254,7 @@
       ],
       "flavor": "浸血念珠缠绕着温热革囊，每搏动一下便孵化新的畸变造物。",
       "trait_name": "极简血契",
-      "trait_text": "【禁忌限槽】固定 5 槽无法扩充，全部 5 格连携效果 ×1.75 且倒数格再放大",
+      "trait_text": "【禁忌限槽】锁死 5 槽不可扩，全格效果 ×1.75 且末格再放大",
       "trait": {
         "type": "locked_amplify_all",
         "amp": 1.75
@@ -1280,11 +1285,12 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_nether_harp",
-      "name": "九弦冥域竖琴",
+      "name": "卡考萨九弦冥域琴",
       "rarity": "orange",
       "archetypes": [
         "salvo",
@@ -1292,7 +1298,7 @@
       ],
       "flavor": "羊肠弦在无风时也自行振颤，一拨便牵动三枚槽内术式齐奏。",
       "trait_name": "逆向齐鸣",
-      "trait_text": "拥有 9 个连携槽，每第 2 次开火额外触发一次逆序回响，上限 +2 连射",
+      "trait_text": "9 槽巨链，每第 2 次开火逆序复响一遍全链",
       "trait": {
         "type": "reverse_echo_chain",
         "n": 2,
@@ -1323,11 +1329,12 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_azath_censer",
-      "name": "无名外域金香炉",
+      "name": "外神无名金香炉",
       "rarity": "red",
       "archetypes": [
         "ritual",
@@ -1335,7 +1342,7 @@
       ],
       "flavor": "在黑暗里自主旋转的外域金炉，炽白光柱所及之处寸草不生。",
       "trait_name": "太古终焉契",
-      "trait_text": "【禁忌限槽】固定 5 槽无法扩充，所有 5 格连携效果 ×2.20，开火附 5 护甲！",
+      "trait_text": "【禁忌限槽】锁死 5 槽不可扩，全格效果 ×2.20 且开火 +5 甲！",
       "trait": {
         "type": "locked_amplify_all",
         "amp": 2.2
@@ -1366,13 +1373,13 @@
       "icon_motif": "lamp_censer",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "drop_only"
     },
     {
       "id": "weapon_kerosene_lamp",
-      "name": "旧煤油提灯载匣",
+      "name": "旧港煤油提灯载匣",
       "rarity": "white",
-      "warehouse_tier": "primary",
       "apparatus_type": "lantern",
       "archetypes": [
         "control",
@@ -1380,12 +1387,12 @@
       ],
       "flavor": "灯芯吸满黑油，只照眼前一锥光芒。光锥以外，连法则都会消散。",
       "trait_name": "光域脉动",
-      "trait_text": "【提灯底盘】光锥内有怪时自动脉动施法（0.65秒拍）；光外术式消散 0 伤害，畸变越高越快但光锥微收窄",
+      "trait_text": "【提灯底盘】光锥见怪自动 0.65 秒脉动放法；光外 0 伤，畸变越高射速越快",
       "trait": {
         "type": "bonus_delay",
         "value": 0.05
       },
-      "base_damage": 11,
+      "base_damage": 13,
       "attack_interval": 0.65,
       "crit_chance": 0.05,
       "crit_multiplier": 2.0,
@@ -1400,20 +1407,20 @@
       "glyph": "灯",
       "aberration_per_cast": 2.6,
       "multicast_blocks": 1,
-      "cone_angle_deg": 68.0,
-      "cone_range": 335.0,
+      "cone_angle_deg": 72.0,
+      "cone_range": 390.0,
       "projectile_speed_mul": 1.0,
       "recoil": 0.2,
       "icon_motif": "lamp_kerosene",
       "starter_spells": [
         "link_double_fuse"
-      ]
+      ],
+      "warehouse_tier": "primary"
     },
     {
       "id": "weapon_brass_gramophone",
-      "name": "手摇留声机载匣",
+      "name": "密大手摇留声机载匣",
       "rarity": "white",
-      "warehouse_tier": "primary",
       "apparatus_type": "gramophone",
       "archetypes": [
         "salvo",
@@ -1421,13 +1428,13 @@
       ],
       "flavor": "摇动黄铜曲柄，大喇叭每转一圈就成组倾泻相邻槽内的术式。",
       "trait_name": "双块共振",
-      "trait_text": "【留声机底盘】每次激发同时触发 2 组法术块并共享修饰；单次畸变增幅高、后摇偏长",
+      "trait_text": "【留声机底盘】单次扣动同时放 2 组法术块并共享全修饰，偏高畸变倾泻流",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.12
       },
       "base_damage": 12,
-      "attack_interval": 0.90,
+      "attack_interval": 0.9,
       "crit_chance": 0.05,
       "crit_multiplier": 2.0,
       "link_slots": 5,
@@ -1449,13 +1456,13 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "warehouse_tier": "primary"
     },
     {
       "id": "weapon_living_specimen_box",
-      "name": "活体标本箱载匣",
+      "name": "阿克汉姆活体标本箱",
       "rarity": "white",
-      "warehouse_tier": "primary",
       "apparatus_type": "specimen_box",
       "archetypes": [
         "corrupt",
@@ -1463,7 +1470,7 @@
       ],
       "flavor": "禁止使用者手射弹道，箱中培养的每只造物都会替你装填发射。",
       "trait_name": "异体巢母",
-      "trait_text": "【标本箱底盘】禁本体直发弹道；左键每次孵 2 只造物并装填槽内弹道（0.40×伤，1.3秒/射）；每只垫 +3.5% 畸变底线",
+      "trait_text": "【标本箱底盘】禁本体射弹；左键每次孵 2 只造物并装填槽内弹道（0.40×伤、1.3秒/射）",
       "trait": {
         "type": "stacking_dot",
         "dps": 1.5
@@ -1491,13 +1498,13 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "warehouse_tier": "primary"
     },
     {
       "id": "weapon_biphase_prism",
-      "name": "双相棱镜盒载匣",
+      "name": "格拉基双相棱镜盒",
       "rarity": "white",
-      "warehouse_tier": "primary",
       "apparatus_type": "prism_box",
       "archetypes": [
         "chain_echo",
@@ -1505,13 +1512,13 @@
       ],
       "flavor": "在体内生出逆向镜像，前后同铸双光锥，镜轴左右对称共鸣。",
       "trait_name": "双面镜像",
-      "trait_text": "【双相棱镜盒】8槽双侧镜像（4|镜|4）：化作双面人投射前后双光锥，左区正向朝前、右区逆向朝后，齐发 1.25× 畸变且双侧共鸣 +25% 伤",
+      "trait_text": "【双相底盘】化作前后双面人：左半链朝前、右半链朝后，双侧齐发共鸣 +35% 伤！",
       "trait": {
         "type": "repeat_first_slot"
       },
-      "base_damage": 11,
-      "attack_interval": 0.92,
-      "crit_chance": 0.08,
+      "base_damage": 14,
+      "attack_interval": 0.76,
+      "crit_chance": 0.10,
       "crit_multiplier": 2.0,
       "link_slots": 8,
       "base_multicast": 1,
@@ -1522,10 +1529,10 @@
       ],
       "icon": "link_cracked_lens",
       "glyph": "镜",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.1,
       "multicast_blocks": 1,
-      "cone_angle_deg": 54.0,
-      "cone_range": 345.0,
+      "cone_angle_deg": 64.0,
+      "cone_range": 410.0,
       "projectile_speed_mul": 1.08,
       "recoil": 0.7,
       "icon_motif": "prism_mirror",
@@ -1538,7 +1545,8 @@
         "",
         "",
         "link_salt_needle"
-      ]
+      ],
+      "warehouse_tier": "primary"
     }
   ]
 }

@@ -36,6 +36,8 @@ var rest_note := ""
 var reward_room_mode := ""
 var reward_room_note := ""
 var reward_drops: Array = []
+var flesh_altar_appeared_this_run := false
+var reward_has_flesh_altar := false
 var shop_items: Array = []
 var shop_refresh_cost := 15
 var shop_note := ""
@@ -105,6 +107,8 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	reward_room_mode = ""
 	reward_room_note = ""
 	reward_drops = []
+	flesh_altar_appeared_this_run = false
+	reward_has_flesh_altar = false
 	shop_items = []
 	elites_defeated = 0
 	outer_god_id = ""
@@ -150,29 +154,54 @@ func _meta_has(id: String) -> bool:
 	return false
 
 
+func _meta_sum_effect(etype: String) -> float:
+	var sum := 0.0
+	for up in db.balance.get("upgrades", []):
+		var d: Dictionary = up
+		var uid := str(d.get("id", ""))
+		if not _meta_has(uid):
+			continue
+		var eff: Dictionary = d.get("effect", {})
+		if str(eff.get("type", "")) == etype:
+			sum += float(eff.get("value", 0.0))
+	return sum
+
+
+func _meta_mul_effect(etype: String) -> float:
+	var mul := 1.0
+	for up in db.balance.get("upgrades", []):
+		var d: Dictionary = up
+		var uid := str(d.get("id", ""))
+		if not _meta_has(uid):
+			continue
+		var eff: Dictionary = d.get("effect", {})
+		if str(eff.get("type", "")) == etype:
+			mul *= float(eff.get("value", 1.0))
+	return mul
+
+
 func _meta_coins_bonus() -> int:
-	return 20 if _meta_has("meta_coins_1") else 0
+	return int(round(_meta_sum_effect("coins")))
+
+
+func _passive_max_hp_bonus() -> int:
+	var total := 0
+	for p in equipped_passive_defs():
+		for eff in p.get("effects", []):
+			if str(eff.get("type", "")) == "max_hp_bonus":
+				total += int(round(float(eff.get("value", 0.0))))
+	return total
 
 
 func max_hp() -> int:
-	var total := int(db.balance.player_max_hp)
-	if _meta_has("meta_hp_1"):
-		total += 10
-	if _meta_has("meta_hp_2"):
-		total += 15
-	total += 15 * _count_equipped("pas_missing_notes")
+	var total := int(db.balance.player_max_hp) + int(round(_meta_sum_effect("max_hp"))) + _passive_max_hp_bonus()
 	return effective_max_hp(max_hp_penalty_ratio, total)
 
 
 func effective_max_hp(penalty_ratio := -1.0, base_override := -1) -> int:
 	var total := base_override
 	if total < 0:
-		total = int(db.balance.player_max_hp)
-		if _meta_has("meta_hp_1"):
-			total += 10
-		if _meta_has("meta_hp_2"):
-			total += 15
-		total += 15 * _count_equipped("pas_missing_notes")
+		total = int(db.balance.player_max_hp) + int(round(_meta_sum_effect("max_hp"))) + _passive_max_hp_bonus()
 	var pen := max_hp_penalty_ratio if penalty_ratio < 0.0 else penalty_ratio
 	return maxi(int(round(float(total) * (1.0 - clampf(pen, 0.0, 0.75)))), 20)
 
@@ -181,9 +210,15 @@ func action_compile_context() -> Dictionary:
 	return {
 		"floor_num": floor,
 		"run_coins": coins,
-		"lantern_angle_bonus": lantern_angle_bonus,
-		"lantern_range_bonus": lantern_range_bonus,
-		"aberration_gain_mul": aberration_gain_mul,
+		"lantern_angle_bonus": lantern_angle_bonus + _meta_sum_effect("cone_angle"),
+		"lantern_range_bonus": lantern_range_bonus + _meta_sum_effect("cone_range"),
+		"aberration_gain_mul": aberration_gain_mul * _meta_mul_effect("aberration_gain_mul"),
+		"meta_crit_bonus": _meta_sum_effect("crit_chance"),
+		"meta_crit_mult_bonus": _meta_sum_effect("crit_mult"),
+		"meta_start_armor": int(round(_meta_sum_effect("start_armor"))),
+		"meta_dash_cd_mul": _meta_mul_effect("dash_cd_mul"),
+		"meta_exposed_bonus": _meta_sum_effect("exposed_bonus"),
+		"meta_vent_mul": _meta_mul_effect("vent_speed_mul"),
 	}
 
 
@@ -196,12 +231,7 @@ func bonus_slots_for(wid: String) -> int:
 
 
 func bonus_damage() -> int:
-	var total := bonus_damage_for(weapon_id)
-	if _meta_has("meta_damage_1"):
-		total += 1
-	if _meta_has("meta_damage_2"):
-		total += 2
-	return total
+	return bonus_damage_for(weapon_id) + int(round(_meta_sum_effect("damage")))
 
 
 func chain_slot_cap() -> int:
@@ -540,14 +570,10 @@ func place_link_in_slot(uid: String, slot_index: int) -> void:
 
 
 func toggle_passive(uid: String) -> void:
+	# 遗物获得即永久生效，不可卸除
 	if not can_edit_loadout():
 		return
-	var index := equipped_passives.find(uid)
-	if index >= 0:
-		equipped_passives.remove_at(index)
-		hp = mini(hp, max_hp())
-		return
-	if equipped_passives.size() >= int(db.balance.passive_equip_cap):
+	if equipped_passives.has(uid):
 		return
 	if _find_passive(uid).is_empty():
 		return
@@ -654,8 +680,13 @@ func apply_action_battle_result(report: Dictionary) -> void:
 			if not og_list.has(outer_god_id):
 				og_list.append(outer_god_id)
 				meta["outer_gods_defeated"] = og_list
-		var raw_scrap := (3 if room_type == "elite" else int(room.get("scrap", 1))) + int(report.get("scrap_earned", 0))
-		if bool(current_enemy().get("is_aberration", false)):
+		var raw_scrap := 1
+		if room_type == "boss":
+			raw_scrap = 6 if floor >= 3 else 4
+		elif room_type == "elite":
+			raw_scrap = 2
+		raw_scrap += mini(int(report.get("scrap_earned", 0)), 1)
+		if bool(current_enemy().get("is_aberration", false)) and rng.randf() < 0.50:
 			raw_scrap += 1
 		scrap_notice = _award_scrap(raw_scrap)
 		coins_notice = int(room.get("coins", 15)) + (12 if room_type == "elite" else 0) + int(report.get("coins_earned", 0))
@@ -1053,6 +1084,10 @@ func choose_reward_room_option(option: String) -> bool:
 			reward_room_note = "撬开暗柜，搜出 +%d 枚旧铜币。" % gain
 			return true
 		"flesh_altar":
+			if not reward_has_flesh_altar:
+				return false
+			reward_has_flesh_altar = false
+			flesh_altar_appeared_this_run = true
 			max_hp_penalty_ratio = clampf(max_hp_penalty_ratio + 0.15, 0.0, 0.75)
 			hp = mini(hp, max_hp())
 			reward_room_mode = "passive"
@@ -1062,7 +1097,7 @@ func choose_reward_room_option(option: String) -> bool:
 			var bile := db.passive("pas_whispering_bile")
 			if not lead_v.is_empty():
 				passive_choices.append(lead_v)
-			if floor >= 2 and not god_f.is_empty():
+			if not god_f.is_empty():
 				passive_choices.append(god_f)
 			if not bile.is_empty():
 				passive_choices.append(bile)
@@ -1113,31 +1148,43 @@ func next_rarity(r: String) -> String:
 	return str(LootSystem.RARITY_ORDER[idx + 1])
 
 
+func equipped_link_uids() -> Dictionary:
+	return _all_equipped_link_uids()
+
+
+func _all_equipped_link_uids() -> Dictionary:
+	var eq := {}
+	for uid in chain:
+		var s := str(uid)
+		if s != "":
+			eq[s] = true
+	for cw in carried_weapons:
+		var ch: Array = cw.get("chain", []) as Array
+		for uid in ch:
+			var s := str(uid)
+			if s != "":
+				eq[s] = true
+	return eq
+
+
 func synthesizable_groups(kind: String) -> Array:
+	# 仅背包内未装在任何武器上的术式允许三合一，遗物与已装备术式禁止合成
+	if kind != "link":
+		return []
 	var by_r := {}
-	var items: Array = owned_links if kind == "link" else owned_passives
-	# 优先把未上场的放入合成候选，避免拆掉正在使用的主力件
-	var unequipped: Array = []
-	var equipped: Array = []
-	for entry in items:
+	var eq_set := _all_equipped_link_uids()
+	for entry in owned_links:
 		var uid := str(entry.uid)
-		var is_eq := chain.has(uid) if kind == "link" else equipped_passives.has(uid)
-		if is_eq:
-			equipped.append(entry)
-		else:
-			unequipped.append(entry)
-	var ordered: Array = []
-	ordered.append_array(unequipped)
-	ordered.append_array(equipped)
-	for entry in ordered:
-		var def := db.link(str(entry.id)) if kind == "link" else db.passive(str(entry.id))
+		if eq_set.has(uid):
+			continue
+		var def := db.link(str(entry.id))
 		var r := str(def.get("rarity", "white"))
 		if next_rarity(r) == "":
 			continue
 		if not by_r.has(r):
 			by_r[r] = []
 		var arr: Array = by_r[r]
-		arr.append(str(entry.uid))
+		arr.append(uid)
 		by_r[r] = arr
 	var out: Array = []
 	for r in LootSystem.RARITY_ORDER:
@@ -1146,7 +1193,7 @@ func synthesizable_groups(kind: String) -> Array:
 		var uids: Array = by_r[r]
 		if uids.size() >= 3:
 			out.append({
-				"kind": kind,
+				"kind": "link",
 				"rarity": r,
 				"next_rarity": next_rarity(r),
 				"count": uids.size(),
@@ -1156,37 +1203,32 @@ func synthesizable_groups(kind: String) -> Array:
 
 
 func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
+	if kind != "link":
+		return {"ok": false, "message": "遗物不可三合一，仅背包内的术式可以合成。"}
 	if not can_edit_loadout():
 		return {"ok": false, "message": "已战败不可合成。"}
 	var nxt := next_rarity(rarity)
 	if nxt == "":
 		return {"ok": false, "message": "已达最高阶，无法继续合成。"}
 	var target_group := {}
-	for g in synthesizable_groups(kind):
+	for g in synthesizable_groups("link"):
 		if str(g.get("rarity", "")) == rarity:
 			target_group = g
 			break
 	if target_group.is_empty():
-		return {"ok": false, "message": "同品级道具不足 3 件。"}
+		return {"ok": false, "message": "背包内未装备的同品级术式不足 3 件。"}
 	var uids: Array = target_group.get("uids", [])
 	var consumed_ids := {}
 	for i in 3:
 		var u := str(uids[i])
-		if kind == "link":
-			var ldef := _find_link(u)
-			if not ldef.is_empty():
-				consumed_ids[str(ldef.id)] = true
-			_remove_link(u)
-		else:
-			var pdef := _find_passive(u)
-			if not pdef.is_empty():
-				consumed_ids[str(pdef.id)] = true
-			_remove_passive(u)
-	var pool_src: Array = db.link_list if kind == "link" else db.passive_list
-	var owned_set := _owned_id_set(kind)
+		var ldef := _find_link(u)
+		if not ldef.is_empty():
+			consumed_ids[str(ldef.id)] = true
+		_remove_link(u)
+	var owned_set := _owned_id_set("link")
 	var fresh_candidates: Array = []
 	var all_candidates: Array = []
-	for item in pool_src:
+	for item in db.link_list:
 		if str(item.get("rarity", "")) != nxt:
 			continue
 		var iid := str(item.get("id", ""))
@@ -1195,32 +1237,37 @@ func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
 			fresh_candidates.append(item)
 	var pick_pool: Array = fresh_candidates if not fresh_candidates.is_empty() else all_candidates
 	if pick_pool.is_empty():
-		return {"ok": false, "message": "没有可用的高阶词条池。"}
+		return {"ok": false, "message": "没有可用的高阶术式池。"}
 	var picked: Dictionary = pick_pool[int(rng.randi_range(0, pick_pool.size() - 1))]
-	if kind == "link":
-		var new_uid := _add_link(str(picked.id))
-		_try_equip_link(new_uid)
-	else:
-		var new_uid := _add_passive(str(picked.id))
-		_try_equip_passive(new_uid)
+	_add_link(str(picked.id))
 	return {
 		"ok": true,
 		"item": picked,
-		"message": "三合一晋阶成功：获得 [%s] %s！" % [nxt, str(picked.get("name", ""))],
+		"message": "三合一晋阶成功：获得 [%s] %s（已存入背包）" % [nxt, str(picked.get("name", ""))],
 	}
 
 
 # === 异界商店交互 ===
+func _shop_discount_mul() -> float:
+	var disc := _meta_sum_effect("shop_discount")
+	for p in equipped_passive_defs():
+		for eff in p.get("effects", []):
+			if str(eff.get("type", "")) == "shop_discount":
+				disc += float(eff.get("value", 0.0))
+	return clampf(1.0 - disc, 0.55, 1.0)
+
+
 func _generate_shop() -> void:
 	shop_items.clear()
 	shop_note = ""
+	var d_mul := _shop_discount_mul()
 	var w_pool := db.weights_for(floor, stage, "shop", equipped_passive_defs())
 	var weapons := _roll_weapons(1, "green")
 	for w in weapons:
 		shop_items.append({
 			"kind": "weapon",
 			"item": w,
-			"price": db.shop_price_for(w, true),
+			"price": maxi(int(round(float(db.shop_price_for(w, true)) * d_mul)), 8),
 			"sold": false,
 		})
 	var links := LootSystem.roll_item_offer(db.link_list, w_pool, rng, 2)
@@ -1228,7 +1275,7 @@ func _generate_shop() -> void:
 		shop_items.append({
 			"kind": "link",
 			"item": l,
-			"price": db.shop_price_for(l, false),
+			"price": maxi(int(round(float(db.shop_price_for(l, false)) * d_mul)), 8),
 			"sold": false,
 		})
 	var passives := LootSystem.roll_item_offer(db.passive_list, w_pool, rng, 2)
@@ -1236,7 +1283,7 @@ func _generate_shop() -> void:
 		shop_items.append({
 			"kind": "passive",
 			"item": p,
-			"price": db.shop_price_for(p, false),
+			"price": maxi(int(round(float(db.shop_price_for(p, false)) * d_mul)), 8),
 			"sold": false,
 		})
 	var potion_price := int(db.balance.get("shop_prices", {}).get("potion", 22))
@@ -1248,7 +1295,7 @@ func _generate_shop() -> void:
 			"rarity": "green",
 			"effect_text": "立刻回复 30% 最大生命",
 		},
-		"price": potion_price,
+		"price": maxi(int(round(float(potion_price) * d_mul)), 8),
 		"sold": false,
 	})
 
@@ -1367,6 +1414,7 @@ func _enter_room(kind: String) -> void:
 	reward_room_mode = ""
 	reward_room_note = ""
 	reward_drops = []
+	reward_has_flesh_altar = false
 	link_choices = []
 	passive_choices = []
 	weapon_choices = []
@@ -1375,6 +1423,9 @@ func _enter_room(kind: String) -> void:
 		_roll_room_aberration()
 	if kind == "reward":
 		_generate_reward_drops()
+		if not flesh_altar_appeared_this_run and rng.randf() < 0.10:
+			reward_has_flesh_altar = true
+			flesh_altar_appeared_this_run = true
 	if kind == "shop":
 		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 15))
 		_generate_shop()
@@ -1588,8 +1639,6 @@ func _try_equip_link(uid: String) -> void:
 
 
 func _try_equip_passive(uid: String) -> bool:
-	if equipped_passives.size() >= int(db.balance.passive_equip_cap):
-		return false
 	if equipped_passives.has(uid):
 		return false
 	return _equip_passive_new(uid)

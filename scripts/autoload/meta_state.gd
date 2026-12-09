@@ -167,6 +167,10 @@ func allows_mid_weapons() -> bool:
 	return has_upgrade("meta_warehouse_mid")
 
 
+func allows_blue_weapons() -> bool:
+	return has_upgrade("meta_warehouse_blue")
+
+
 func choose_weapon(id: String) -> void:
 	data.weapon_id = id
 	save_state()
@@ -223,8 +227,8 @@ func altar_refresh() -> bool:
 func altar_take() -> String:
 	if str(data.altar_link) == "":
 		return "没有可选取的结果。"
-	var link_cap := int(_db().balance.get("link_hold_cap", 10))
-	var pas_cap := int(_db().balance.get("passive_hold_cap", 8))
+	var link_cap := int(_db().balance.get("link_hold_cap", 999))
+	var pas_cap := int(_db().balance.get("passive_hold_cap", 999))
 	if data.stash_links.size() >= link_cap or data.stash_passives.size() >= pas_cap:
 		return "随身背包已满。"
 	data.stash_links.append(str(data.altar_link))

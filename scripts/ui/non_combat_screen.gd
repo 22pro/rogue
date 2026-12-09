@@ -177,7 +177,7 @@ func _build_reward(box: VBoxContainer) -> void:
 		drops_row.add_child(_reward_drop_card(idx, flow.reward_drops[idx]))
 	box.add_child(drops_row)
 
-	if flow.floor >= 2:
+	if flow.reward_has_flesh_altar:
 		var altar_card := Kit.card(false, "red")
 		var a_row := Kit.row(12)
 		var a_col := Kit.column(3)
@@ -413,26 +413,8 @@ func _inventory_salvage(is_rest: bool) -> Control:
 		)
 		row.add_child(btn)
 		col.add_child(row)
-	for item in flow.owned_passives:
-		var uid := str(item.uid)
-		if flow.equipped_passives.has(uid):
-			continue
-		has_any = true
-		var data := Kit.db().passive(str(item.id))
-		var r := str(data.get("rarity", "white"))
-		var row := Kit.row(8)
-		row.add_child(Kit.passive_swatch(data, 26))
-		row.add_child(Kit.label("[%s] %s · %s" % [Kit.rarity_name(r), str(data.name), str(data.effect_text)], 13, Kit.rarity_color(r)))
-		var btn := Kit.button("拆解" if is_rest else "典当", 28)
-		btn.custom_minimum_size = Vector2(74, 28)
-		btn.pressed.connect(func():
-			status_msg = flow.rest_salvage("passive", uid) if is_rest else flow.shop_sell("passive", uid)
-			call_deferred("_rebuild")
-		)
-		row.add_child(btn)
-		col.add_child(row)
 	if not has_any:
-		col.add_child(Kit.label("背包里暂无未装备的多余物品。", 13, Color("8d8794")))
+		col.add_child(Kit.label("背包里暂无未装备的多余术式。", 13, Color("8d8794")))
 	panel.add_child(col)
 	return panel
 

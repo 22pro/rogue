@@ -328,20 +328,20 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 		if run1.room_type == "boss" or (run1.stage >= 6 and run1.weapon_id != "weapon_keymaster_lantern"):
 			run1.equip_new_weapon("weapon_keymaster_lantern")
 			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_wax_seal"]:
-				if run1.chain.size() < run1.chain_slot_cap():
+				if run1.equipped_link_count() < run1.chain_slot_cap():
 					run1.equip_link(run1._add_link(lid))
 			for pid in ["pas_silver_ring", "pas_salt_crystal"]:
 				run1._try_equip_passive(run1._add_passive(pid))
-		elif run1.stage >= 4 and run1.chain.size() < 4:
+		elif run1.stage >= 4 and run1.equipped_link_count() < 4:
 			for lid in ["link_brass_mag", "link_chapel_clasp", "link_silver_rail", "link_wax_seal"]:
-				if run1.chain.size() < run1.chain_slot_cap():
+				if run1.equipped_link_count() < run1.chain_slot_cap():
 					run1.equip_link(run1._add_link(lid))
 		_check(run1.confirm_prep(), "第 %d 间正常开战" % run1.stage)
 		if not bool(run1.last_result.win):
 			break
 		if run1.phase == "reward_link":
 			run1.pick_link(run1.link_choices[0].id)
-			if run1.chain.size() < run1.chain_slot_cap() and not run1.owned_links.is_empty():
+			if run1.equipped_link_count() < run1.chain_slot_cap() and not run1.owned_links.is_empty():
 				var saved_phase := run1.phase
 				run1.phase = "prep"
 				run1.equip_link(str(run1.owned_links.back().uid))
@@ -524,6 +524,8 @@ func _check_v2_action_systems(db: Content) -> void:
 	arena._init_combat_state()
 	_check(not arena.enemies.is_empty(), "ArenaScreen 成功生成实时波次怪物（%d 只）" % arena.enemies.size())
 	arena.enemies[0]["pos"] = arena.player_pos + Vector2(240.0, 0.0)
+	arena.enemies[0]["hp"] = 500.0
+	arena.enemies[0]["max_hp"] = 500.0
 	arena.aim_dir = Vector2.RIGHT
 	arena.sim_fire_held = true
 	var saw_exposed := false
@@ -543,13 +545,68 @@ func _check_v2_action_systems(db: Content) -> void:
 	_check(af.phase == "reward_link", "实时清图结算后正确流入连携三选一（phase=%s）" % af.phase)
 	arena.free()
 
-	# 5. v2.1 奇遇墙缝血肉祭坛 + Boss 二阶段射线 + 靶场沙盒模式校验
+	# 5. v2.1 奇遇墙缝血肉祭坛(10%/每局至多1次) + 24项局外升级 + 第3层Boss无假宝箱 + 核心机制回归
+	var altar_hits := 0
+	for _r in 200:
+		var rf_alt := RunFlow.new()
+		rf_alt.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 1000 + _r)
+		rf_alt.floor = 2
+		rf_alt._enter_room("reward")
+		if rf_alt.reward_has_flesh_altar:
+			altar_hits += 1
+			rf_alt._enter_room("reward")
+			_check(not rf_alt.reward_has_flesh_altar, "血肉祭坛同局至多出现 1 次")
+	_check(altar_hits >= 5 and altar_hits <= 42, "奖励房血肉祭坛出现率约 10%%（实测 %d/200）" % altar_hits)
+
 	var alt_flow := RunFlow.new()
 	alt_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 404)
 	alt_flow.floor = 2
 	alt_flow._enter_room("reward")
+	alt_flow.reward_has_flesh_altar = true
 	_check(alt_flow.choose_reward_room_option("flesh_altar") and alt_flow.max_hp_penalty_ratio >= 0.14 and not alt_flow.passive_choices.is_empty(),
 		"第2层墙缝血肉祭坛献祭生命上限并产出畸变流遗物抉择")
+
+	# 验证 24 项局外升级、Tooltips 无废词、遗物无上限且不可卸除、三合一严格仅限背包术式、双相折反神镜、Boss3无假宝箱
+	_check((db.balance.get("upgrades", []) as Array).size() == 24, "旧屋局外成长已扩展为 24 项分级购置")
+	var tip_txt := Glossary.link_tooltip(db.link("link_burnt_page"), db, {"damage_after": 20, "amp": 1.35})
+	_check(not tip_txt.contains("该格后单发") and not tip_txt.contains("px"), "术式文案与悬停提示清晰人话，不含该格后单发/px废词")
+
+	var syn_flow := RunFlow.new()
+	syn_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 515)
+	var eq_uid := str(syn_flow.chain[0])
+	var u_a := syn_flow._add_link("link_black_tape")
+	var u_b := syn_flow._add_link("link_copper_pipe")
+	_check(syn_flow.synthesizable_groups("link").is_empty(), "包含已装备术式在内凑 3 件白装时不可三合一（严格仅限背包）")
+	var u_c := syn_flow._add_link("link_salt_packet")
+	var syn_res := syn_flow.synthesize_upgrade("link", "white")
+	_check(bool(syn_res.get("ok", false)) and syn_flow.chain.has(eq_uid) and not syn_flow.owned_links.any(func(x): return str(x.uid) in [u_a, u_b, u_c]),
+		"三合一仅消耗背包内 3 件白术式并绝对保留武器上已装术式")
+	_check(not bool(syn_flow.synthesize_upgrade("passive", "white").get("ok", false)), "已禁用遗物三合一合成")
+	for p_i in 8:
+		syn_flow._try_equip_passive(syn_flow._add_passive(str(db.passive_list[p_i].id)))
+	var before_pas_cnt := syn_flow.equipped_passives.size()
+	syn_flow.toggle_passive(syn_flow.equipped_passives[0])
+	_check(syn_flow.equipped_passives.size() >= 8 and syn_flow.equipped_passives.size() == before_pas_cnt,
+		"遗物突破6件上限自动生效且不可卸除（当前 %d 件）" % syn_flow.equipped_passives.size())
+
+	var bm_plan := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag"), db.link("link_phase_mirror"), db.link("link_burnt_page")], [], 0, db.fusions)
+	_check(bm_plan.front_projectiles.size() >= 1 and int(bm_plan.front_projectiles[0].get("count", 1)) >= 2 and not (bm_plan.front_projectiles[0].get("on_hit_spawn", {}) as Dictionary).is_empty(),
+		"双相折反神镜实现左侧双重释放且左侧命中触发并增幅右侧法术")
+
+	var boss3_flow := RunFlow.new()
+	boss3_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 616)
+	boss3_flow.floor = 3
+	boss3_flow.stage = 10
+	boss3_flow.room_type = "boss"
+	boss3_flow.enter_action_battle()
+	var b3_arena := ArenaScreenScript.new()
+	b3_arena.setup(boss3_flow, true)
+	b3_arena._init_combat_state()
+	for e in b3_arena.enemies:
+		e["hp"] = 0.0
+	b3_arena._cleanup_dead_enemies()
+	_check(b3_arena.chest_state == "none", "第3层 Boss 战清图无战利品箱时不再显示假已开启宝箱（chest_state=%s）" % b3_arena.chest_state)
+	b3_arena.free()
 
 	var sb_arena := ArenaScreenScript.new()
 	sb_arena.setup(af, true, true)

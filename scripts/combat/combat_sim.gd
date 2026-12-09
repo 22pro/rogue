@@ -344,12 +344,21 @@ static func build_shot(
 					dot_bonus += float(effect.value)
 				"dot_ramp":
 					dot_ramp += float(effect.value)
-				"combat_start_armor":
-					start_armor += int(effect.value)
+				"combat_start_armor", "room_start_shield":
+					start_armor += int(effect.get("value", 0))
+				"exposed_bonus":
+					if enemy_tag_set.has("elite") or enemy_tag_set.has("boss"):
+						passive_damage_mul *= (1.0 + float(effect.get("value", 0.14)))
+					else:
+						passive_damage_mul *= (1.0 + float(effect.get("value", 0.14)) * 0.5)
+				"aegis_shield_cd":
+					start_armor += 14
+				"on_kill_explode", "every_n_cast_lightning", "every_n_cast_nova":
+					passive_damage_add += 3.0
 				"max_hp_bonus":
-					max_hp_bonus += int(effect.value)
-				"on_kill_heal":
-					on_kill_heal += int(effect.value)
+					max_hp_bonus += int(effect.get("value", 0))
+				"on_kill_heal", "room_clear_heal":
+					on_kill_heal += int(effect.get("value", 0))
 				"incoming_damage_cap_ratio":
 					var ratio := float(effect.value)
 					if incoming_cap < 0.0 or ratio < incoming_cap:
@@ -360,19 +369,19 @@ static func build_shot(
 						passive_damage_mul *= float(effect.value)
 				"on_hurt_interval_mul":
 					has_earpiece = true
-					earpiece_mul *= float(effect.value)
-					earpiece_duration = float(effect.duration)
-					earpiece_cooldown = float(effect.cooldown)
+					earpiece_mul *= float(effect.get("value", 0.85))
+					earpiece_duration = float(effect.get("duration", 2.0))
+					earpiece_cooldown = float(effect.get("cooldown", 5.0))
 				"on_delay_armor":
-					on_delay_armor += int(effect.value)
+					on_delay_armor += int(effect.get("value", 0))
 				"on_delay_heal_armor":
 					delay_trigger_every = maxi(int(effect.get("every", 3)), 1)
 					delay_trigger_heal += int(effect.get("heal", 4))
 					delay_trigger_armor += int(effect.get("armor", 6))
 				"crit_grant_armor":
-					crit_grant_armor += int(effect.value)
+					crit_grant_armor += int(effect.get("value", 0))
 				"crit_shred_armor":
-					crit_shred_armor += int(effect.value)
+					crit_shred_armor += int(effect.get("value", 0))
 				"on_dot_tick_armor":
 					on_dot_tick_armor += int(effect.value)
 				"floor_scaling_bonus":
@@ -391,7 +400,7 @@ static func build_shot(
 						passive_interval_mul *= float(effect.get("ivl_mul", 0.85))
 						on_fire_armor += int(effect.get("armor", 4))
 				"chain_length_dmg":
-					passive_damage_mul *= (1.0 + float(effect.per_slot) * float(total_links))
+					passive_damage_mul *= (1.0 + float(effect.get("per_slot", 0.04)) * float(total_links))
 				"thorns_armor":
 					thorns_flat += int(effect.get("flat", 0))
 					thorns_ratio += float(effect.get("ratio", 0.0))
