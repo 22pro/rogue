@@ -265,19 +265,20 @@
       "icon": "",
       "glyph": "镜",
       "flavor": "背面水银正在剥落。它映出来的伤口比真伤口深。",
-      "effect_text": "暴击率 +12%，暴击倍率 +0.35，记为镜标签",
+      "effect_text": "附带【裂镜】标签；使右侧紧邻格折射分裂（+1 连射、数值×1.12），暴击 +8%",
       "effects": [
-        {
-          "type": "add_crit",
-          "value": 0.12
-        },
-        {
-          "type": "add_crit_mult",
-          "value": 0.35
-        },
         {
           "type": "tag",
           "tag": "mirror"
+        },
+        {
+          "type": "split_next",
+          "multicast": 1,
+          "amp": 1.12
+        },
+        {
+          "type": "add_crit",
+          "value": 0.08
         }
       ]
     },
@@ -701,7 +702,7 @@
         "rapid"
       ],
       "flavor": "还没干透，一甩就会溅出猩红的盐粒。",
-      "effect_text": "自带 blood 标签；伤害 +4，暴击 +5%。",
+      "effect_text": "附带 【血契】 标签；伤害 +4，暴击 +5%。",
       "effects": [
         {
           "type": "tag",
@@ -728,7 +729,7 @@
         "control"
       ],
       "flavor": "敲下来还带着点松烟味。",
-      "effect_text": "自带 ink 标签；基础伤害 +5，推迟敌人 0.05 秒。",
+      "effect_text": "附带 【秘墨】 标签；基础伤害 +5，推迟敌人 0.05 秒。",
       "effects": [
         {
           "type": "tag",
@@ -755,7 +756,7 @@
         "ritual"
       ],
       "flavor": "指尖碰上去会短暂失去冷热感。",
-      "effect_text": "自带 void 标签；命中叠加 1 层深渊侵蚀。",
+      "effect_text": "附带 【虚空】 标签；命中叠加 1 层深渊侵蚀。",
       "effects": [
         {
           "type": "tag",
@@ -828,15 +829,15 @@
         "execute"
       ],
       "flavor": "倒过来往外看时，走廊像被拉长了两倍。",
-      "effect_text": "暴击率 +9%，暴击倍率 +0.15x。",
+      "effect_text": "暴击 +10%，暴击时引动右侧追击额外造成 45% 伤害",
       "effects": [
         {
           "type": "add_crit",
-          "value": 0.09
+          "value": 0.1
         },
         {
-          "type": "add_crit_mult",
-          "value": 0.15
+          "type": "crit_echo_right",
+          "ratio": 0.45
         }
       ],
       "icon": "link_peephole_glass",
@@ -921,7 +922,7 @@
         "crit"
       ],
       "flavor": "每扎进指腹一次，枪管就发烫一分。",
-      "effect_text": "自带 blood 标签；每次开火耗 2 血换本次伤害 ×1.22。",
+      "effect_text": "附带 【血契】 标签；每次开火耗 2 血换本次伤害 ×1.22。",
       "effects": [
         {
           "type": "tag",
@@ -968,7 +969,7 @@
         "ritual"
       ],
       "flavor": "磨出来的不是墨，是粘在底上的潮水影。",
-      "effect_text": "自带 ink 标签；叠 2 层深渊侵蚀，伤害 +5。",
+      "effect_text": "附带 【秘墨】 标签；叠 2 层深渊侵蚀，伤害 +5。",
       "effects": [
         {
           "type": "tag",
@@ -1041,7 +1042,7 @@
         "ritual"
       ],
       "flavor": "里面封着一只还在抖触须的小虫。",
-      "effect_text": "自带 flash 标签；推迟敌人 0.14 秒，暴击 +6%。",
+      "effect_text": "附带 【强光】 标签；推迟敌人 0.14 秒，暴击 +6%。",
       "effects": [
         {
           "type": "tag",
@@ -1114,11 +1115,16 @@
         "armor"
       ],
       "flavor": "沉得正好用来挡下门后扑出来的爪子。",
-      "effect_text": "开火护甲 +6，基于 25% 护甲附加打击伤害。",
+      "effect_text": "向右侧蓄能过载（×1.32）并获得 5 点开火护甲、附加 25% 护甲伤害",
       "effects": [
         {
+          "type": "charge_next",
+          "amp": 1.32,
+          "add_crit": 0.05
+        },
+        {
           "type": "on_fire_armor",
-          "value": 6
+          "value": 5
         },
         {
           "type": "armor_burst",
@@ -1137,11 +1143,16 @@
         "ritual"
       ],
       "flavor": "敲响之后，隔着两道砖墙都能听见嗡鸣。",
-      "effect_text": "令下一格连携数值放大 ×1.38。",
+      "effect_text": "增幅右侧紧邻格 ×1.35，且每第 3 次开火触发全链节拍共振（伤害 ×1.28）",
       "effects": [
         {
           "type": "amplify_next",
-          "value": 1.38
+          "value": 1.35
+        },
+        {
+          "type": "cadence_overclock",
+          "n": 3,
+          "mul": 1.28
         }
       ],
       "icon": "link_echo_tuning_fork",
@@ -1156,7 +1167,7 @@
         "corrupt"
       ],
       "flavor": "瓶底的沉渣一直在缓缓逆时针旋转。",
-      "effect_text": "自带 ink + vessel 标签；每触发 1 种合成反应本次伤害 +10%。",
+      "effect_text": "附带 【秘墨】 + 【空瓶】 标签；每触发 1 种合成反应本次伤害 +10%。",
       "effects": [
         {
           "type": "tag",
@@ -1230,7 +1241,7 @@
         "execute"
       ],
       "flavor": "按一下就会倒抽走伤口的淤血。",
-      "effect_text": "自带 blood 标签；命中吸血 7%，伤害 ×1.15。",
+      "effect_text": "附带 【血契】 标签；命中吸血 7%，伤害 ×1.15。",
       "effects": [
         {
           "type": "tag",
@@ -1416,7 +1427,7 @@
         "thorns"
       ],
       "flavor": "敲上去发出跟空房间一样深的回响。",
-      "effect_text": "自带 silver 标签；开火护甲 +9，附加 40% 护甲伤害。",
+      "effect_text": "附带 【圣银】 标签；开火护甲 +9，附加 40% 护甲伤害。",
       "effects": [
         {
           "type": "tag",
@@ -1466,7 +1477,7 @@
         "burst"
       ],
       "flavor": "哪怕倒过来拿，里头的血线也一直往上漫。",
-      "effect_text": "自带 blood + vessel 标签；开火耗 4 血换伤害 ×1.42。",
+      "effect_text": "附带 【血契】 + 【空瓶】 标签；开火耗 4 血换伤害 ×1.42。",
       "effects": [
         {
           "type": "tag",
@@ -1517,7 +1528,7 @@
         "chain_echo"
       ],
       "flavor": "刻着十二个从不存在的月份。",
-      "effect_text": "自带 ink + void 标签；每触发 1 个合成反应伤害 +14%。",
+      "effect_text": "附带 【秘墨】 + 【虚空】 标签；每触发 1 个合成反应伤害 +14%。",
       "effects": [
         {
           "type": "tag",
@@ -1544,15 +1555,19 @@
         "crit"
       ],
       "flavor": "咔哒一声咬合后，重物就会垂直坠下。",
-      "effect_text": "目标每少 10% 生命伤害 +7%，暴击伤害 +0.35x。",
+      "effect_text": "暴击追击额外 60% 伤害，目标每少 10% 生命伤害 +6%",
       "effects": [
         {
+          "type": "crit_echo_right",
+          "ratio": 0.6
+        },
+        {
           "type": "execute_missing_hp",
-          "per_10pct": 0.07
+          "per_10pct": 0.06
         },
         {
           "type": "add_crit_mult",
-          "value": 0.35
+          "value": 0.25
         }
       ],
       "icon": "link_guillotine_latch",
@@ -1613,15 +1628,19 @@
         "burst"
       ],
       "flavor": "撞一下能震散半条走廊里的回声。",
-      "effect_text": "推迟敌人 0.30 秒，伤害 ×1.20。",
+      "effect_text": "推迟敌人 0.24 秒，伤害 ×1.18，暴击追击 40%",
       "effects": [
         {
           "type": "delay_enemy",
-          "value": 0.3
+          "value": 0.24
         },
         {
           "type": "mul_damage",
-          "value": 1.2
+          "value": 1.18
+        },
+        {
+          "type": "crit_echo_right",
+          "ratio": 0.4
         }
       ],
       "icon": "link_thunder_bell_clapper",
@@ -1659,10 +1678,15 @@
         "crit"
       ],
       "flavor": "看进镜里时，你会发现自己在做两个不同的动作。",
-      "effect_text": "复读上一格全部连携效果，并额外暴击 +10%。",
+      "effect_text": "复读上一格效果，并令右侧格折射分裂（+1 连射、数值×1.15），暴击 +10%",
       "effects": [
         {
           "type": "echo_prev"
+        },
+        {
+          "type": "split_next",
+          "multicast": 1,
+          "amp": 1.15
         },
         {
           "type": "add_crit",
@@ -1705,7 +1729,7 @@
         "ritual"
       ],
       "flavor": "盯着上面的弧线看久了，瞳孔边缘会析出盐晶。",
-      "effect_text": "自带 void 标签；命中叠 5 层侵蚀，渊爆伤害 +65%。",
+      "effect_text": "附带 【虚空】 标签；命中叠 5 层侵蚀，渊爆伤害 +65%。",
       "effects": [
         {
           "type": "tag",
@@ -1732,7 +1756,7 @@
         "burst"
       ],
       "flavor": "握在手里还在以固定节拍泵出滚烫的雾气。",
-      "effect_text": "自带 blood 标签；耗 5 血换伤害 ×1.58，命中吸血 9%。",
+      "effect_text": "附带 【血契】 标签；耗 5 血换伤害 ×1.58，命中吸血 9%。",
       "effects": [
         {
           "type": "tag",
@@ -1787,11 +1811,12 @@
         "burst"
       ],
       "flavor": "把它焊在链条里时，整把武器的重量忽然翻了一倍。",
-      "effect_text": "令下一格连携效果剧烈放大 ×2.10！",
+      "effect_text": "对右侧紧邻格进行蓄能过载：数值 ×1.85 并附带 +12% 暴击！",
       "effects": [
         {
-          "type": "amplify_next",
-          "value": 2.1
+          "type": "charge_next",
+          "amp": 1.85,
+          "add_crit": 0.12
         }
       ],
       "icon": "link_crimson_amplifier",
@@ -1856,7 +1881,7 @@
         "corrupt"
       ],
       "flavor": "空白处写满了用看不见的墨迹留下的回音。",
-      "effect_text": "自带 ink 标签；每触发 1 个合成反应伤害 +20%。",
+      "effect_text": "附带 【秘墨】 标签；每触发 1 个合成反应伤害 +20%。",
       "effects": [
         {
           "type": "tag",
@@ -1929,15 +1954,20 @@
         "crit"
       ],
       "flavor": "里面的砂粒不是落下，而是停在半空微颤。",
-      "effect_text": "推迟敌人 0.40 秒，暴击 +15%。",
+      "effect_text": "推迟敌人 0.28 秒，暴击 +14%，向右格蓄能过载 ×1.35",
       "effects": [
         {
           "type": "delay_enemy",
-          "value": 0.4
+          "value": 0.28
         },
         {
           "type": "add_crit",
-          "value": 0.15
+          "value": 0.14
+        },
+        {
+          "type": "charge_next",
+          "amp": 1.35,
+          "add_crit": 0.08
         }
       ],
       "icon": "link_stasis_hourglass",
@@ -1976,18 +2006,19 @@
         "salvo"
       ],
       "flavor": "每一面都映出不同的房间号，复读的同时把回响推向无穷。",
-      "effect_text": "复读上一格效果，同时令下一格连携放大 ×1.75，连射 +1！",
+      "effect_text": "复读上一格效果，同时向右侧折射分裂（+1 连射、数值×1.65），暴击 +12%！",
       "effects": [
         {
           "type": "echo_prev"
         },
         {
-          "type": "amplify_next",
-          "value": 1.75
+          "type": "split_next",
+          "multicast": 1,
+          "amp": 1.65
         },
         {
-          "type": "multicast",
-          "value": 1
+          "type": "add_crit",
+          "value": 0.12
         }
       ],
       "icon": "link_nyarlath_prism",
@@ -2002,7 +2033,7 @@
         "detonate"
       ],
       "flavor": "这只眼珠没有瞳仁，只有向中心坍缩的螺旋纹。",
-      "effect_text": "自带 void 标签；每击叠 7 层深渊侵蚀，渊爆伤害 +100%！",
+      "effect_text": "附带 【虚空】 标签；每击叠 7 层深渊侵蚀，渊爆伤害 +100%！",
       "effects": [
         {
           "type": "tag",
@@ -2029,7 +2060,7 @@
         "armor"
       ],
       "flavor": "越喝越满，越流越烫，直到血雾覆盖整间暗室。",
-      "effect_text": "自带 blood 标签；开火耗 5 血换 ×1.72 伤害，吸血 12% 并护甲 +12！",
+      "effect_text": "附带 【血契】 标签；开火耗 5 血换 ×1.72 伤害，吸血 12% 并护甲 +12！",
       "effects": [
         {
           "type": "tag",
@@ -2090,7 +2121,7 @@
         "execute"
       ],
       "flavor": "只读了半句，门外的所有锁舌同时松脱落地。",
-      "effect_text": "自带 ink + blood + void 标签；每触发 1 个合成反应伤害 +28%！",
+      "effect_text": "附带 【秘墨】 + 【血契】 + 【虚空】 标签；每触发 1 个合成反应伤害 +28%！",
       "effects": [
         {
           "type": "tag",
@@ -2121,19 +2152,20 @@
         "rapid"
       ],
       "flavor": "一切钟表都停止走了，只有你的手臂还在快得模糊地挥动。",
-      "effect_text": "攻击间隔 ×0.68，推迟敌人 0.45 秒，连射 +2！",
+      "effect_text": "攻击间隔 ×0.74，推迟敌人 0.26 秒；每第 3 次开火触发全链节拍共振（伤害 ×1.45）！",
       "effects": [
         {
           "type": "mul_interval",
-          "value": 0.68
+          "value": 0.74
         },
         {
           "type": "delay_enemy",
-          "value": 0.45
+          "value": 0.26
         },
         {
-          "type": "multicast",
-          "value": 2
+          "type": "cadence_overclock",
+          "n": 3,
+          "mul": 1.45
         }
       ],
       "icon": "link_abyss_time_anchor",

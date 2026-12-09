@@ -69,7 +69,7 @@
       ],
       "flavor": "前头能亮一下。亮的时候，走廊里有东西会停半拍。",
       "trait_name": "强光震慑",
-      "trait_text": "自带闪光标签与 5 点开战护甲；每次推迟敌人额外 +0.06 秒",
+      "trait_text": "附带 闪光 标签与 5 点开战护甲；每次推迟敌人额外 +0.06 秒",
       "trait": {
         "type": "bonus_delay",
         "value": 0.06
@@ -126,7 +126,7 @@
       ],
       "flavor": "铜网里烧的不是香，是晒干后还带腥味的粗盐。",
       "trait_name": "白霜余烬",
-      "trait_text": "自带盐与瓶标签，攻击自带 2.5 点/秒、持续 3 秒盐蚀",
+      "trait_text": "附带 盐与瓶 标签，攻击自带 2.5 点/秒、持续 3 秒盐蚀",
       "trait": {
         "type": "innate_dot",
         "dps": 2.5,
@@ -243,7 +243,7 @@
       ],
       "flavor": "铃舌早掉了，但只要晃一晃，耳膜里仍有潮湿的回响。",
       "trait_name": "空腔回震",
-      "trait_text": "5 格连携槽，自带闪光标签；每第 2 次开火伤害 ×1.25 并额外跳动 1 次持续伤害",
+      "trait_text": "5 格连携槽，附带 闪光 标签；每第 2 次开火伤害 ×1.25 并额外跳动 1 次持续伤害",
       "trait": {
         "type": "bell_echo",
         "n": 2,
@@ -331,7 +331,7 @@
       ],
       "flavor": "木轴上缠着的并不是麻线，它们会随着伤口渗血自己收紧。",
       "trait_name": "腐丝叠织",
-      "trait_text": "6 格连携槽，自带铜管与受潮标签；每次命中使敌方持续伤害每秒 +1.5",
+      "trait_text": "6 格连携槽，附带 铜管与受潮 标签；每次命中使敌方持续伤害每秒 +1.5",
       "trait": {
         "type": "stacking_dot",
         "dps_gain": 1.5,
@@ -363,7 +363,7 @@
       ],
       "flavor": "刃面像打磨过度的水银镜。站在最前面那枚连携会在镜里映出第二份。",
       "trait_name": "首槽镜映",
-      "trait_text": "6 格连携槽，自带镜标签，暴击倍率 2.25；链上第 1 格连携额外生效一次",
+      "trait_text": "6 格连携槽，附带 镜 标签，暴击倍率 2.25；链上第 1 格连携额外生效一次",
       "trait": {
         "type": "repeat_first_slot"
       },
@@ -452,7 +452,7 @@
       ],
       "flavor": "它没有扳机。你只需要贴近走廊的呼吸节拍，整条链路就会反向唱出第二次。",
       "trait_name": "逆向合唱",
-      "trait_text": "10 格满槽、连射上限 4、自带五重仪式标签；每第 2 次开火额外造成 65% 逆向回声连击",
+      "trait_text": "10 格满槽、连射上限 4、附带 五重仪式 标签；每第 2 次开火额外造成 65% 逆向回声连击",
       "trait": {
         "type": "reverse_echo_chain",
         "n": 2,
@@ -606,7 +606,7 @@
       "id": "weapon_copper_abacus",
       "name": "锈铜算盘",
       "rarity": "white",
-      "warehouse_tier": "primary",
+      "warehouse_tier": "drop_only",
       "archetypes": [
         "greed",
         "rapid"
@@ -706,7 +706,7 @@
       ],
       "flavor": "蘸的不是墨水，是从二楼天花板接下来的黑胶液。",
       "trait_name": "首行批注",
-      "trait_text": "自带 ink 标签，第 1 个连携槽触发 2 次",
+      "trait_text": "附带 【秘墨】 标签，第 1 个连携槽触发 2 次",
       "trait": {
         "type": "repeat_first_slot"
       },

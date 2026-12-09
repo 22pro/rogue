@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "reward_weapon":
+	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "reward_weapon" or shot_mode == "route" or shot_mode == "shop":
 		_start_run()
 		if shot_mode == "prep10":
 			flow.equip_new_weapon("weapon_unspoken_choir")
@@ -80,7 +80,7 @@ func _ready() -> void:
 			flow.active_enemy_id = "ab_mold_guest_spore"
 			_show_prep()
 		elif shot_mode == "battle":
-			for lid in ["link_brass_mag", "link_chapel_clasp", "link_salt_packet", "link_empty_vial"]:
+			for lid in ["link_mirror_shard", "link_brass_mag", "link_crimson_amplifier", "link_chapel_clasp"]:
 				flow.equip_link(flow._add_link(lid))
 			flow.confirm_prep()
 			_show_battle()
@@ -88,6 +88,21 @@ func _ready() -> void:
 			flow.phase = "reward_weapon"
 			flow.weapon_choices = [GameData.db.weapon("weapon_abyssal_monolith"), GameData.db.weapon("weapon_nether_harp")]
 			_show_reward()
+		elif shot_mode == "route":
+			flow.phase = "route_choice"
+			flow.route_choices = ["shop", "fight"]
+			_show_reward()
+		elif shot_mode == "shop":
+			flow.coins = 180
+			for lid in ["link_brass_mag", "link_chapel_clasp", "link_salt_packet", "link_empty_vial", "link_mirror_shard"]:
+				flow.equip_link(flow._add_link(lid))
+			flow._enter_room("shop")
+			_use_non_combat_room()
+			var screen := NonCombatScreen.new()
+			screen.show_loadout = true
+			screen.setup(flow)
+			screen.leave.connect(func(): call_deferred("_leave_non_combat"))
+			_mount(screen)
 		else:
 			_show_prep()
 	elif shot_mode == "tutorial":
@@ -214,7 +229,8 @@ func _show_codex() -> void:
 
 func _start_run() -> void:
 	flow = RunFlow.new()
-	flow.setup(GameData.db, MetaState.data)
+	var stash := MetaState.consume_stash()
+	flow.setup(GameData.db, MetaState.data, -1, stash)
 	_show_prep()
 
 
@@ -238,6 +254,8 @@ func _after_battle() -> void:
 	MetaState.save_state()
 	if flow.phase == "defeat":
 		_show_result(false)
+	elif flow.phase == "clear":
+		_show_result(true)
 	else:
 		_show_reward()
 

@@ -1,6 +1,7 @@
 extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 
 signal finished
 
@@ -19,10 +20,12 @@ var player_text: Label
 var enemy_text: Label
 var timer_label: Label
 var center_note: Label
+var banner_flow: HFlowContainer
 var player_sprite: TextureRect
 var enemy_sprite: TextureRect
 var player_float_anchor: Control
 var enemy_float_anchor: Control
+var float_seq := 0
 var enemy_base_tint := Color.WHITE
 var chain_nodes: Array = []
 var speed_btn: Button
@@ -101,6 +104,11 @@ func _build() -> void:
 	center_note = Kit.label("开火序列就绪……", 15, Color("e8dfd0"))
 	center_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid_col.add_child(center_note)
+	banner_flow = HFlowContainer.new()
+	banner_flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	banner_flow.add_theme_constant_override("h_separation", 6)
+	banner_flow.add_theme_constant_override("v_separation", 4)
+	mid_col.add_child(banner_flow)
 	var preview := flow.preview()
 	var fusions: Array = preview.get("triggered_fusions", [])
 	if not fusions.is_empty():
@@ -137,7 +145,7 @@ func _fighter_panel(is_player: bool, data: Dictionary, sprite_key: String) -> Co
 	sprite_host.add_child(spr)
 
 	var float_anchor := Control.new()
-	float_anchor.position = Vector2(48, 8)
+	float_anchor.position = Vector2(100, 12) if is_player else Vector2(-54, 12)
 	sprite_host.add_child(float_anchor)
 
 	if is_player:
@@ -187,6 +195,8 @@ func _build_chain_bar(weapon: Dictionary) -> Control:
 		row.add_child(Kit.label_fit("→", 16, Color("8d8794")))
 		var l_def := Kit.db().link(flow._link_id(uid))
 		var b := Kit.badge(str(l_def.get("name", "")), Kit.rarity_color(str(l_def.get("rarity", "white"))))
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		b.tooltip_text = GlossaryScript.link_tooltip(l_def, Kit.db())
 		row.add_child(b)
 		chain_nodes.append(b)
 	if flow.chain.is_empty():
@@ -278,7 +288,8 @@ func _animate_event(event: Dictionary) -> void:
 	if kind == "player":
 		_dash_sprite(player_sprite, 18.0)
 		_hit_flash(enemy_sprite, -6.0)
-		_pulse_chain_nodes()
+		_pulse_chain_nodes(bool(event.get("reverse_echo", false)))
+		_show_banners(event.get("banners", []))
 		var is_crit := bool(event.get("is_crit", false))
 		Kit.play_sfx("crit" if is_crit else "fire")
 		if amount > 0:
@@ -324,9 +335,34 @@ func _hit_flash(spr: TextureRect, dx: float) -> void:
 	tw.parallel().tween_property(spr, "position:x", 4.0, 0.12)
 
 
-func _pulse_chain_nodes() -> void:
-	for i in chain_nodes.size():
-		var node: Control = chain_nodes[i]
+func _show_banners(banners) -> void:
+	if banner_flow == null or not is_instance_valid(banner_flow):
+		return
+	if not (banners is Array) or (banners as Array).is_empty():
+		return
+	for ch in banner_flow.get_children():
+		ch.queue_free()
+	for b in banners:
+		var txt := str(b)
+		var col := Color("f2d08b")
+		if txt.begins_with("仪式"):
+			col = Color("68cc7d")
+		elif txt.begins_with("深渊"):
+			col = Color("d475ff")
+		elif txt.begins_with("血契"):
+			col = Color("ff7875")
+		elif txt.begins_with("暴击"):
+			col = Color("ffcf5c")
+		elif txt.begins_with("折射") or txt.begins_with("逆序"):
+			col = Color("9cc4ff")
+		banner_flow.add_child(GlossaryScript.tag_pill(txt, txt, col))
+
+
+func _pulse_chain_nodes(reverse := false) -> void:
+	var n := chain_nodes.size()
+	for i in n:
+		var idx := (n - 1 - i) if reverse else i
+		var node: Control = chain_nodes[idx]
 		if not is_instance_valid(node):
 			continue
 		var delay := float(i) * 0.04 / speed_mult
@@ -345,10 +381,12 @@ func _spawn_float_text(anchor: Control, txt: String, col: Color, fsize: int, y_o
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_outline_color", Color("0b0d14"))
 	lbl.add_theme_constant_override("outline_size", 4)
-	lbl.position = Vector2(-10, y_off + 14.0)
+	float_seq = (float_seq + 1) % 3
+	var start_y := y_off + 14.0 + float(float_seq) * 20.0
+	lbl.position = Vector2(-10, start_y)
 	anchor.add_child(lbl)
 	var tw := create_tween()
-	tw.tween_property(lbl, "position:y", y_off - 14.0, 0.55)
+	tw.tween_property(lbl, "position:y", start_y - 28.0, 0.55)
 	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.55)
 	tw.tween_callback(func():
 		if is_instance_valid(lbl):

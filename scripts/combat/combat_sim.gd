@@ -56,6 +56,10 @@ static func build_shot(
 	var lifesteal_ratio := 0.0
 	var shred_bonus_mul := 1.0
 	var coins_on_kill := 0
+	var crit_echo_ratio := 0.0
+	var cadence_n := 0
+	var cadence_mul := 1.0
+	var chain_reactions: Array = []
 
 	var w_trait: Dictionary = weapon.get("trait", {})
 	var w_trait_type := str(w_trait.get("type", ""))
@@ -74,11 +78,39 @@ static func build_shot(
 	# 从左到右逐格演算连携链
 	var slot_steps: Array = []
 	var next_slot_amp := 1.0
+	var next_slot_split := 0
+	var next_slot_crit := 0.0
+	var next_slot_tag := ""
+	var next_slot_source := -1
 	var total_links := links.size()
 	for i in total_links:
 		var link: Dictionary = links[i]
 		var slot_amp := next_slot_amp
+		var received_tag := next_slot_tag
+		var received_split := next_slot_split
+		if next_slot_split > 0:
+			multicast += next_slot_split
+		if next_slot_crit > 0.0:
+			crit += next_slot_crit
+		if next_slot_tag != "" and next_slot_source >= 0:
+			chain_reactions.append({
+				"from": next_slot_source,
+				"to": i,
+				"kind": next_slot_tag,
+				"label": "%s → %s → %s" % [str(links[next_slot_source].get("name", "")), next_slot_tag, str(link.get("name", ""))],
+			})
+		elif slot_amp > 1.05 and i > 0 and next_slot_source >= 0:
+			chain_reactions.append({
+				"from": next_slot_source,
+				"to": i,
+				"kind": "增幅",
+				"label": "%s → ×%.2f → %s" % [str(links[next_slot_source].get("name", "")), slot_amp, str(link.get("name", ""))],
+			})
 		next_slot_amp = 1.0
+		next_slot_split = 0
+		next_slot_crit = 0.0
+		next_slot_tag = ""
+		next_slot_source = -1
 		if i == total_links - 1 and w_trait_type == "boost_last_slot":
 			slot_amp *= float(w_trait.get("mul", 1.5))
 		if w_trait_type == "locked_amplify_all":
@@ -136,6 +168,24 @@ static func build_shot(
 						shred_armor += int(round(float(effect.value) * slot_amp))
 					"amplify_next":
 						next_slot_amp *= float(effect.value)
+						next_slot_source = i
+					"split_next":
+						var sp_cnt := maxi(int(effect.get("multicast", 1)), 1)
+						next_slot_split += sp_cnt
+						next_slot_amp *= float(effect.get("amp", 1.15))
+						next_slot_tag = "折射+%d" % sp_cnt
+						next_slot_source = i
+					"charge_next":
+						var ch_amp := float(effect.get("amp", 1.65))
+						next_slot_amp *= ch_amp
+						next_slot_crit += float(effect.get("add_crit", 0.12))
+						next_slot_tag = "过载×%.2f" % ch_amp
+						next_slot_source = i
+					"crit_echo_right":
+						crit_echo_ratio += float(effect.get("ratio", 0.55)) * slot_amp
+					"cadence_overclock":
+						cadence_n = maxi(int(effect.get("n", 3)), 2)
+						cadence_mul = maxf(cadence_mul, 1.0 + (float(effect.get("mul", 1.38)) - 1.0) * slot_amp)
 					"first_slot_bonus":
 						if i == 0:
 							damage += float(effect.get("add_damage", 0.0)) * slot_amp
@@ -194,6 +244,8 @@ static func build_shot(
 			"amp": slot_amp,
 			"repeated": repeat_count > 1,
 			"echoed": echoed,
+			"split_in": received_split,
+			"reaction_in": received_tag,
 			"damage_after": floor_damage(damage),
 			"interval_after": interval,
 		})
@@ -404,6 +456,10 @@ static func build_shot(
 	interval *= float(statuses.get("slow_mul", 1.0))
 	interval = max(interval, INTERVAL_MIN)
 
+	on_fire_armor = mini(on_fire_armor, 16)
+	corrupt_apply = mini(corrupt_apply, 5)
+	corrupt_burst_mul = minf(corrupt_burst_mul, 2.0)
+
 	return {
 		"damage": damage,
 		"shown_damage": floor_damage(damage),
@@ -446,6 +502,10 @@ static func build_shot(
 		"blood_hp_cost": blood_hp_cost,
 		"lifesteal_ratio": lifesteal_ratio,
 		"coins_on_kill": coins_on_kill,
+		"crit_echo_ratio": crit_echo_ratio,
+		"cadence_n": cadence_n,
+		"cadence_mul": cadence_mul,
+		"chain_reactions": chain_reactions,
 		"slot_steps": slot_steps,
 		"triggered_fusions": triggered_fusions,
 		"notes": notes,
@@ -528,6 +588,9 @@ class Battle:
 	var enemy_thorns_val := 0
 	var enemy_phase_ratio := 0.0
 	var corrupt_stacks := 0
+	var corrupt_burst_cd_until := -1
+	var enemy_delay_hits_in_cycle := 0
+	var enemy_delay_ms_in_cycle := 0
 	var coins_on_kill := 0
 	var next_fire_damage_mul := 1.0
 	var next_attack_interval_mul := 1.0
@@ -741,6 +804,20 @@ class Battle:
 			trait_delay = float(w_trait.get("delay", 0.28))
 			next_attack_interval_mul *= float(w_trait.get("interval_mul", 0.85))
 		var first_mul := float(shot.first_shot_mul) if is_first_shot else 1.0
+		var fire_banners: Array = []
+		if int(shot.cadence_n) > 0 and (player_fire_count % int(shot.cadence_n)) == 0:
+			trait_mul *= float(shot.cadence_mul)
+			fire_banners.append("节拍共振")
+		for cr in shot.chain_reactions:
+			var k := str(cr.get("kind", ""))
+			if k != "" and not fire_banners.has(k):
+				fire_banners.append(k)
+		for fn in shot.triggered_fusions:
+			var fk := "仪式·" + str(fn)
+			if not fire_banners.has(fk):
+				fire_banners.append(fk)
+		if int(shot.blood_hp_cost) > 0 and bool(ctx.get("blood_ready", false)):
+			fire_banners.append("血契献祭")
 		var any_crit := false
 
 		for index in base_count:
@@ -749,13 +826,13 @@ class Battle:
 			var salvo_mul := 1.0
 			if w_trait_type == "escalating_salvo" and index > 0:
 				salvo_mul = 1.0 + float(w_trait.get("step", 0.18)) * float(index)
-			_execute_single_hit(t, shot, index, base_count, trait_mul * first_mul * salvo_mul, is_first_shot and index == 0, "", trait_delay if index == 0 else 0.0)
+			_execute_single_hit(t, shot, index, base_count, trait_mul * first_mul * salvo_mul, is_first_shot and index == 0, "", trait_delay if index == 0 else 0.0, fire_banners)
 			if over:
 				break
 
 		# 逆向合唱：红色不可名状武器第2次开火触发逆向回声连击
 		if not over and enemy_hp > 0 and w_trait_type == "reverse_echo_chain" and (player_fire_count % max(int(w_trait.get("n", 2)), 1)) == 0:
-			_execute_single_hit(t, shot, base_count, base_count + 1, float(w_trait.get("ratio", 0.65)), false, "逆向回声")
+			_execute_single_hit(t, shot, base_count, base_count + 1, float(w_trait.get("ratio", 0.65)), false, "逆向回声", 0.0, ["逆序回响"])
 
 		# 裂口铜铃每第2发触发一次额外腐化跳动
 		if not over and enemy_hp > 0 and w_trait_type == "bell_echo" and (player_fire_count % max(int(w_trait.get("n", 2)), 1)) == 0 and dot_dps > 0.0:
@@ -778,8 +855,10 @@ class Battle:
 		extra_mul: float,
 		apply_first_delay: bool,
 		custom_prefix := "",
-		extra_delay := 0.0
+		extra_delay := 0.0,
+		hit_banners_in: Array = []
 	) -> void:
+		var hit_banners: Array = hit_banners_in.duplicate()
 		var w_trait: Dictionary = weapon.get("trait", {})
 		var w_trait_type := str(w_trait.get("type", ""))
 		var pressed := 1.0
@@ -823,6 +902,15 @@ class Battle:
 		if absorbed > 0:
 			text += "护甲挡住 %d 点。" % absorbed
 
+		# 暴击引动右侧追击
+		if is_crit and float(shot.get("crit_echo_ratio", 0.0)) > 0.0 and enemy_hp > 0:
+			var echo_dmg := maxi(CombatSim.floor_damage(float(dealt) * float(shot.get("crit_echo_ratio", 0.0))), 1)
+			var echo_abs := _hurt_enemy(echo_dmg)
+			dealt += echo_dmg
+			text += "暴击引动追击 %d 点！" % (echo_dmg - echo_abs)
+			if not hit_banners.has("暴击追击"):
+				hit_banners.append("暴击追击")
+
 		# 引爆剩余持续伤害
 		if float(shot.dot_detonate_ratio) > 0.0 and dot_end > t and dot_dps > 0.0 and enemy_hp > 0:
 			var rem_sec := float(dot_end - t) / 1000.0
@@ -831,18 +919,26 @@ class Battle:
 				_hurt_enemy(burst)
 				dealt += burst
 				text += "引爆腐化造成 %d 点！" % burst
+				if not hit_banners.has("腐化引爆"):
+					hit_banners.append("腐化引爆")
 
-		# 施加深渊污染层数，满 10 层触发爆裂
+		# 施加深渊污染层数，满 12 层且冷却就绪触发线性封顶爆裂（杜绝指数秒杀）
 		if int(shot.corrupt_apply) > 0 and enemy_hp > 0:
 			corrupt_stacks += int(shot.corrupt_apply)
-			if corrupt_stacks >= 10:
-				corrupt_stacks -= 10
+			if corrupt_stacks >= 12 and t >= corrupt_burst_cd_until:
+				corrupt_stacks -= 12
+				corrupt_burst_cd_until = t + 1400
 				var missing := float(maxi(enemy_max_hp - enemy_hp, 0))
-				var c_burst := CombatSim.floor_damage((35.0 + missing * 0.15) * float(shot.corrupt_burst_mul))
+				var c_burst := CombatSim.floor_damage((30.0 + minf(missing * 0.05, 110.0)) * minf(float(shot.corrupt_burst_mul), 2.0))
 				enemy_hp = max(enemy_hp - c_burst, 0)
 				_maybe_enrage()
+				_maybe_split()
 				dealt += c_burst
 				text += "深渊爆裂造成 %d 点真实伤害！" % c_burst
+				if not hit_banners.has("深渊爆裂"):
+					hit_banners.append("深渊爆裂")
+			elif corrupt_stacks > 11:
+				corrupt_stacks = 11
 
 		# 吸血回复（限制单次上限 12）
 		if float(shot.lifesteal_ratio) > 0.0 and dealt > 0:
@@ -859,19 +955,29 @@ class Battle:
 				_lose_dead(t)
 				return
 
-		var total_delay := float(shot.delay) + extra_delay + (float(shot.first_shot_delay) if apply_first_delay else 0.0)
-		if total_delay > 0.0 and enemy_hp > 0:
-			enemy_next += CombatSim.seconds_to_ms(total_delay)
-			text += "对方行动延后 %.2f 秒。" % total_delay
-			if int(shot.on_delay_armor) > 0:
-				player_armor += int(shot.on_delay_armor)
-			if int(shot.delay_trigger_every) > 0:
-				delay_trigger_count += 1
-				if delay_trigger_count % int(shot.delay_trigger_every) == 0:
-					player_hp = mini(player_max_hp, player_hp + int(shot.delay_trigger_heal))
-					player_armor += int(shot.delay_trigger_armor)
-			if w_trait_type == "delay_empowers_next":
-				delay_empower_ready = true
+		var raw_delay := minf(float(shot.delay) + extra_delay + (float(shot.first_shot_delay) if apply_first_delay else 0.0), 0.34)
+		var applied_delay := 0.0
+		if raw_delay > 0.0 and enemy_hp > 0:
+			var resist := 0.55 if enemy_tags.has("boss") else (0.65 if enemy_tags.has("elite") else 0.85)
+			var decay := pow(0.55, float(enemy_delay_hits_in_cycle))
+			var max_cycle_ms := int(round(float(enemy_interval_ms) * 0.42))
+			var want_ms := CombatSim.seconds_to_ms(raw_delay * resist * decay)
+			var actual_ms := mini(want_ms, maxi(max_cycle_ms - enemy_delay_ms_in_cycle, 0))
+			if actual_ms > 0:
+				enemy_delay_hits_in_cycle += 1
+				enemy_delay_ms_in_cycle += actual_ms
+				enemy_next += actual_ms
+				applied_delay = float(actual_ms) / 1000.0
+				text += "对方行动延后 %.2f 秒。" % applied_delay
+				if int(shot.on_delay_armor) > 0:
+					player_armor += int(shot.on_delay_armor)
+				if int(shot.delay_trigger_every) > 0:
+					delay_trigger_count += 1
+					if delay_trigger_count % int(shot.delay_trigger_every) == 0:
+						player_hp = mini(player_max_hp, player_hp + int(shot.delay_trigger_heal))
+						player_armor += int(shot.delay_trigger_armor)
+				if w_trait_type == "delay_empowers_next":
+					delay_empower_ready = true
 
 		# 持续伤害施加与叠加
 		if float(shot.dot_dps) > 0.0 and float(shot.dot_duration) > 0.0:
@@ -883,9 +989,11 @@ class Battle:
 		_log(t, "player", text, dealt, {
 			"is_crit": is_crit,
 			"absorbed": absorbed,
-			"enemy_delayed": total_delay,
+			"enemy_delayed": applied_delay,
 			"slot_count": links.size(),
 			"active_fusions": shot.triggered_fusions,
+			"banners": hit_banners,
+			"reverse_echo": custom_prefix == "逆向回声",
 		})
 		if enemy_hp <= 0:
 			_win(t)
@@ -960,6 +1068,8 @@ class Battle:
 		item.next = t + int(item.every)
 
 	func _enemy_attack(t: int) -> void:
+		enemy_delay_hits_in_cycle = 0
+		enemy_delay_ms_in_cycle = 0
 		var hits := maxi(enemy_hit_count, 1)
 		var shot_info := CombatSim.build_shot(weapon, links, passives, bonus_damage, enemy_tags, {}, fusions)
 		for hit_index in hits:

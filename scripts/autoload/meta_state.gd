@@ -124,6 +124,20 @@ func mark_tutorial_done() -> void:
 		save_state()
 
 
+func consume_stash() -> Dictionary:
+	var links_arr: Array = data.get("stash_links", []).duplicate()
+	var pas_arr: Array = data.get("stash_passives", []).duplicate()
+	var stash := {
+		"links": links_arr,
+		"passives": pas_arr,
+	}
+	if not links_arr.is_empty() or not pas_arr.is_empty():
+		data.stash_links = []
+		data.stash_passives = []
+		save_state()
+	return stash
+
+
 func mark_seen(category: String, id: String) -> void:
 	if id == "":
 		return

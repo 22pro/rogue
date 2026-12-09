@@ -1,6 +1,7 @@
 extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 
 signal closed
 
@@ -153,13 +154,12 @@ func _fill_weapons(host: VBoxContainer, db: Content, ms: Node) -> void:
 		t_col.add_child(Kit.label(str(w.get("name", "")), 17, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
-		col.add_child(Kit.label(Kit.archetype_text(w), 12, Color("9eb3cc")))
 		col.add_child(Kit.label("伤 %d · 间隔 %s · 暴 %s" % [
 			int(w.get("base_damage", 0)),
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
 		], 13, Color("f3ecdf")))
-		col.add_child(Kit.label("特性：%s" % str(w.get("trait_text", "")), 13, Color("9fe0b0")))
+		col.add_child(GlossaryScript.weapon_trait_pills(w, db))
 		card.add_child(col)
 		grid.add_child(card)
 	host.add_child(grid)
@@ -192,7 +192,7 @@ func _fill_items(host: VBoxContainer, items: Array, cat: String, ms: Node, is_li
 		t_col.add_child(Kit.label(str(item.get("name", "")), 17, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
-		col.add_child(Kit.label(Kit.archetype_text(item), 12, Color("9eb3cc")))
+		col.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
 		col.add_child(Kit.label(str(item.get("effect_text", "")), 14, Color("f3ecdf")))
 		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("b7ad9e")))
 		card.add_child(col)

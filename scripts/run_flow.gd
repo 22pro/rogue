@@ -9,8 +9,8 @@ var stage := 1
 var hp := 100
 var coins := 15
 var weapon_id := ""
-var weapon_bonus_damage := 0
-var weapon_bonus_slots := 0
+var weapon_bonus_damage_by_id: Dictionary = {}
+var weapon_bonus_slots_by_id: Dictionary = {}
 var owned_links: Array = []
 var chain: Array = []
 var owned_passives: Array = []
@@ -42,7 +42,7 @@ var outer_god_cleared := false
 var active_enemy_id := ""
 
 
-func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
+func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash: Dictionary = {}) -> void:
 	db = content
 	meta = meta_dict
 	if seed >= 0:
@@ -52,17 +52,19 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
 	weapon_id = str(meta.get("weapon_id", db.balance.get("default_weapon_id", "weapon_revolver_old")))
 	if not db.weapons.has(weapon_id):
 		weapon_id = "weapon_revolver_old"
-	weapon_bonus_damage = 0
-	weapon_bonus_slots = 0
+	weapon_bonus_damage_by_id.clear()
+	weapon_bonus_slots_by_id.clear()
 	owned_links.clear()
 	chain.clear()
 	owned_passives.clear()
 	equipped_passives.clear()
 	notes_healed.clear()
-	for id in meta.get("stash_links", []):
+	var stash_links: Array = start_stash.get("links", []) if not start_stash.is_empty() else meta.get("stash_links", [])
+	var stash_passives: Array = start_stash.get("passives", []) if not start_stash.is_empty() else meta.get("stash_passives", [])
+	for id in stash_links:
 		var uid := _add_link(str(id))
 		_try_equip_link(uid)
-	for id in meta.get("stash_passives", []):
+	for id in stash_passives:
 		var uid := _add_passive(str(id))
 		if _try_equip_passive(uid):
 			notes_healed[uid] = true
@@ -129,8 +131,16 @@ func max_hp() -> int:
 	return total
 
 
+func bonus_damage_for(wid: String) -> int:
+	return int(weapon_bonus_damage_by_id.get(wid, 0))
+
+
+func bonus_slots_for(wid: String) -> int:
+	return int(weapon_bonus_slots_by_id.get(wid, 0))
+
+
 func bonus_damage() -> int:
-	var total := weapon_bonus_damage
+	var total := bonus_damage_for(weapon_id)
 	if _meta_has("meta_damage_1"):
 		total += 1
 	if _meta_has("meta_damage_2"):
@@ -143,7 +153,7 @@ func chain_slot_cap() -> int:
 	var base_slots := int(w.get("link_slots", 4))
 	if bool(w.get("slot_locked", false)):
 		return clampi(base_slots, 4, 10)
-	return clampi(base_slots + weapon_bonus_slots, 4, 10)
+	return clampi(base_slots + bonus_slots_for(weapon_id), 4, 10)
 
 
 func current_weapon() -> Dictionary:
@@ -151,11 +161,11 @@ func current_weapon() -> Dictionary:
 
 
 func over_link_cap() -> bool:
-	return owned_links.size() > int(db.balance.link_hold_cap)
+	return false
 
 
 func over_passive_cap() -> bool:
-	return owned_passives.size() > int(db.balance.passive_hold_cap)
+	return false
 
 
 func can_confirm() -> bool:
@@ -372,6 +382,46 @@ func move_chain(index: int, direction: int) -> void:
 	chain[other] = tmp
 
 
+func swap_chain_slots(a: int, b: int) -> void:
+	if phase != "prep" and phase != "non_combat":
+		return
+	if a < 0 or b < 0 or a >= chain.size() or b >= chain.size() or a == b:
+		return
+	var tmp = chain[a]
+	chain[a] = chain[b]
+	chain[b] = tmp
+
+
+func unequip_link_uid(uid: String) -> void:
+	if phase != "prep" and phase != "non_combat":
+		return
+	var idx := chain.find(uid)
+	if idx >= 0:
+		chain.remove_at(idx)
+
+
+func place_link_in_slot(uid: String, slot_index: int) -> void:
+	if phase != "prep" and phase != "non_combat":
+		return
+	if _find_link(uid).is_empty():
+		return
+	var cap := chain_slot_cap()
+	if slot_index < 0 or slot_index >= cap:
+		return
+	var existing_idx := chain.find(uid)
+	if existing_idx >= 0:
+		if slot_index < chain.size():
+			swap_chain_slots(existing_idx, slot_index)
+		else:
+			chain.remove_at(existing_idx)
+			chain.append(uid)
+		return
+	if slot_index < chain.size():
+		chain[slot_index] = uid
+	else:
+		chain.append(uid)
+
+
 func toggle_passive(uid: String) -> void:
 	if phase != "prep" and phase != "non_combat":
 		return
@@ -388,14 +438,10 @@ func toggle_passive(uid: String) -> void:
 
 
 func discard_link(uid: String) -> void:
-	if not over_link_cap():
-		return
 	_remove_link(uid)
 
 
 func discard_passive(uid: String) -> void:
-	if not over_passive_cap():
-		return
 	_remove_passive(uid)
 
 
@@ -448,7 +494,9 @@ func confirm_prep() -> bool:
 			coins_notice += 10
 		meta.scrap = int(meta.get("scrap", 0)) + scrap_notice
 		coins += coins_notice
-		if floor >= 4:
+		if floor >= 4 or (floor == 3 and room_type == "boss"):
+			if floor == 3:
+				meta.runs_cleared = int(meta.get("runs_cleared", 0)) + 1
 			phase = "clear"
 		else:
 			_setup_post_combat_rewards()
@@ -590,9 +638,9 @@ func rest_heal() -> String:
 func rest_forge_weapon() -> String:
 	if phase != "non_combat" or room_type != "rest" or rest_used:
 		return "现在无法锻整。"
-	weapon_bonus_damage += 2
+	weapon_bonus_damage_by_id[weapon_id] = bonus_damage_for(weapon_id) + 2
 	rest_used = true
-	rest_note = "仔细打磨并校直了 %s，武器基础伤害 +2。" % str(current_weapon().name)
+	rest_note = "仔细打磨并校直了 %s，本武器基础伤害 +2。" % str(current_weapon().name)
 	return rest_note
 
 
@@ -603,7 +651,7 @@ func rest_expand_slot() -> String:
 		return "此武器因禁忌特效封死了卡口，无法扩槽。"
 	if chain_slot_cap() >= 10:
 		return "武器连携槽已达上限（10 格）。"
-	weapon_bonus_slots += 1
+	weapon_bonus_slots_by_id[weapon_id] = bonus_slots_for(weapon_id) + 1
 	rest_used = true
 	rest_note = "为 %s 凿开了新的连携卡口，槽位 +1（当前 %d 格）。" % [str(current_weapon().name), chain_slot_cap()]
 	return rest_note
@@ -624,23 +672,45 @@ func rest_salvage(kind: String, uid: String) -> String:
 	return rest_note
 
 
+func reward_room_min_rarity() -> String:
+	if floor >= 3:
+		return "purple"
+	if floor == 2:
+		return "blue"
+	return "green"
+
+
+func reward_room_coins() -> int:
+	if floor >= 3:
+		return 150
+	if floor == 2:
+		return 90
+	return 45
+
+
 # === 奖励房交互 ===
 func choose_reward_room_option(option: String) -> bool:
 	if phase != "non_combat" or room_type != "reward" or reward_room_mode != "":
 		return false
+	var min_r := reward_room_min_rarity()
 	match option:
 		"weapon":
 			reward_room_mode = "weapon"
-			weapon_choices = _roll_weapons(2, "green")
+			weapon_choices = _roll_weapons(2, min_r)
 			return true
 		"link":
 			reward_room_mode = "link"
-			link_choices = _roll_links("green")
+			link_choices = _roll_links(min_r)
+			return true
+		"passive":
+			reward_room_mode = "passive"
+			passive_choices = _roll_passives(min_r)
 			return true
 		"coins":
 			reward_room_mode = "done"
-			coins += 45
-			reward_room_note = "撬开暗柜，搜出 +45 枚旧铜币。"
+			var gain := reward_room_coins()
+			coins += gain
+			reward_room_note = "撬开暗柜，搜出 +%d 枚旧铜币。" % gain
 			return true
 	return false
 
@@ -664,7 +734,120 @@ func pick_room_reward(id: String) -> bool:
 		reward_room_mode = "done"
 		reward_room_note = "已收下连携件。"
 		return true
+	elif reward_room_mode == "passive":
+		if not _choice_has(passive_choices, id):
+			return false
+		_try_equip_passive(_add_passive(id))
+		passive_choices = []
+		reward_room_mode = "done"
+		reward_room_note = "已收下被动遗物。"
+		return true
 	return false
+
+
+# === 同阶三合一换高一阶新道具 ===
+func next_rarity(r: String) -> String:
+	var idx := LootSystem.rarity_index(r)
+	if idx < 0 or idx >= LootSystem.RARITY_ORDER.size() - 1:
+		return ""
+	return str(LootSystem.RARITY_ORDER[idx + 1])
+
+
+func synthesizable_groups(kind: String) -> Array:
+	var by_r := {}
+	var items: Array = owned_links if kind == "link" else owned_passives
+	# 优先把未上场的放入合成候选，避免拆掉正在使用的主力件
+	var unequipped: Array = []
+	var equipped: Array = []
+	for entry in items:
+		var uid := str(entry.uid)
+		var is_eq := chain.has(uid) if kind == "link" else equipped_passives.has(uid)
+		if is_eq:
+			equipped.append(entry)
+		else:
+			unequipped.append(entry)
+	var ordered: Array = []
+	ordered.append_array(unequipped)
+	ordered.append_array(equipped)
+	for entry in ordered:
+		var def := db.link(str(entry.id)) if kind == "link" else db.passive(str(entry.id))
+		var r := str(def.get("rarity", "white"))
+		if next_rarity(r) == "":
+			continue
+		if not by_r.has(r):
+			by_r[r] = []
+		var arr: Array = by_r[r]
+		arr.append(str(entry.uid))
+		by_r[r] = arr
+	var out: Array = []
+	for r in LootSystem.RARITY_ORDER:
+		if not by_r.has(r):
+			continue
+		var uids: Array = by_r[r]
+		if uids.size() >= 3:
+			out.append({
+				"kind": kind,
+				"rarity": r,
+				"next_rarity": next_rarity(r),
+				"count": uids.size(),
+				"uids": uids,
+			})
+	return out
+
+
+func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
+	if phase != "prep" and phase != "non_combat":
+		return {"ok": false, "message": "当前阶段不可合成。"}
+	var nxt := next_rarity(rarity)
+	if nxt == "":
+		return {"ok": false, "message": "已达最高阶，无法继续合成。"}
+	var target_group := {}
+	for g in synthesizable_groups(kind):
+		if str(g.get("rarity", "")) == rarity:
+			target_group = g
+			break
+	if target_group.is_empty():
+		return {"ok": false, "message": "同品级道具不足 3 件。"}
+	var uids: Array = target_group.get("uids", [])
+	var consumed_ids := {}
+	for i in 3:
+		var u := str(uids[i])
+		if kind == "link":
+			var ldef := _find_link(u)
+			if not ldef.is_empty():
+				consumed_ids[str(ldef.id)] = true
+			_remove_link(u)
+		else:
+			var pdef := _find_passive(u)
+			if not pdef.is_empty():
+				consumed_ids[str(pdef.id)] = true
+			_remove_passive(u)
+	var pool_src: Array = db.link_list if kind == "link" else db.passive_list
+	var owned_set := _owned_id_set(kind)
+	var fresh_candidates: Array = []
+	var all_candidates: Array = []
+	for item in pool_src:
+		if str(item.get("rarity", "")) != nxt:
+			continue
+		var iid := str(item.get("id", ""))
+		all_candidates.append(item)
+		if not owned_set.has(iid) and not consumed_ids.has(iid):
+			fresh_candidates.append(item)
+	var pick_pool: Array = fresh_candidates if not fresh_candidates.is_empty() else all_candidates
+	if pick_pool.is_empty():
+		return {"ok": false, "message": "没有可用的高阶词条池。"}
+	var picked: Dictionary = pick_pool[int(rng.randi_range(0, pick_pool.size() - 1))]
+	if kind == "link":
+		var new_uid := _add_link(str(picked.id))
+		_try_equip_link(new_uid)
+	else:
+		var new_uid := _add_passive(str(picked.id))
+		_try_equip_passive(new_uid)
+	return {
+		"ok": true,
+		"item": picked,
+		"message": "三合一晋阶成功：获得 [%s] %s！" % [nxt, str(picked.get("name", ""))],
+	}
 
 
 # === 异界商店交互 ===
@@ -882,6 +1065,14 @@ func passive_name(uid: String) -> String:
 	return str(db.passive(_passive_id(uid)).get("name", ""))
 
 
+func _owned_id_set(kind: String) -> Dictionary:
+	var out := {}
+	var src: Array = owned_links if kind == "link" else owned_passives
+	for entry in src:
+		out[str(entry.get("id", ""))] = true
+	return out
+
+
 func _roll_links(min_rarity_override := "") -> Array:
 	var min_r := min_rarity_override if min_rarity_override != "" else db.min_rarity_for(floor, room_type)
 	return LootSystem.roll_item_offer(
@@ -889,7 +1080,8 @@ func _roll_links(min_rarity_override := "") -> Array:
 		db.weights_for(floor, stage, room_type, equipped_passive_defs()),
 		rng,
 		3,
-		min_r
+		min_r,
+		_owned_id_set("link")
 	)
 
 
@@ -900,7 +1092,8 @@ func _roll_passives(min_rarity_override := "") -> Array:
 		db.weights_for(floor, stage, room_type, equipped_passive_defs()),
 		rng,
 		3,
-		min_r
+		min_r,
+		_owned_id_set("passive")
 	)
 
 

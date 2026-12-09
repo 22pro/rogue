@@ -283,7 +283,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow._enter_room("rest")
 	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 8, "休息房扩槽校验生效（7→8）")
 	flow._enter_room("rest")
-	_check(flow.rest_forge_weapon() != "" and flow.weapon_bonus_damage == 2, "休息房武器锻造加伤生效")
+	_check(flow.rest_forge_weapon() != "" and flow.bonus_damage_for(flow.weapon_id) == 2, "休息房武器锻造加伤生效")
 
 	flow._enter_room("reward")
 	_check(flow.choose_reward_room_option("coins") and flow.coins > 40, "奖励房直接领铜币生效")
@@ -476,10 +476,11 @@ func _check_ui_screens(db: Content) -> void:
 		_check(rw.get_child_count() > 0, "RewardScreen (%s) 成功构建 UI 树" % p)
 		rw.free()
 
-	# 5. NonCombatScreen 覆盖 rest / reward / shop
+	# 5. NonCombatScreen 覆盖 rest / reward / shop（含展开武器链）
 	for rtype in ["rest", "reward", "shop"]:
 		flow._enter_room(rtype)
 		var ncs: Control = NonCombatScreenScript.new()
+		ncs.show_loadout = (rtype == "shop")
 		ncs.setup(flow)
 		root.add_child(ncs)
 		await process_frame
@@ -523,6 +524,73 @@ func _check_ui_screens(db: Content) -> void:
 		await process_frame
 		_check(codex.get_child_count() > 0, "CodexScreen 页签 %d 成功构建" % ti)
 	codex.free()
+
+	# 8. v1.1 反馈专项验证：3把起始武器/祭坛不跨局/按武器扩槽隔离/无限背包/三合一/终局Boss直结/控场防硬直/4新传导
+	_check(db.weapons_by_warehouse_tier(false).size() == 3, "仓库起始武器严格为 3 把")
+	ms_node.data.stash_links = ["link_brass_mag"]
+	ms_node.data.stash_passives = ["pas_silver_ring"]
+	var stash_once: Dictionary = ms_node.consume_stash()
+	var stash_twice: Dictionary = ms_node.consume_stash()
+	_check(stash_once.links.size() == 1 and stash_twice.links.is_empty(), "祭坛暂存在首局消耗后不再带入第二局")
+
+	var v11 := RunFlow.new()
+	v11.setup(db, ms_node.data, 1234)
+	v11.equip_new_weapon("weapon_keymaster_lantern")
+	v11.phase = "non_combat"
+	v11.room_type = "rest"
+	v11.rest_used = false
+	v11.rest_expand_slot()
+	_check(v11.chain_slot_cap() == 8, "提灯休息房扩槽后变为 8")
+	v11.equip_new_weapon("weapon_folding_knife")
+	_check(v11.chain_slot_cap() == 4, "换上折叠刀不继承上一把武器的开槽数")
+
+	v11.floor = 2
+	_check(v11.reward_room_min_rarity() == "blue" and v11.reward_room_coins() == 90, "第 2 层奖励房保底提升至蓝阶与 90 币")
+	v11.floor = 3
+	_check(v11.reward_room_min_rarity() == "purple" and v11.reward_room_coins() == 150, "第 3 层奖励房保底提升至紫阶与 150 币")
+
+	for _i in 20:
+		v11._add_link("link_brass_mag")
+	_check(not v11.over_link_cap() and v11.owned_links.size() >= 20, "背包支持无限存放连携道具")
+	v11.phase = "prep"
+	var syn_res := v11.synthesize_upgrade("link", "white")
+	_check(bool(syn_res.get("ok", false)) and str(syn_res.item.get("rarity", "")) == "green", "同阶三合一成功合成绿阶新道具")
+
+	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	var crit_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_peephole_glass")], [], 0, [], {}, db.fusions)
+	var cad_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_echo_tuning_fork"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	_check(int(split_shot.multicast) >= 2 and not split_shot.chain_reactions.is_empty(), "折射分裂生效并生成传导链路")
+	_check(amp_shot.damage > 20.0 and crit_shot.crit_echo_ratio > 0.4 and cad_shot.cadence_n == 3, "过载蓄能/暴击追击/节拍共振全部就绪")
+
+	var delay_rng := RandomNumberGenerator.new()
+	delay_rng.seed = 42
+	var boss_chk := CombatSim.resolve(
+		db.weapon("weapon_starless_carbine"),
+		[db.link("link_abyss_time_anchor"), db.link("link_stasis_hourglass"), db.link("link_thunder_bell_clapper"), db.link("link_cold_iron_shackle")],
+		[db.passive("pas_temporal_pendulum")],
+		0, db.enemy("boss_long_table_master"), 100, 100, delay_rng, db.fusions
+	)
+	var boss_hit_count := 0
+	for ev in boss_chk.events:
+		if str(ev.get("kind", "")) == "enemy":
+			boss_hit_count += 1
+	_check(boss_hit_count > 0, "延后递减生效，高速控场链下 Boss 仍能反击（行动 %d 次）" % boss_hit_count)
+
+	# 验证第3层 Boss 战胜利后直接进入 clear 不弹三选一
+	var b3 := RunFlow.new()
+	b3.setup(db, ms_node.data, 515)
+	b3.floor = 3
+	b3.stage = 10
+	b3.room_type = "boss"
+	b3.phase = "prep"
+	b3.equip_new_weapon("weapon_unspoken_choir")
+	for lid in ["link_outer_corrupt_eye", "link_nyarlath_prism", "link_crimson_amplifier", "link_kings_gold_scale", "link_executioner_pendulum", "link_abyss_time_anchor"]:
+		b3.equip_link(b3._add_link(lid))
+	for pid in ["pas_outer_echo", "pas_omni_crit_eye", "pas_clockwork_god_heart"]:
+		b3._try_equip_passive(b3._add_passive(pid))
+	b3.hp = b3.max_hp()
+	_check(b3.confirm_prep() and b3.phase == "clear", "击败第 3 层 Boss 直接进入 clear 结算，不再弹三选一")
 
 
 func _check(cond: bool, message: String) -> void:

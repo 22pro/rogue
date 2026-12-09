@@ -200,10 +200,10 @@
     {
       "id": "enemy_tide_resident",
       "name": "潮痕住客",
-      "hp": 960,
-      "damage": 5,
+      "hp": 1325,
+      "damage": 7,
       "attack_interval": 1.48,
-      "armor": 12,
+      "armor": 16,
       "tags": [
         "eldritch"
       ],
@@ -221,10 +221,10 @@
     {
       "id": "enemy_backward_servant",
       "name": "倒走的仆人",
-      "hp": 1150,
-      "damage": 6,
+      "hp": 1586,
+      "damage": 9,
       "attack_interval": 1.42,
-      "armor": 14,
+      "armor": 18,
       "tags": [
         "eldritch"
       ],
@@ -241,10 +241,10 @@
     {
       "id": "enemy_multi_finger_scribe",
       "name": "多指抄写员",
-      "hp": 1450,
-      "damage": 4,
+      "hp": 2000,
+      "damage": 6,
       "attack_interval": 1.45,
-      "armor": 16,
+      "armor": 20,
       "tags": [
         "eldritch"
       ],
@@ -262,10 +262,10 @@
     {
       "id": "enemy_salt_shell_nightwatch",
       "name": "盐壳巡夜",
-      "hp": 1650,
-      "damage": 8,
+      "hp": 2276,
+      "damage": 12,
       "attack_interval": 1.35,
-      "armor": 20,
+      "armor": 24,
       "tags": [
         "eldritch"
       ],
@@ -283,10 +283,10 @@
     {
       "id": "elite_empty_plate_steward",
       "name": "捧空盘的执事",
-      "hp": 2250,
-      "damage": 9,
+      "hp": 3106,
+      "damage": 13,
       "attack_interval": 1.3,
-      "armor": 24,
+      "armor": 28,
       "tags": [
         "eldritch",
         "elite"
@@ -306,10 +306,10 @@
     {
       "id": "boss_long_table_master",
       "name": "长桌尽头的主人",
-      "hp": 3900,
-      "damage": 10,
+      "hp": 5382,
+      "damage": 15,
       "attack_interval": 1.25,
-      "armor": 34,
+      "armor": 38,
       "tags": [
         "eldritch",
         "boss"
@@ -329,10 +329,10 @@
     {
       "id": "enemy_late_step_shadow",
       "name": "晚一步的影子",
-      "hp": 2300,
-      "damage": 8,
+      "hp": 3367,
+      "damage": 13,
       "attack_interval": 1.35,
-      "armor": 22,
+      "armor": 30,
       "tags": [
         "eldritch"
       ],
@@ -349,10 +349,10 @@
     {
       "id": "enemy_inward_facing_gatekeeper",
       "name": "脸朝里的看门人",
-      "hp": 2650,
-      "damage": 9,
+      "hp": 3880,
+      "damage": 15,
       "attack_interval": 1.3,
-      "armor": 26,
+      "armor": 34,
       "tags": [
         "eldritch"
       ],
@@ -369,10 +369,10 @@
     {
       "id": "enemy_missing_segment_guide",
       "name": "少了一截的引路人",
-      "hp": 3000,
-      "damage": 6,
+      "hp": 4392,
+      "damage": 10,
       "attack_interval": 1.38,
-      "armor": 24,
+      "armor": 32,
       "tags": [
         "eldritch"
       ],
@@ -390,10 +390,10 @@
     {
       "id": "enemy_sideways_wall_thing",
       "name": "侧身出墙的东西",
-      "hp": 3350,
-      "damage": 10,
+      "hp": 4904,
+      "damage": 16,
       "attack_interval": 1.25,
-      "armor": 28,
+      "armor": 36,
       "tags": [
         "eldritch"
       ],
@@ -410,10 +410,10 @@
     {
       "id": "elite_empty_cuff_master_of_ceremonies",
       "name": "袖口空着的司仪",
-      "hp": 4300,
-      "damage": 11,
+      "hp": 6295,
+      "damage": 18,
       "attack_interval": 1.2,
-      "armor": 34,
+      "armor": 42,
       "tags": [
         "eldritch",
         "elite"
@@ -432,10 +432,10 @@
     {
       "id": "boss_seated_below",
       "name": "坐在底下的那位",
-      "hp": 6400,
-      "damage": 11,
+      "hp": 9370,
+      "damage": 18,
       "attack_interval": 1.18,
-      "armor": 36,
+      "armor": 44,
       "tags": [
         "eldritch",
         "boss"
@@ -455,10 +455,10 @@
     {
       "id": "outer_god_clockmaker",
       "name": "停摆之钟的观测者",
-      "hp": 6800,
-      "damage": 11,
+      "hp": 9955,
+      "damage": 18,
       "attack_interval": 1.2,
-      "armor": 35,
+      "armor": 43,
       "tags": [
         "eldritch",
         "boss",
@@ -484,10 +484,10 @@
     {
       "id": "outer_god_salt_sea",
       "name": "无岸盐海的沉眠者",
-      "hp": 7600,
-      "damage": 10,
+      "hp": 11126,
+      "damage": 16,
       "attack_interval": 1.25,
-      "armor": 45,
+      "armor": 53,
       "tags": [
         "eldritch",
         "boss",
@@ -513,10 +513,10 @@
     {
       "id": "outer_god_hollow_choir",
       "name": "门后空腔的千声",
-      "hp": 7000,
-      "damage": 6,
+      "hp": 10248,
+      "damage": 10,
       "attack_interval": 1.22,
-      "armor": 35,
+      "armor": 43,
       "tags": [
         "eldritch",
         "boss",
@@ -816,10 +816,10 @@
       "sprite": "enemy_tide_resident",
       "sprite_tint": "#6cd9b8",
       "floor": 2,
-      "hp": 1114,
-      "damage": 5,
+      "hp": 1537,
+      "damage": 7,
       "attack_interval": 1.42,
-      "armor": 16,
+      "armor": 20,
       "tags": [
         "eldritch",
         "aberration"
@@ -847,10 +847,10 @@
       "sprite": "enemy_backward_servant",
       "sprite_tint": "#c794ff",
       "floor": 2,
-      "hp": 1334,
-      "damage": 6,
+      "hp": 1841,
+      "damage": 9,
       "attack_interval": 1.36,
-      "armor": 18,
+      "armor": 22,
       "tags": [
         "eldritch",
         "aberration"
@@ -878,10 +878,10 @@
       "sprite": "enemy_multifinger_scribe",
       "sprite_tint": "#ff96b0",
       "floor": 2,
-      "hp": 1667,
-      "damage": 4,
+      "hp": 2300,
+      "damage": 6,
       "attack_interval": 1.39,
-      "armor": 20,
+      "armor": 24,
       "tags": [
         "eldritch",
         "aberration"
@@ -909,10 +909,10 @@
       "sprite": "enemy_salt_nightwatch",
       "sprite_tint": "#94d9ff",
       "floor": 2,
-      "hp": 1914,
-      "damage": 8,
+      "hp": 2641,
+      "damage": 12,
       "attack_interval": 1.3,
-      "armor": 24,
+      "armor": 28,
       "tags": [
         "eldritch",
         "aberration"
@@ -939,10 +939,10 @@
       "sprite": "elite_empty_tray_butler_clean",
       "sprite_tint": "#d475ff",
       "floor": 2,
-      "hp": 2520,
-      "damage": 10,
+      "hp": 3478,
+      "damage": 15,
       "attack_interval": 1.25,
-      "armor": 28,
+      "armor": 32,
       "tags": [
         "eldritch",
         "elite",
@@ -971,10 +971,10 @@
       "sprite": "enemy_late_shadow",
       "sprite_tint": "#9ca8ff",
       "floor": 3,
-      "hp": 2645,
-      "damage": 9,
+      "hp": 3872,
+      "damage": 15,
       "attack_interval": 1.3,
-      "armor": 26,
+      "armor": 34,
       "tags": [
         "eldritch",
         "aberration"
@@ -1003,10 +1003,10 @@
       "sprite": "enemy_inward_gatekeeper",
       "sprite_tint": "#e6c17a",
       "floor": 3,
-      "hp": 3074,
-      "damage": 10,
+      "hp": 4500,
+      "damage": 16,
       "attack_interval": 1.25,
-      "armor": 30,
+      "armor": 38,
       "tags": [
         "eldritch",
         "aberration"

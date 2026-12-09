@@ -1,6 +1,7 @@
 extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 
 signal advance
 
@@ -21,7 +22,6 @@ func _rebuild() -> void:
 		child.free()
 	var box := Kit.page(self)
 	var weapon := flow.current_weapon()
-	var profile := flow.build_profile()
 
 	var header := Kit.row(12)
 	header.add_child(Kit.weapon_icon(weapon, 56))
@@ -29,7 +29,7 @@ func _rebuild() -> void:
 	match flow.phase:
 		"route_choice":
 			titles.add_child(Kit.label("二选一选路", 28, Color("f0e2c4")))
-			titles.add_child(Kit.label("前方的走廊分成两扇门，选一条继续向下。", 15, Color("d9d0c2")))
+			titles.add_child(Kit.label("前方的走廊分成两扇门，结合随身铜币与血量决定下一间去向。", 15, Color("d9d0c2")))
 		"reward_next":
 			titles.add_child(Kit.label("整备完毕", 28, Color("f0e2c4")))
 			var next_note := "本间战利品已收入行囊，准备推进下一间。"
@@ -38,10 +38,10 @@ func _rebuild() -> void:
 			titles.add_child(Kit.label(next_note, 15, Color("d9d0c2")))
 		"reward_weapon":
 			titles.add_child(Kit.label("发现独立武器匣", 28, Color("f0e2c4")))
-			titles.add_child(Kit.label("武器掉落与连携/被动不冲突；系统已按当前流派调整掉落倾向，可替换或折现。", 15, Color("b7ad9e")))
+			titles.add_child(Kit.label("武器掉落与连携/被动不冲突，可替换手中武器或折换铜币。", 15, Color("b7ad9e")))
 		"reward_passive":
 			titles.add_child(Kit.label("被动三选一", 28, Color("f0e2c4")))
-			titles.add_child(Kit.label("精英 / Boss 专属：必须选取 1 件被动增益（同屏不重复）。", 15, Color("b7ad9e")))
+			titles.add_child(Kit.label("精英 / Boss 专属：必须选取 1 件被动遗物（同屏不重复）。", 15, Color("b7ad9e")))
 		_:
 			titles.add_child(Kit.label("连携三选一", 28, Color("f0e2c4")))
 			titles.add_child(Kit.label("必须选取 1 件连携部件（同屏三张不重复）。", 15, Color("b7ad9e")))
@@ -50,9 +50,11 @@ func _rebuild() -> void:
 	if flow.scrap_notice > 0:
 		notice_row.add_child(Kit.badge("残屑 +%d" % flow.scrap_notice, Color("f2d08b")))
 	if flow.coins_notice > 0:
-		notice_row.add_child(Kit.badge("旧铜币 +%d（当前 %d）" % [flow.coins_notice, flow.coins], Color("e6c98a")))
+		notice_row.add_child(Kit.badge("旧铜币 +%d" % flow.coins_notice, Color("e6c98a")))
+	notice_row.add_child(Kit.badge("生命 %d/%d" % [flow.hp, flow.max_hp()], Color("7dba8a")))
+	notice_row.add_child(Kit.badge("旧铜币 %d" % flow.coins, Color("e6c98a")))
+	notice_row.add_child(Kit.badge("残屑 %d" % int(flow.meta.get("scrap", 0)), Color("c8c0b4")))
 	notice_row.add_child(Kit.badge("当前武器：%s（%d槽）" % [str(weapon.get("name", "")), flow.chain_slot_cap()], Color("d9d0c2")))
-	notice_row.add_child(Kit.badge("流派：%s" % str(profile.get("label", "待成型")), Color("9cc4ff")))
 	titles.add_child(notice_row)
 	header.add_child(titles)
 	box.add_child(header)
@@ -74,7 +76,7 @@ func _rebuild() -> void:
 		return
 
 	if flow.phase == "reward_weapon":
-		_build_weapon_offer(box, weapon, profile)
+		_build_weapon_offer(box, weapon)
 		return
 
 	var is_passive := flow.phase == "reward_passive"
@@ -90,7 +92,7 @@ func _rebuild() -> void:
 	box.add_child(pick)
 
 
-func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Dictionary) -> void:
+func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 	var cur_panel := Kit.card(false, str(cur_weapon.get("rarity", "white")))
 	var cur_row := Kit.row(10)
 	cur_row.add_child(Kit.weapon_icon(cur_weapon, 44))
@@ -105,25 +107,19 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Di
 	cur_panel.add_child(cur_row)
 	box.add_child(cur_panel)
 
-	var top_arch: Array = profile.get("top_archetypes", [])
 	var cur_slots := flow.chain_slot_cap()
 	var w_row := Kit.row(12)
 	for w in flow.weapon_choices:
 		var wid := str(w.get("id", ""))
 		var rarity := str(w.get("rarity", "white"))
 		var w_locked := bool(w.get("slot_locked", false))
-		var w_slots := clampi(int(w.get("link_slots", 4)), 4, 10) if w_locked else clampi(int(w.get("link_slots", 4)) + flow.weapon_bonus_slots, 4, 10)
+		var w_slots := clampi(int(w.get("link_slots", 4)), 4, 10) if w_locked else clampi(int(w.get("link_slots", 4)) + flow.bonus_slots_for(wid), 4, 10)
 		var diff := w_slots - cur_slots
 		var slot_txt := "槽位 %d → %d" % [cur_slots, w_slots]
 		if diff > 0:
 			slot_txt += " (+%d)" % diff
 		elif diff < 0:
 			slot_txt += " (%d，多余连携退回背包)" % diff
-		var matches_arch := false
-		for a in w.get("archetypes", []):
-			if top_arch.has(str(a)):
-				matches_arch = true
-				break
 
 		var panel := Kit.card(wid == selected_id, rarity)
 		panel.custom_minimum_size = Vector2(320, 230)
@@ -136,11 +132,8 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Di
 		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
 		if w_locked:
 			b_row.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
-		if matches_arch:
-			b_row.add_child(Kit.badge("契合当前流派", Color("68cc7d")))
 		t_col.add_child(b_row)
 		t_col.add_child(Kit.label(str(w.get("name", "")), 20, Kit.rarity_color(rarity)))
-		t_col.add_child(Kit.label(Kit.archetype_text(w), 13, Color("9eb3cc")))
 		head.add_child(t_col)
 		body.add_child(head)
 
@@ -149,7 +142,7 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Di
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
 		], 15, Color("f3ecdf")))
-		body.add_child(Kit.label("特性 · %s：%s" % [str(w.get("trait_name", "")), str(w.get("trait_text", ""))], 14, Color("9fe0b0")))
+		body.add_child(GlossaryScript.weapon_trait_pills(w, Kit.db()))
 		body.add_child(Kit.label(str(w.get("flavor", "")), 13, Color("b7ad9e")))
 		var mark := Kit.button("已选中此武器" if wid == selected_id else "选择此武器", 38)
 		mark.pressed.connect(_select.bind(wid))
@@ -189,10 +182,10 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 	var tag_col := Kit.column(2)
 	var kind_txt := ("被动 · %s" % Kit.rarity_name(rarity)) if is_passive else ("连携 · %s" % Kit.rarity_name(rarity))
 	tag_col.add_child(Kit.label(kind_txt, 14, Kit.rarity_color(rarity)))
-	tag_col.add_child(Kit.label(Kit.archetype_text(item), 12, Color("9eb3cc")))
 	line.add_child(tag_col)
 	body.add_child(line)
 	body.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
+	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
 	body.add_child(Kit.label(str(item.get("effect_text", "")), 15, Color("f3ecdf")))
 	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
 	var mark := Kit.button("已选中" if id == selected_id else "选中", 38)

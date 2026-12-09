@@ -1,6 +1,7 @@
 extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 
 signal start_run
 signal open_codex
@@ -145,7 +146,6 @@ func _weapon_card(weapon: Dictionary) -> Control:
 	tags_row.add_child(Kit.badge("%d 槽" % int(weapon.get("link_slots", 4)), Color("e6c98a")))
 	t_col.add_child(tags_row)
 	t_col.add_child(Kit.label(str(weapon.name) + (" · 已选" if selected else ""), 18))
-	t_col.add_child(Kit.label(Kit.archetype_text(weapon), 13, Color("9eb3cc")))
 	head.add_child(t_col)
 	body.add_child(head)
 
@@ -154,7 +154,7 @@ func _weapon_card(weapon: Dictionary) -> Control:
 		Kit.seconds(float(weapon.attack_interval)),
 		Kit.percent(float(weapon.crit_chance)),
 	], 14, Color("e6dccb")))
-	body.add_child(Kit.label("特性 · %s：%s" % [str(weapon.get("trait_name", "")), str(weapon.get("trait_text", ""))], 13, Color("c8d7c2")))
+	body.add_child(GlossaryScript.weapon_trait_pills(weapon, Kit.db()))
 	var pick := Kit.button("已装备" if selected else "选用此武器", 36)
 	pick.disabled = selected
 	pick.pressed.connect(_choose_weapon.bind(wid))

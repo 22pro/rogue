@@ -1,12 +1,15 @@
 extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
+const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 
 signal leave
 
 var flow: RunFlow
 var selected_id := ""
 var status_msg := ""
+var show_loadout := false
 
 
 func setup(run: RunFlow) -> void:
@@ -23,7 +26,6 @@ func _rebuild() -> void:
 
 	var box := Kit.page(self)
 	var weapon := flow.current_weapon()
-	var profile := flow.build_profile()
 
 	var head := Kit.row(10)
 	head.add_child(Kit.label(flow.room_type_label(flow.room_type), 30, Color("f0e2c4")))
@@ -32,8 +34,22 @@ func _rebuild() -> void:
 	head.add_child(Kit.badge("旧铜币 %d" % flow.coins, Color("e6c98a")))
 	head.add_child(Kit.badge("残屑 %d" % int(flow.meta.get("scrap", 0)), Color("c8c0b4")))
 	head.add_child(Kit.badge("%s（%d槽）" % [str(weapon.get("name", "")), flow.chain_slot_cap()], Color("d9d0c2")))
-	head.add_child(Kit.badge("流派：%s" % str(profile.get("label", "待成型")), Color("9cc4ff")))
+	var toggle_btn := Kit.button("收起武器链" if show_loadout else "调整武器链 / 背包", 36)
+	toggle_btn.custom_minimum_size = Vector2(170, 36)
+	toggle_btn.pressed.connect(func():
+		show_loadout = not show_loadout
+		call_deferred("_rebuild")
+	)
+	head.add_child(toggle_btn)
 	box.add_child(head)
+
+	if show_loadout:
+		var l_panel := Kit.card(true, "blue")
+		var loadout := LoadoutPanelScript.new()
+		loadout.setup(flow, false)
+		loadout.changed.connect(func(): call_deferred("_rebuild"))
+		l_panel.add_child(loadout)
+		box.add_child(l_panel)
 
 	if status_msg != "":
 		box.add_child(Kit.label(status_msg, 15, Color("f2d08b")))
@@ -112,16 +128,24 @@ func _build_reward(box: VBoxContainer) -> void:
 		return
 
 	if flow.reward_room_mode == "":
-		box.add_child(Kit.label("桌上摆着三只没上锁的盒子。只能掀开其中一只。", 16, Color("d9d0c2")))
-		var row := Kit.row(12)
-		row.add_child(_reward_dir_card("流派武器匣", "按当前构筑倾向开启二选一武器掉落（绿色异物起）。", "blue", "weapon"))
-		row.add_child(_reward_dir_card("秘物连携箱", "开启三选一连携掉落（绿色异物起）。", "purple", "link"))
-		row.add_child(_reward_dir_card("旧铜币暗袋", "直接拿走 +45 枚旧铜币，留着去异界商店选购。", "orange", "coins"))
-		box.add_child(row)
+		var min_r := flow.reward_room_min_rarity()
+		var r_name := Kit.rarity_name(min_r)
+		var r_coins := flow.reward_room_coins()
+		box.add_child(Kit.label("桌上摆着四只没上锁的盒子。第 %d 层保底品质为【%s】起，只能掀开其中一只。" % [flow.floor, r_name], 16, Color("d9d0c2")))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 10)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(_reward_dir_card("兵械遗匣", "开启二选一武器掉落（%s起）。" % r_name, min_r, "weapon"))
+		grid.add_child(_reward_dir_card("秘物连携箱", "开启三选一连携掉落（%s起）。" % r_name, min_r, "link"))
+		grid.add_child(_reward_dir_card("遗物被动箱", "开启三选一被动掉落（%s起）。" % r_name, min_r, "passive"))
+		grid.add_child(_reward_dir_card("旧铜币暗袋", "直接拿走 +%d 枚旧铜币，留着去异界商店选购。" % r_coins, "orange", "coins"))
+		box.add_child(grid)
 		return
 
 	if flow.reward_room_mode == "weapon":
-		box.add_child(Kit.label("流派武器匣 · 择一替换", 22, Color("f0e2c4")))
+		box.add_child(Kit.label("兵械遗匣 · 择一替换", 22, Color("f0e2c4")))
 		var cards := Kit.row(12)
 		for w in flow.weapon_choices:
 			cards.add_child(_weapon_reward_card(w))
@@ -132,11 +156,13 @@ func _build_reward(box: VBoxContainer) -> void:
 		box.add_child(pick_w)
 		return
 
-	if flow.reward_room_mode == "link":
-		box.add_child(Kit.label("秘物连携箱 · 三选一", 22, Color("f0e2c4")))
+	if flow.reward_room_mode == "link" or flow.reward_room_mode == "passive":
+		var is_pas := flow.reward_room_mode == "passive"
+		box.add_child(Kit.label(("遗物被动箱 · 三选一" if is_pas else "秘物连携箱 · 三选一"), 22, Color("f0e2c4")))
 		var cards := Kit.row(12)
-		for item in flow.link_choices:
-			cards.add_child(_link_choice_card(item))
+		var pool: Array = flow.passive_choices if is_pas else flow.link_choices
+		for item in pool:
+			cards.add_child(_link_choice_card(item, is_pas))
 		box.add_child(cards)
 		var pick_l := Kit.button("收入行囊", 44)
 		pick_l.disabled = selected_id == ""
@@ -278,11 +304,10 @@ func _weapon_reward_card(w: Dictionary) -> Control:
 	head.add_child(Kit.weapon_icon(w, 44))
 	var col := Kit.column(2)
 	col.add_child(Kit.label("[%s] %s（%d 槽）" % [Kit.rarity_name(r), str(w.get("name", "")), int(w.get("link_slots", 4))], 18, Kit.rarity_color(r)))
-	col.add_child(Kit.label(Kit.archetype_text(w), 13, Color("9eb3cc")))
 	head.add_child(col)
 	body.add_child(head)
 	body.add_child(Kit.label("伤 %d · 间隔 %s · 暴 %s" % [int(w.base_damage), Kit.seconds(float(w.attack_interval)), Kit.percent(float(w.crit_chance))], 14))
-	body.add_child(Kit.label("特性：%s" % str(w.get("trait_text", "")), 13, Color("9fe0b0")))
+	body.add_child(GlossaryScript.weapon_trait_pills(w, Kit.db()))
 	var mark := Kit.button("已选中" if wid == selected_id else "选中", 36)
 	mark.pressed.connect(func():
 		selected_id = wid
@@ -293,15 +318,16 @@ func _weapon_reward_card(w: Dictionary) -> Control:
 	return panel
 
 
-func _link_choice_card(item: Dictionary) -> Control:
+func _link_choice_card(item: Dictionary, is_passive := false) -> Control:
 	var id := str(item.get("id", ""))
 	var r := str(item.get("rarity", "white"))
 	var panel := Kit.card(id == selected_id, r)
 	var body := Kit.column(6)
 	var line := Kit.row(8)
-	line.add_child(Kit.link_swatch(item, 32))
+	line.add_child(Kit.passive_swatch(item, 32) if is_passive else Kit.link_swatch(item, 32))
 	line.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(r), str(item.get("name", ""))], 18, Kit.rarity_color(r)))
 	body.add_child(line)
+	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
 	body.add_child(Kit.label(str(item.get("effect_text", "")), 14, Color("f3ecdf")))
 	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
 	var mark := Kit.button("已选中" if id == selected_id else "选中", 36)

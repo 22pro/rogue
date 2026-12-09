@@ -48,13 +48,11 @@ func _ready() -> void:
 		var panel := Kit.card(false, "red" if flow.outer_god_cleared else "")
 		var col := Kit.column(6)
 		var w := flow.current_weapon()
-		var profile := flow.build_profile()
 		col.add_child(Kit.label("本局总结", 20, Color("f2d08b")))
-		col.add_child(Kit.label("最终武器：[%s] %s（%d 槽） · 流派：%s" % [
+		col.add_child(Kit.label("最终武器：[%s] %s（%d 槽）" % [
 			Kit.rarity_name(str(w.get("rarity", "white"))),
 			str(w.get("name", "")),
 			flow.chain_slot_cap(),
-			str(profile.get("label", "待成型")),
 		], 15))
 		col.add_child(Kit.label("当前残屑总额：%d · 剩余旧铜币：%d · 装备被动 %d 件 · 击败精英 %d" % [
 			int(flow.meta.get("scrap", 0)),

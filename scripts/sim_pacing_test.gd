@@ -286,7 +286,7 @@ func _pick_best_weapon(flow: RunFlow) -> String:
 	var best_score := float(cur_r) * 10.0 + float(flow.chain_slot_cap()) * 3.0
 	for w in flow.weapon_choices:
 		var locked := bool(w.get("slot_locked", false))
-		var eff_slots := int(w.link_slots) if locked else mini(int(w.link_slots) + flow.weapon_bonus_slots, 10)
+		var eff_slots := int(w.link_slots) if locked else mini(int(w.link_slots) + flow.bonus_slots_for(str(w.id)), 10)
 		var sc := float(LootSystem.rarity_index(str(w.rarity))) * 10.0 + float(eff_slots) * 3.0 + (8.0 if locked else 0.0)
 		if sc > best_score:
 			best_score = sc
