@@ -95,10 +95,19 @@ static func label_fit(text: String, size := 16, color := Color("f3ecdf")) -> Lab
 	return node
 
 
+static func play_sfx(id: String) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		var sfx := tree.root.get_node_or_null("SfxPlayer")
+		if sfx != null and sfx.has_method("play"):
+			sfx.play(id)
+
+
 static func button(text: String, min_height := 42) -> Button:
 	var node := Button.new()
 	node.text = text
 	node.custom_minimum_size = Vector2(0, min_height)
+	node.pressed.connect(func(): play_sfx("click"))
 	return node
 
 

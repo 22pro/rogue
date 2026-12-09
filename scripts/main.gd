@@ -6,6 +6,8 @@ const BattleScreen = preload("res://scripts/ui/battle_screen.gd")
 const RewardScreen = preload("res://scripts/ui/reward_screen.gd")
 const ResultScreen = preload("res://scripts/ui/result_screen.gd")
 const NonCombatScreen = preload("res://scripts/ui/non_combat_screen.gd")
+const TutorialScreen = preload("res://scripts/ui/tutorial_screen.gd")
+const CodexScreen = preload("res://scripts/ui/codex_screen.gd")
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 var flow: RunFlow
@@ -66,15 +68,37 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode == "prep" or shot_mode == "battle":
+	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "reward_weapon":
 		_start_run()
-		if shot_mode == "battle":
+		if shot_mode == "prep10":
+			flow.equip_new_weapon("weapon_unspoken_choir")
+			for lid in [
+				"link_brass_mag", "link_chapel_clasp", "link_abyss_ink_bottle", "link_corrupt_nucleus", "link_blood_altar_chalice",
+				"link_mirror_shard", "link_silver_rail", "link_echo_prism", "link_reverse_needle", "link_wax_seal",
+			]:
+				flow.equip_link(flow._add_link(lid))
+			flow.active_enemy_id = "ab_mold_guest_spore"
+			_show_prep()
+		elif shot_mode == "battle":
+			for lid in ["link_brass_mag", "link_chapel_clasp", "link_salt_packet", "link_empty_vial"]:
+				flow.equip_link(flow._add_link(lid))
 			flow.confirm_prep()
 			_show_battle()
+		elif shot_mode == "reward_weapon":
+			flow.phase = "reward_weapon"
+			flow.weapon_choices = [GameData.db.weapon("weapon_abyssal_monolith"), GameData.db.weapon("weapon_nether_harp")]
+			_show_reward()
 		else:
 			_show_prep()
+	elif shot_mode == "tutorial":
+		_show_tutorial()
+	elif shot_mode == "codex":
+		_show_codex()
 	else:
-		_show_house()
+		if not bool(MetaState.data.get("tutorial_done", false)):
+			_show_tutorial()
+		else:
+			_show_house()
 	if shot_mode != "":
 		_capture_and_quit()
 
@@ -93,6 +117,8 @@ func _read_shot() -> void:
 	if index >= 0 and index + 1 < args.size():
 		shot_mode = str(args[index + 1])
 		MetaState.reset_progress()
+		if shot_mode != "tutorial":
+			MetaState.data.tutorial_done = true
 
 
 func _capture_and_quit() -> void:
@@ -166,6 +192,23 @@ func _show_house() -> void:
 	_use_house_bg()
 	var screen := HouseScreen.new()
 	screen.start_run.connect(func(): call_deferred("_start_run"))
+	screen.open_codex.connect(func(): call_deferred("_show_codex"))
+	screen.open_tutorial.connect(func(): call_deferred("_show_tutorial"))
+	_mount(screen)
+
+
+func _show_tutorial() -> void:
+	_use_house_bg()
+	var screen := TutorialScreen.new()
+	screen.setup(not bool(MetaState.data.get("tutorial_done", false)))
+	screen.finished.connect(func(): call_deferred("_show_house"))
+	_mount(screen)
+
+
+func _show_codex() -> void:
+	_use_house_bg()
+	var screen := CodexScreen.new()
+	screen.closed.connect(func(): call_deferred("_show_house"))
 	_mount(screen)
 
 

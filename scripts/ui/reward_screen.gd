@@ -255,6 +255,7 @@ func _pick() -> void:
 	elif flow.phase == "reward_weapon":
 		ok = flow.pick_weapon_offer(selected_id)
 	if ok:
+		Kit.play_sfx("reward")
 		selected_id = ""
 		advance.emit()
 

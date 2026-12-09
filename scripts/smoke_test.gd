@@ -7,8 +7,11 @@ const BattleScreenScript = preload("res://scripts/ui/battle_screen.gd")
 const RewardScreenScript = preload("res://scripts/ui/reward_screen.gd")
 const NonCombatScreenScript = preload("res://scripts/ui/non_combat_screen.gd")
 const ResultScreenScript = preload("res://scripts/ui/result_screen.gd")
+const TutorialScreenScript = preload("res://scripts/ui/tutorial_screen.gd")
+const CodexScreenScript = preload("res://scripts/ui/codex_screen.gd")
 const GameDataScript = preload("res://scripts/autoload/game_data.gd")
 const MetaStateScript = preload("res://scripts/autoload/meta_state.gd")
+const SfxPlayerScript = preload("res://scripts/autoload/sfx_player.gd")
 
 var failures: Array = []
 
@@ -22,6 +25,10 @@ func _initialize() -> void:
 		var ms: Node = MetaStateScript.new()
 		ms.name = "MetaState"
 		root.add_child(ms)
+	if root.get_node_or_null("SfxPlayer") == null:
+		var sfx: Node = SfxPlayerScript.new()
+		sfx.name = "SfxPlayer"
+		root.add_child(sfx)
 	var code := await _run()
 	quit(code)
 
@@ -487,6 +494,35 @@ func _check_ui_screens(db: Content) -> void:
 		await process_frame
 		_check(res_scr.get_child_count() > 0, "ResultScreen (%s) 成功构建 UI 树" % str(cleared_flag))
 		res_scr.free()
+
+	# 7. SfxPlayer + MetaState 收集与静音 + TutorialScreen + CodexScreen
+	var sfx_node := root.get_node_or_null("SfxPlayer")
+	_check(sfx_node != null and sfx_node.streams.size() == 9, "SfxPlayer 程序化合成 9 种复古音效")
+	sfx_node.play("crit")
+	var ms_node := root.get_node_or_null("MetaState")
+	ms_node.reset_progress()
+	_check(ms_node.toggle_mute() and sfx_node.is_muted(), "静音开关同步至 SfxPlayer 与存档")
+	ms_node.toggle_mute()
+	ms_node.mark_seen("enemies", "ab_mold_guest_spore")
+	_check(ms_node.is_seen("enemies", "ab_mold_guest_spore"), "MetaState 图鉴遭遇记录生效")
+	var pre_scrap := int(ms_node.data.scrap)
+	var tut: Control = TutorialScreenScript.new()
+	tut.setup(true)
+	root.add_child(tut)
+	await process_frame
+	_check(tut.get_child_count() > 0, "TutorialScreen 序章成功构建 UI 树")
+	tut._complete_tutorial()
+	_check(bool(ms_node.data.tutorial_done) and int(ms_node.data.scrap) == pre_scrap + 2, "完成序章获得 +2 残屑且记录状态")
+	tut.free()
+
+	var codex: Control = CodexScreenScript.new()
+	root.add_child(codex)
+	for ti in 4:
+		codex.tab_index = ti
+		codex._rebuild()
+		await process_frame
+		_check(codex.get_child_count() > 0, "CodexScreen 页签 %d 成功构建" % ti)
+	codex.free()
 
 
 func _check(cond: bool, message: String) -> void:

@@ -65,9 +65,19 @@ func _build() -> void:
 	timer_label = Kit.badge("0.0 秒", Color("9cc4ff")).get_child(0) as Label
 	header.add_child(timer_label.get_parent())
 	speed_btn = Kit.button("倍速 1x", 36)
-	speed_btn.custom_minimum_size = Vector2(110, 36)
+	speed_btn.custom_minimum_size = Vector2(106, 36)
 	speed_btn.pressed.connect(_cycle_speed)
 	header.add_child(speed_btn)
+	var ms := Kit.meta_node()
+	var mute_txt := "声音：静音" if (ms != null and bool(ms.data.get("muted", false))) else "声音：开"
+	var mute_btn := Kit.button(mute_txt, 36)
+	mute_btn.custom_minimum_size = Vector2(106, 36)
+	mute_btn.pressed.connect(func():
+		if ms != null and ms.has_method("toggle_mute"):
+			var muted_now: bool = bool(ms.toggle_mute())
+			mute_btn.text = "声音：静音" if muted_now else "声音：开"
+	)
+	header.add_child(mute_btn)
 	var skip := Kit.button("跳过结算", 36)
 	skip.custom_minimum_size = Vector2(120, 36)
 	skip.pressed.connect(_skip)
@@ -269,8 +279,9 @@ func _animate_event(event: Dictionary) -> void:
 		_dash_sprite(player_sprite, 18.0)
 		_hit_flash(enemy_sprite, -6.0)
 		_pulse_chain_nodes()
+		var is_crit := bool(event.get("is_crit", false))
+		Kit.play_sfx("crit" if is_crit else "fire")
 		if amount > 0:
-			var is_crit := bool(event.get("is_crit", false))
 			var tag := "暴击 -%d!" % amount if is_crit else "-%d" % amount
 			var col := Color("ffcf5c") if is_crit else Color("f3ecdf")
 			_spawn_float_text(enemy_float_anchor, tag, col, 22 if is_crit else 18)
@@ -278,6 +289,7 @@ func _animate_event(event: Dictionary) -> void:
 			_spawn_float_text(enemy_float_anchor, "延后!", Color("7be3ff"), 14, 24.0)
 	elif kind == "dot":
 		_hit_flash(enemy_sprite, -3.0)
+		Kit.play_sfx("corrupt")
 		if amount > 0:
 			_spawn_float_text(enemy_float_anchor, "腐化 -%d" % amount, Color("b7ff8f"), 16)
 	elif kind == "enemy":
@@ -286,6 +298,7 @@ func _animate_event(event: Dictionary) -> void:
 			_hit_flash(player_sprite, 6.0)
 			var loss := int(event.get("hp_loss", amount))
 			var abs_val := int(event.get("absorbed", 0))
+			Kit.play_sfx("hurt" if loss > 0 else "armor")
 			if loss > 0:
 				_spawn_float_text(player_float_anchor, "-%d" % loss, Color("ff7875"), 18)
 			if abs_val > 0:
@@ -388,6 +401,8 @@ func _finish() -> void:
 	if done:
 		return
 	done = true
+	if not skipped:
+		Kit.play_sfx("victory" if bool(flow.last_result.get("win", false)) else "defeat")
 	if ticker:
 		ticker.stop()
 	finished.emit()

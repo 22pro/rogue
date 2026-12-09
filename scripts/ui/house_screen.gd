@@ -3,6 +3,8 @@ extends Control
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 signal start_run
+signal open_codex
+signal open_tutorial
 
 var _note := ""
 
@@ -35,8 +37,23 @@ func _rebuild() -> void:
 	var status_row := Kit.row(8)
 	status_row.add_child(Kit.badge("残屑 %d" % int(ms.data.scrap), Color("f2d08b")))
 	status_row.add_child(Kit.badge("通关 %d 次" % int(ms.data.get("runs_cleared", 0)), Color("b7d9b2")))
+	var codex_btn := Kit.button("异物图鉴", 38)
+	codex_btn.custom_minimum_size = Vector2(106, 38)
+	codex_btn.pressed.connect(func(): open_codex.emit())
+	status_row.add_child(codex_btn)
+	var tut_btn := Kit.button("调查指南", 38)
+	tut_btn.custom_minimum_size = Vector2(106, 38)
+	tut_btn.pressed.connect(func(): open_tutorial.emit())
+	status_row.add_child(tut_btn)
+	var mute_btn := Kit.button("声音：静音" if bool(ms.data.get("muted", false)) else "声音：开", 38)
+	mute_btn.custom_minimum_size = Vector2(106, 38)
+	mute_btn.pressed.connect(func():
+		ms.toggle_mute()
+		call_deferred("_rebuild")
+	)
+	status_row.add_child(mute_btn)
 	var go_top := Kit.button("推门出发", 44)
-	go_top.custom_minimum_size = Vector2(150, 44)
+	go_top.custom_minimum_size = Vector2(130, 44)
 	go_top.pressed.connect(func(): start_run.emit())
 	status_row.add_child(go_top)
 	top_bar.add_child(status_row)

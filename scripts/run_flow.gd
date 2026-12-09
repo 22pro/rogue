@@ -89,6 +89,19 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
 	outer_god_id = ""
 	outer_god_cleared = false
 	active_enemy_id = ""
+	_record_seen("weapons", weapon_id)
+	_record_seen("enemies", current_enemy_id())
+
+
+func _record_seen(category: String, id: String) -> void:
+	if id == "":
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var ms := tree.root.get_node_or_null("MetaState")
+	if ms != null and ms.has_method("mark_seen"):
+		ms.mark_seen(category, id)
 
 
 func _meta_has(id: String) -> bool:
@@ -390,6 +403,7 @@ func equip_new_weapon(new_id: String) -> bool:
 	if not db.weapons.has(new_id):
 		return false
 	weapon_id = new_id
+	_record_seen("weapons", new_id)
 	# 保留尽可能多的连携；超出新武器槽位上限的尾部退回持有列表，不丢道具
 	var cap := chain_slot_cap()
 	while chain.size() > cap:
@@ -400,6 +414,7 @@ func equip_new_weapon(new_id: String) -> bool:
 func confirm_prep() -> bool:
 	if not can_confirm():
 		return false
+	_record_seen("enemies", current_enemy_id())
 	entry_hp = hp
 	var rng_fight := RandomNumberGenerator.new()
 	rng_fight.seed = rng.randi()
@@ -914,12 +929,14 @@ func _choice_has(choices: Array, id: String) -> bool:
 func _add_link(id: String) -> String:
 	var uid := _next_uid()
 	owned_links.append({"uid": uid, "id": id})
+	_record_seen("links", id)
 	return uid
 
 
 func _add_passive(id: String) -> String:
 	var uid := _next_uid()
 	owned_passives.append({"uid": uid, "id": id})
+	_record_seen("passives", id)
 	return uid
 
 

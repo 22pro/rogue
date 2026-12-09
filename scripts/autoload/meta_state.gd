@@ -11,6 +11,12 @@ var data := {
 	"altar_passive": "",
 	"runs_cleared": 0,
 	"outer_gods_defeated": [],
+	"muted": false,
+	"tutorial_done": false,
+	"seen_weapons": [],
+	"seen_links": [],
+	"seen_passives": [],
+	"seen_enemies": [],
 }
 var rng := RandomNumberGenerator.new()
 
@@ -45,6 +51,15 @@ func load_state() -> void:
 	data.altar_passive = str(file.get_value("meta", "altar_passive", ""))
 	data.runs_cleared = int(file.get_value("meta", "runs_cleared", 0))
 	data.outer_gods_defeated = _as_array(file.get_value("meta", "outer_gods_defeated", []))
+	data.muted = bool(file.get_value("meta", "muted", false))
+	data.tutorial_done = bool(file.get_value("meta", "tutorial_done", false))
+	data.seen_weapons = _as_array(file.get_value("meta", "seen_weapons", []))
+	data.seen_links = _as_array(file.get_value("meta", "seen_links", []))
+	data.seen_passives = _as_array(file.get_value("meta", "seen_passives", []))
+	data.seen_enemies = _as_array(file.get_value("meta", "seen_enemies", []))
+	var sfx := get_node_or_null("/root/SfxPlayer")
+	if sfx != null and sfx.has_method("set_muted"):
+		sfx.set_muted(bool(data.muted))
 
 
 func save_state() -> void:
@@ -59,6 +74,12 @@ func save_state() -> void:
 	file.set_value("meta", "altar_passive", str(data.altar_passive))
 	file.set_value("meta", "runs_cleared", int(data.runs_cleared))
 	file.set_value("meta", "outer_gods_defeated", PackedStringArray(data.outer_gods_defeated))
+	file.set_value("meta", "muted", bool(data.muted))
+	file.set_value("meta", "tutorial_done", bool(data.tutorial_done))
+	file.set_value("meta", "seen_weapons", PackedStringArray(data.seen_weapons))
+	file.set_value("meta", "seen_links", PackedStringArray(data.seen_links))
+	file.set_value("meta", "seen_passives", PackedStringArray(data.seen_passives))
+	file.set_value("meta", "seen_enemies", PackedStringArray(data.seen_enemies))
 	file.save("user://meta.cfg")
 
 
@@ -74,8 +95,54 @@ func reset_progress() -> void:
 		"altar_passive": "",
 		"runs_cleared": 0,
 		"outer_gods_defeated": [],
+		"muted": false,
+		"tutorial_done": false,
+		"seen_weapons": [],
+		"seen_links": [],
+		"seen_passives": [],
+		"seen_enemies": [],
 	}
+	var sfx := get_node_or_null("/root/SfxPlayer")
+	if sfx != null and sfx.has_method("set_muted"):
+		sfx.set_muted(false)
 	save_state()
+
+
+func toggle_mute() -> bool:
+	data.muted = not bool(data.get("muted", false))
+	var sfx := get_node_or_null("/root/SfxPlayer")
+	if sfx != null and sfx.has_method("set_muted"):
+		sfx.set_muted(bool(data.muted))
+	save_state()
+	return bool(data.muted)
+
+
+func mark_tutorial_done() -> void:
+	if not bool(data.get("tutorial_done", false)):
+		data.tutorial_done = true
+		data.scrap = int(data.get("scrap", 0)) + 2
+		save_state()
+
+
+func mark_seen(category: String, id: String) -> void:
+	if id == "":
+		return
+	var key := "seen_" + category
+	if not data.has(key):
+		return
+	var arr: Array = data[key]
+	if not arr.has(id):
+		arr.append(id)
+		data[key] = arr
+		save_state()
+
+
+func is_seen(category: String, id: String) -> bool:
+	var key := "seen_" + category
+	if not data.has(key):
+		return false
+	var arr: Array = data[key]
+	return arr.has(id)
 
 
 func has_upgrade(id: String) -> bool:
