@@ -1,36 +1,52 @@
 {
-  "_note": "第二层选路骨架，依据数值口径草稿第 2 节和第 7 节，全部未锁。第一层不在这里，仍是线性 5 关。allowed 是这一步允许的房型；非战斗房（rest / reward / shop）在骨架里只记录房型并直接进入下一步，具体效果等口径锁定后再接。",
+  "_note": "1-3层完整10深度选路骨架：第1层即开放五种房型与二选一选路。",
   "floors": {
+    "1": {
+      "depths": [
+        { "depth": 1, "allowed": ["fight"] },
+        { "depth": 2, "allowed": ["fight", "reward"] },
+        { "depth": 3, "allowed": ["fight", "shop"] },
+        { "depth": 4, "allowed": ["fight", "elite"] },
+        { "depth": 5, "allowed": ["fight", "rest", "shop"] },
+        { "depth": 6, "allowed": ["fight", "elite", "reward"] },
+        { "depth": 7, "allowed": ["fight", "shop", "reward"] },
+        { "depth": 8, "allowed": ["fight", "rest"] },
+        { "depth": 9, "allowed": ["fight", "rest", "elite"] },
+        { "depth": 10, "allowed": ["boss"] }
+      ],
+      "elite_per_path_max": 2,
+      "no_consecutive_rest": true
+    },
     "2": {
       "depths": [
         { "depth": 1, "allowed": ["fight"] },
         { "depth": 2, "allowed": ["fight", "reward"] },
-        { "depth": 3, "allowed": ["fight"] },
+        { "depth": 3, "allowed": ["fight", "shop"] },
         { "depth": 4, "allowed": ["fight", "elite"] },
-        { "depth": 5, "allowed": ["fight", "shop"] },
-        { "depth": 6, "allowed": ["fight", "elite"] },
-        { "depth": 7, "allowed": ["fight", "reward"] },
+        { "depth": 5, "allowed": ["fight", "shop", "rest"] },
+        { "depth": 6, "allowed": ["fight", "elite", "reward"] },
+        { "depth": 7, "allowed": ["fight", "reward", "shop"] },
         { "depth": 8, "allowed": ["fight", "rest"] },
-        { "depth": 9, "allowed": ["fight", "rest"] },
+        { "depth": 9, "allowed": ["fight", "rest", "elite"] },
         { "depth": 10, "allowed": ["boss"] }
       ],
-      "elite_per_path_max": 1,
+      "elite_per_path_max": 2,
       "no_consecutive_rest": true
     },
     "3": {
       "depths": [
         { "depth": 1, "allowed": ["fight"] },
         { "depth": 2, "allowed": ["fight", "reward"] },
-        { "depth": 3, "allowed": ["fight"] },
+        { "depth": 3, "allowed": ["fight", "shop"] },
         { "depth": 4, "allowed": ["fight", "elite"] },
-        { "depth": 5, "allowed": ["fight", "shop"] },
-        { "depth": 6, "allowed": ["fight", "elite"] },
-        { "depth": 7, "allowed": ["fight", "reward"] },
+        { "depth": 5, "allowed": ["fight", "shop", "rest"] },
+        { "depth": 6, "allowed": ["fight", "elite", "reward"] },
+        { "depth": 7, "allowed": ["fight", "reward", "shop"] },
         { "depth": 8, "allowed": ["fight", "rest"] },
-        { "depth": 9, "allowed": ["fight", "rest"] },
+        { "depth": 9, "allowed": ["fight", "rest", "elite"] },
         { "depth": 10, "allowed": ["boss"] }
       ],
-      "elite_per_path_max": 1,
+      "elite_per_path_max": 2,
       "no_consecutive_rest": true
     }
   }

@@ -10,6 +10,7 @@ var floor_sizes := {}
 var floor_routes := {}
 var fusions: Array = []
 var balance := {}
+var weapon_list: Array = []
 var link_list: Array = []
 var passive_list: Array = []
 var errors: PackedStringArray = []
@@ -21,23 +22,49 @@ const OPTIONAL_ICON_ALIASES := {
 	"pas_dry_ink": ["passive_dry_ink_bottle"],
 }
 
+const VALID_ARCHETYPES := {
+	"rapid": true,
+	"crit": true,
+	"dot": true,
+	"control": true,
+	"armor": true,
+}
+
 const EFFECT_TYPES := {
 	"add_damage": true,
 	"mul_damage": true,
 	"add_interval": true,
 	"mul_interval": true,
 	"add_crit": true,
+	"add_crit_mult": true,
 	"multicast": true,
 	"tag": true,
 	"on_hit_dot": true,
+	"dot_detonate": true,
+	"delay_enemy": true,
+	"on_fire_armor": true,
+	"armor_burst": true,
+	"shred_armor": true,
+	"amplify_next": true,
+	"echo_prev": true,
+	"first_slot_bonus": true,
+	"last_slot_bonus": true,
+	"conditional_vs_dot": true,
 	"max_hp_bonus": true,
 	"combat_start_armor": true,
 	"dot_dps_bonus": true,
+	"dot_ramp": true,
 	"reward_weight_bias": true,
 	"on_kill_heal": true,
 	"incoming_damage_cap_ratio": true,
 	"mul_damage_vs_tag": true,
 	"on_hurt_interval_mul": true,
+	"on_delay_armor": true,
+	"crit_grant_armor": true,
+	"chain_length_dmg": true,
+	"thorns_armor": true,
+	"first_shot_double": true,
+	"steal_armor_periodic": true,
 }
 
 
@@ -51,19 +78,20 @@ func load_all() -> void:
 	var fusion_doc = _read("res://data/fusions.json")
 	balance = _read("res://data/balance.json")
 	floor_routes = _read("res://data/floor_routes.json").get("floors", {})
-	weapons = _index(weapon_doc.get("items", []))
-	links = _index(link_doc.get("items", []))
-	passives = _index(passive_doc.get("items", []))
+	weapon_list = weapon_doc.get("items", [])
+	link_list = link_doc.get("items", [])
+	passive_list = passive_doc.get("items", [])
+	weapons = _index(weapon_list)
+	links = _index(link_list)
+	passives = _index(passive_list)
 	enemies = _index(enemy_doc.get("items", []))
 	rooms = {}
 	floor_sizes = {}
-	for room in room_doc.get("items", []):
-		var floor = int(room.get("floor", 1))
-		rooms[_room_key(floor, int(room.stage))] = room
-		floor_sizes[floor] = int(floor_sizes.get(floor, 0)) + 1
+	for room_row in room_doc.get("items", []):
+		var floor_num = int(room_row.get("floor", 1))
+		rooms[_room_key(floor_num, int(room_row.stage))] = room_row
+		floor_sizes[floor_num] = int(floor_sizes.get(floor_num, 0)) + 1
 	fusions = fusion_doc.get("items", [])
-	link_list = link_doc.get("items", [])
-	passive_list = passive_doc.get("items", [])
 	_validate()
 
 
@@ -83,138 +111,120 @@ func enemy(id: String) -> Dictionary:
 	return enemies.get(id, {})
 
 
-func _room_key(floor: int, stage: int) -> String:
-	return "%d:%d" % [floor, stage]
+func weapons_by_warehouse_tier(allow_mid: bool) -> Array:
+	var out: Array = []
+	for w in weapon_list:
+		var wt := str(w.get("warehouse_tier", "drop_only"))
+		if wt == "primary" or (allow_mid and wt == "mid"):
+			out.append(w)
+	return out
 
 
-func room(stage: int, floor: int = 1) -> Dictionary:
-	var key = _room_key(floor, stage)
-	if rooms.has(key):
-		return rooms[key]
-	# 房间行还没写进 rooms.json 时，已有选路规则的层按选路深度给出骨架房间。
-	# 不往 rooms.json 加行。这一层一旦有房间行，就只认房间行。
-	if int(floor_sizes.get(floor, 0)) > 0:
-		return {}
-	var allowed = allowed_room_types(floor, stage)
-	if allowed.is_empty():
-		return {}
-	return {
-		"floor": floor,
-		"stage": stage,
-		"name": "",
-		"enemy_id": "",
-		"boss": allowed.has("boss"),
-		"placeholder": true,
-	}
+func _room_key(floor_num: int, stage: int) -> String:
+	return "%d:%d" % [floor_num, stage]
 
 
-func floor_stage_count(floor: int) -> int:
-	var count = int(floor_sizes.get(floor, 0))
-	if count > 0:
-		return count
-	var max_depth := 0
-	for row in route_rule(floor).get("depths", []):
-		max_depth = max(max_depth, int(row.get("depth", 0)))
-	return max_depth
+func room(stage: int, floor_num: int = 1) -> Dictionary:
+	return rooms.get(_room_key(floor_num, stage), {})
 
 
-func route_rule(floor: int) -> Dictionary:
-	return floor_routes.get(str(floor), {})
+func floor_stage_count(floor_num: int) -> int:
+	return int(floor_sizes.get(floor_num, 0))
 
 
-func allowed_room_types(floor: int, depth: int) -> Array:
-	for row in route_rule(floor).get("depths", []):
+func route_rule(floor_num: int) -> Dictionary:
+	return floor_routes.get(str(floor_num), {})
+
+
+func allowed_room_types(floor_num: int, depth: int) -> Array:
+	for row in route_rule(floor_num).get("depths", []):
 		if int(row.get("depth", 0)) == depth:
 			return row.get("allowed", [])
 	return []
 
 
-func has_floor(floor: int) -> bool:
-	return floor_stage_count(floor) > 0
+func has_floor(floor_num: int) -> bool:
+	return floor_stage_count(floor_num) > 0
 
 
-# 权重行可带可选的 floor；没有 floor 的行只给第一层用。
-# 行可用 stage（或 depth）指定单个深度，也可用 depth_from / depth_to 指定一段深度。
-# 第二层起，若当前深度没有单独一行，沿用该层里前一个深度的行（按段起点写即可）。
-func weight_row(stage: int, floor: int = 1) -> Dictionary:
-	for row in balance.get("weights", []):
-		if int(row.get("floor", 1)) != floor:
-			continue
-		if row.has("depth_from") and row.has("depth_to"):
-			if stage >= int(row.depth_from) and stage <= int(row.depth_to):
-				return row
-			continue
-		if int(row.get("stage", row.get("depth", 0))) == stage:
-			return row
-	if floor > 1:
-		# 第二层起，只写每段起点的行：取该层里深度不超过当前深度、且最靠后的一行。
-		var best := {}
-		var best_depth := -1
-		for row in balance.get("weights", []):
-			if int(row.get("floor", 1)) != floor or row.has("depth_from"):
-				continue
-			var row_depth = int(row.get("stage", row.get("depth", 0)))
-			if row_depth <= stage and row_depth > best_depth:
-				best = row
-				best_depth = row_depth
-		if not best.is_empty():
-			return best
-	return {"stage": stage, "floor": floor, "common": 80, "rare": 20, "epic": 0}
+func rarity_name(rarity: String) -> String:
+	return str(balance.get("rarity_names", {}).get(rarity, rarity))
 
 
-func weights_for(stage: int, equipped_passives: Array, floor: int = 1) -> Dictionary:
-	var row = weight_row(stage, floor)
-	var common = int(row.common)
-	var rare = int(row.rare)
-	var epic = int(row.epic)
-	var bias = 0
+func archetype_name(arch: String) -> String:
+	return str(balance.get("archetypes", {}).get(arch, arch))
+
+
+func context_key(floor_num: int, stage: int, room_type: String) -> String:
+	if room_type == "boss" or stage >= floor_stage_count(floor_num):
+		return "%d_boss" % clampi(floor_num, 1, 3)
+	if room_type == "elite":
+		return "%d_elite" % clampi(floor_num, 1, 3)
+	if floor_num == 1:
+		if stage <= 3:
+			return "1_early"
+		if stage <= 6:
+			return "1_mid"
+		return "1_late"
+	return "%d_normal" % clampi(floor_num, 1, 3)
+
+
+func weights_for(floor_num: int, stage: int, room_type: String, equipped_passives: Array) -> Dictionary:
+	var map: Dictionary = balance.get("rarity_weights_by_context", {})
+	var key := context_key(floor_num, stage, room_type)
+	var base: Dictionary = map.get(key, {"white": 60, "green": 30, "blue": 10, "purple": 0, "orange": 0, "red": 0})
+	var out := {}
+	for r in LootSystem.RARITY_ORDER:
+		out[r] = maxi(int(base.get(r, 0)), 0)
+	var bias := 0
 	for item in equipped_passives:
 		for effect in item.get("effects", []):
 			if str(effect.get("type", "")) == "reward_weight_bias":
 				bias += int(effect.get("rare", 0))
-	var shift = mini(bias, common)
-	common -= shift
-	rare += shift
-	return {"common": common, "rare": rare, "epic": epic}
-
-
-func roll_rarity(weights: Dictionary, rng) -> String:
-	var common = int(weights.get("common", 0))
-	var rare = int(weights.get("rare", 0))
-	var epic = int(weights.get("epic", 0))
-	var total = common + rare + epic
-	if total <= 0:
-		return "common"
-	var roll = int(rng.randi_range(1, total))
-	if roll <= common:
-		return "common"
-	if roll <= common + rare:
-		return "rare"
-	return "epic"
-
-
-func roll_offer(pool: Array, weights: Dictionary, rng, count: int) -> Array:
-	var used := {}
-	var result: Array = []
-	for _i in count:
-		var rarity = roll_rarity(weights, rng)
-		var options = _unused(pool, used, rarity)
-		if options.is_empty():
-			options = _unused(pool, used, "")
-		if options.is_empty():
-			break
-		var pick = options[int(rng.randi_range(0, options.size() - 1))]
-		used[str(pick.id)] = true
-		result.append(pick)
-	return result
-
-
-func commons(pool: Array) -> Array:
-	var out: Array = []
-	for item in pool:
-		if str(item.get("rarity", "")) == "common":
-			out.append(item)
+	if bias > 0:
+		# 将偏移优先从低阶（白/绿）挪向高一阶（蓝/紫）
+		var from_white := mini(bias, int(out.white))
+		out.white -= from_white
+		out.blue += from_white
+		var rem := bias - from_white
+		if rem > 0:
+			var from_green := mini(rem, int(out.green))
+			out.green -= from_green
+			out.purple += from_green
 	return out
+
+
+func min_rarity_for(floor_num: int, room_type: String) -> String:
+	if room_type == "boss":
+		return "orange"
+	if room_type == "elite":
+		return "blue"
+	if floor_num >= 3:
+		return "green"
+	return "white"
+
+
+func shop_price_for(item: Dictionary, is_weapon := false) -> int:
+	var prices: Dictionary = balance.get("shop_prices", {})
+	var rarity := str(item.get("rarity", "white"))
+	var base := int(prices.get(rarity, 20))
+	if is_weapon:
+		base = int(round(float(base) * float(prices.get("weapon_mul", 1.35))))
+	return base
+
+
+func upgrade_def(id: String) -> Dictionary:
+	for row in balance.get("upgrades", []):
+		if str(row.get("id", "")) == id:
+			return row
+	return {}
+
+
+func altar_tier_def(level: int) -> Dictionary:
+	for row in balance.get("altar_tiers", []):
+		if int(row.get("level", 0)) == level:
+			return row
+	return {}
 
 
 static func icon_candidates(item: Dictionary) -> PackedStringArray:
@@ -251,23 +261,6 @@ static func resolve_icon_path(item: Dictionary) -> String:
 	return ""
 
 
-func _unused(pool: Array, used: Dictionary, rarity: String) -> Array:
-	var out: Array = []
-	for item in pool:
-		if used.has(str(item.id)):
-			continue
-		if rarity != "" and str(item.get("rarity", "")) != rarity:
-			continue
-		out.append(item)
-	return out
-
-
-func _check_icon(weapon_id: String, icon_name: String) -> void:
-	var icon = str(weapons.get(weapon_id, {}).get("icon", ""))
-	if icon != icon_name:
-		errors.append("%s 应使用图标 %s" % [weapon_id, icon_name])
-
-
 func _index(items: Array) -> Dictionary:
 	var out := {}
 	for item in items:
@@ -288,110 +281,68 @@ func _read(path: String) -> Dictionary:
 
 
 func _validate() -> void:
-	if weapons.size() != 3:
-		errors.append("武器应为 3 把")
-	if links.size() != 12:
-		errors.append("连携应为 12 件")
-	if passives.size() != 12:
-		errors.append("被动应为 12 件")
-	for floor1_enemy in ["enemy_mold_guest", "enemy_hall_shadow", "enemy_pantry_thing", "enemy_side_aisle", "elite_white_glove"]:
-		if not enemies.has(floor1_enemy):
-			errors.append("缺少第一层敌人 %s" % floor1_enemy)
-	if floor_stage_count(1) != 5:
-		errors.append("第一层应为 5 关")
-	if floor_stage_count(2) != 10:
-		errors.append("第二层骨架应为 10 间")
-	for stage in range(1, floor_stage_count(2) + 1):
-		var floor2_row = room(stage, 2)
-		if not enemies.has(str(floor2_row.get("enemy_id", ""))):
-			errors.append("第二层第 %d 间敌人不存在" % stage)
-	if not bool(room(floor_stage_count(2), 2).get("boss", false)):
-		errors.append("第二层最后一间应为当层 Boss")
-	if not weapons.has("weapon_revolver_old"):
-		errors.append("缺少旧左轮")
-	var expect_weights = {
-		1: [80, 20, 0],
-		2: [70, 28, 2],
-		3: [60, 32, 8],
-		4: [50, 35, 15],
-		5: [40, 40, 20],
-	}
-	for stage in expect_weights:
-		var row = weight_row(stage)
-		var got = [int(row.common), int(row.rare), int(row.epic)]
-		if got != expect_weights[stage]:
-			errors.append("第 %d 关权重不对" % stage)
-	for stage in range(1, 6):
-		var room_row = room(stage)
-		if room_row.is_empty():
-			errors.append("缺少第 %d 关" % stage)
-			continue
-		if not enemies.has(str(room_row.enemy_id)):
-			errors.append("第 %d 关敌人不存在" % stage)
-		var scrap = int(room_row.scrap)
-		if stage < 5 and scrap != 1:
-			errors.append("普通关残屑应为 1")
-		if stage == 5 and scrap != 3:
-			errors.append("精英关残屑应为 3")
-		if str(room_row.sprite) == "elite_white_glove_waiter":
-			errors.append("运行时不应引用未提亮的精英图")
-	if str(room(5).get("sprite", "")) != "elite_white_glove_waiter_bright":
-		errors.append("第 5 关应使用提亮精英图")
-	_check_icon("weapon_revolver_old", "weapon_old_revolver")
-	_check_icon("weapon_folding_knife", "weapon_folding_knife")
-	_check_icon("weapon_flashlight_baton", "weapon_flashlight_baton")
-	if str(links.get("link_brass_mag", {}).get("icon", "")) != "link_brass_magazine":
-		errors.append("黄铜弹匣应使用图标 link_brass_magazine")
-	if str(links.get("link_black_tape", {}).get("icon", "")) != "link_black_tape_roll":
-		errors.append("黑胶布卷应使用图标 link_black_tape_roll")
-	if str(links.get("link_copper_pipe", {}).get("icon", "")) != "link_copper_pipe":
-		errors.append("铜管应使用图标 link_copper_pipe")
-	if str(links.get("link_damp_detonator", {}).get("icon", "")) != "link_damp_detonator":
-		errors.append("受潮雷管应使用图标 link_damp_detonator")
-	if str(links.get("link_cracked_lens", {}).get("icon", "")) != "link_cracked_lens":
-		errors.append("裂口镜片应使用图标 link_cracked_lens")
-	if str(links.get("link_salt_packet", {}).get("icon", "")) != "link_coarse_salt_packet":
-		errors.append("粗盐纸包应使用图标 link_coarse_salt_packet")
-	if str(passives.get("pas_stopped_watch", {}).get("icon", "")) != "passive_stopped_pocket_watch":
-		errors.append("停走的怀表应使用图标 passive_stopped_pocket_watch")
-	if str(passives.get("pas_missing_notes", {}).get("icon", "")) != "passive_torn_notebook":
-		errors.append("缺页笔记应使用图标 passive_torn_notebook")
-	if str(passives.get("pas_silver_ring", {}).get("icon", "")) != "passive_polished_silver_ring":
-		errors.append("磨光银戒应使用图标 passive_polished_silver_ring")
-	if str(passives.get("pas_damp_matches", {}).get("icon", "")) != "passive_damp_matches":
-		errors.append("受潮火柴应使用图标 passive_damp_matches")
-	if str(passives.get("pas_faded_photo", {}).get("icon", "")) != "passive_faded_group_photo":
-		errors.append("褪色合影应使用图标 passive_faded_group_photo")
-	if str(passives.get("pas_one_earpiece", {}).get("icon", "")) != "passive_one_sided_earpiece":
-		errors.append("单边听筒应使用图标 passive_one_sided_earpiece")
-	if not FileAccess.file_exists("res://assets/backgrounds/room_battle_01.png"):
-		errors.append("缺少战斗房底图 room_battle_01")
-	for path in [
-		"res://assets/sprites/investigator_idle.png",
-		"res://assets/sprites/enemy_basic_01.png",
-		"res://assets/sprites/enemy_basic_02.png",
-		"res://assets/sprites/elite_white_glove_waiter.png",
-		"res://assets/sprites/elite_white_glove_waiter_bright.png",
-	]:
-		if not FileAccess.file_exists(path):
-			errors.append("缺少图片 %s" % path)
-	for collection in [weapons.values(), link_list, passive_list]:
-		for item in collection:
-			if resolve_icon_path(item) == "":
-				errors.append("缺少图标 %s" % str(item.get("id", "")))
-	var chapel_candidates := icon_candidates(links.get("link_chapel_clasp", {}))
-	if not chapel_candidates.has("link_church_copper_button") or not chapel_candidates.has("church_copper_button"):
-		errors.append("教堂铜扣缺少约定图标名 link_church_copper_button / church_copper_button")
+	if weapon_list.size() < 12:
+		errors.append("武器数量不足（当前 %d）" % weapon_list.size())
+	if link_list.size() < 20:
+		errors.append("连携数量不足（当前 %d）" % link_list.size())
+	if passive_list.size() < 16:
+		errors.append("被动数量不足（当前 %d）" % passive_list.size())
+	for w in weapon_list:
+		var wid := str(w.get("id", ""))
+		if not LootSystem.RARITY_ORDER.has(str(w.get("rarity", ""))):
+			errors.append("武器稀有度非法：%s" % wid)
+		var slots := int(w.get("link_slots", 0))
+		if slots < 3 or slots > 6:
+			errors.append("武器槽位数超出 3~6 范围：%s (%d)" % [wid, slots])
+		_check_archetypes(wid, w.get("archetypes", []))
 	for collection in [link_list, passive_list]:
 		for item in collection:
+			var iid := str(item.get("id", ""))
+			if not LootSystem.RARITY_ORDER.has(str(item.get("rarity", ""))):
+				errors.append("道具稀有度非法：%s" % iid)
+			_check_archetypes(iid, item.get("archetypes", []))
 			if not item.has("name") or not item.has("flavor") or not item.has("effect_text"):
-				errors.append("条目缺中文 %s" % str(item.get("id", "")))
+				errors.append("条目缺中文：%s" % iid)
 			for effect in item.get("effects", []):
-				if not EFFECT_TYPES.has(str(effect.get("type", ""))):
-					errors.append("未知效果 %s" % str(effect.get("type", "")))
-	if int(balance.get("player_max_hp", 0)) != 100:
-		errors.append("玩家生命上限应为 100")
-	if int(balance.get("starting_scrap", 0)) != 2:
-		errors.append("初始残屑应为 2")
-	if str(balance.get("default_weapon_id", "")) != "weapon_revolver_old":
-		errors.append("默认武器应为旧左轮")
+				var etype := str(effect.get("type", ""))
+				if not EFFECT_TYPES.has(etype):
+					errors.append("未知效果 %s (%s)" % [etype, iid])
+	for f in [1, 2, 3]:
+		if floor_stage_count(f) != 10:
+			errors.append("第 %d 层应为 10 间（当前 %d）" % [f, floor_stage_count(f)])
+			continue
+		for s in range(1, 11):
+			var r := room(s, f)
+			if r.is_empty():
+				errors.append("缺少第 %d 层第 %d 间" % [f, s])
+				continue
+			if not enemies.has(str(r.get("enemy_id", ""))):
+				errors.append("第 %d 层第 %d 间敌人不存在：%s" % [f, s, str(r.get("enemy_id", ""))])
+			var by_type = r.get("enemy_id_by_room_type", {})
+			if typeof(by_type) == TYPE_DICTIONARY:
+				for k in by_type:
+					if not enemies.has(str(by_type[k])):
+						errors.append("第 %d 层第 %d 间分支敌人不存在：%s" % [f, s, str(by_type[k])])
+		if not bool(room(10, f).get("boss", false)):
+			errors.append("第 %d 层第 10 间应为 Boss" % f)
+		if route_rule(f).is_empty():
+			errors.append("缺少第 %d 层选路规则" % f)
+	for path in [
+		"res://assets/backgrounds/house_960x540.png",
+		"res://assets/backgrounds/result_victory_960x540.png",
+		"res://assets/backgrounds/result_defeat_960x540.png",
+		"res://assets/backgrounds/route_960x540.png",
+		"res://assets/backgrounds/room_battle_01.png",
+		"res://assets/sprites/investigator_idle.png",
+	]:
+		if not FileAccess.file_exists(path):
+			errors.append("缺少美术文件 %s" % path)
+
+
+func _check_archetypes(id: String, archs) -> void:
+	if not (archs is Array) or archs.is_empty():
+		errors.append("缺少流派标签：%s" % id)
+		return
+	for a in archs:
+		if not VALID_ARCHETYPES.has(str(a)):
+			errors.append("未知流派标签 %s (%s)" % [str(a), id])

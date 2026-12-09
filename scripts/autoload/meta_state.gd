@@ -5,10 +5,11 @@ var data := {
 	"weapon_id": "weapon_revolver_old",
 	"stash_links": [],
 	"stash_passives": [],
-	"upgrade_hp": false,
-	"upgrade_damage": false,
+	"upgrades": {},
+	"altar_level": 1,
 	"altar_link": "",
 	"altar_passive": "",
+	"runs_cleared": 0,
 }
 var rng := RandomNumberGenerator.new()
 
@@ -21,17 +22,27 @@ func _ready() -> void:
 func load_state() -> void:
 	var file := ConfigFile.new()
 	if file.load("user://meta.cfg") != OK:
-		data.scrap = 2
-		data.weapon_id = "weapon_revolver_old"
+		reset_progress()
 		return
 	data.scrap = int(file.get_value("meta", "scrap", 2))
 	data.weapon_id = str(file.get_value("meta", "weapon_id", "weapon_revolver_old"))
 	data.stash_links = _as_array(file.get_value("meta", "stash_links", []))
 	data.stash_passives = _as_array(file.get_value("meta", "stash_passives", []))
-	data.upgrade_hp = bool(file.get_value("meta", "upgrade_hp", false))
-	data.upgrade_damage = bool(file.get_value("meta", "upgrade_damage", false))
+	var saved_upgrades = file.get_value("meta", "upgrades", {})
+	var upgrades_dict := {}
+	if typeof(saved_upgrades) == TYPE_DICTIONARY:
+		for k in saved_upgrades:
+			upgrades_dict[str(k)] = bool(saved_upgrades[k])
+	# 向后兼容旧版 upgrade_hp / upgrade_damage 字段
+	if bool(file.get_value("meta", "upgrade_hp", false)):
+		upgrades_dict["meta_hp_1"] = true
+	if bool(file.get_value("meta", "upgrade_damage", false)):
+		upgrades_dict["meta_damage_1"] = true
+	data.upgrades = upgrades_dict
+	data.altar_level = clampi(int(file.get_value("meta", "altar_level", 1)), 1, 6)
 	data.altar_link = str(file.get_value("meta", "altar_link", ""))
 	data.altar_passive = str(file.get_value("meta", "altar_passive", ""))
+	data.runs_cleared = int(file.get_value("meta", "runs_cleared", 0))
 
 
 func save_state() -> void:
@@ -40,10 +51,11 @@ func save_state() -> void:
 	file.set_value("meta", "weapon_id", str(data.weapon_id))
 	file.set_value("meta", "stash_links", PackedStringArray(data.stash_links))
 	file.set_value("meta", "stash_passives", PackedStringArray(data.stash_passives))
-	file.set_value("meta", "upgrade_hp", bool(data.upgrade_hp))
-	file.set_value("meta", "upgrade_damage", bool(data.upgrade_damage))
+	file.set_value("meta", "upgrades", data.upgrades)
+	file.set_value("meta", "altar_level", int(data.altar_level))
 	file.set_value("meta", "altar_link", str(data.altar_link))
 	file.set_value("meta", "altar_passive", str(data.altar_passive))
+	file.set_value("meta", "runs_cleared", int(data.runs_cleared))
 	file.save("user://meta.cfg")
 
 
@@ -53,17 +65,45 @@ func reset_progress() -> void:
 		"weapon_id": "weapon_revolver_old",
 		"stash_links": [],
 		"stash_passives": [],
-		"upgrade_hp": false,
-		"upgrade_damage": false,
+		"upgrades": {},
+		"altar_level": 1,
 		"altar_link": "",
 		"altar_passive": "",
+		"runs_cleared": 0,
 	}
 	save_state()
+
+
+func has_upgrade(id: String) -> bool:
+	return bool(data.upgrades.get(id, false))
+
+
+func allows_mid_weapons() -> bool:
+	return has_upgrade("meta_warehouse_mid")
 
 
 func choose_weapon(id: String) -> void:
 	data.weapon_id = id
 	save_state()
+
+
+func altar_max_rarity() -> String:
+	var tier := GameData.db.altar_tier_def(int(data.altar_level))
+	return str(tier.get("max_rarity", "white"))
+
+
+func upgrade_altar() -> bool:
+	var next_lvl := int(data.altar_level) + 1
+	var tier := GameData.db.altar_tier_def(next_lvl)
+	if tier.is_empty():
+		return false
+	var cost := int(tier.get("cost", 999))
+	if int(data.scrap) < cost:
+		return false
+	data.scrap = int(data.scrap) - cost
+	data.altar_level = next_lvl
+	save_state()
+	return true
 
 
 func altar_spend() -> bool:
@@ -91,8 +131,10 @@ func altar_refresh() -> bool:
 func altar_take() -> String:
 	if str(data.altar_link) == "":
 		return "没有可选取的结果。"
-	if data.stash_links.size() >= 8 or data.stash_passives.size() >= 8:
-		return "持有已满。"
+	var link_cap := int(GameData.db.balance.get("link_hold_cap", 10))
+	var pas_cap := int(GameData.db.balance.get("passive_hold_cap", 8))
+	if data.stash_links.size() >= link_cap or data.stash_passives.size() >= pas_cap:
+		return "随身背包已满。"
 	data.stash_links.append(str(data.altar_link))
 	data.stash_passives.append(str(data.altar_passive))
 	data.altar_link = ""
@@ -116,30 +158,26 @@ func discard_stash_passive(index: int) -> void:
 
 
 func buy_upgrade(id: String) -> bool:
-	var cost = 3
+	var def := GameData.db.upgrade_def(id)
+	if def.is_empty() or has_upgrade(id):
+		return false
+	var req := str(def.get("requires", ""))
+	if req != "" and not has_upgrade(req):
+		return false
+	var cost := int(def.get("cost", 3))
 	if int(data.scrap) < cost:
 		return false
-	if id == "meta_hp_1":
-		if bool(data.upgrade_hp):
-			return false
-		data.upgrade_hp = true
-	elif id == "meta_damage_1":
-		if bool(data.upgrade_damage):
-			return false
-		data.upgrade_damage = true
-	else:
-		return false
 	data.scrap = int(data.scrap) - cost
+	data.upgrades[id] = true
 	save_state()
 	return true
 
 
 func _roll_altar() -> void:
-	var db = GameData.db
-	var links = db.commons(db.link_list)
-	var passives = db.commons(db.passive_list)
-	data.altar_link = str(links[rng.randi_range(0, links.size() - 1)].id)
-	data.altar_passive = str(passives[rng.randi_range(0, passives.size() - 1)].id)
+	var db := GameData.db
+	var pair := LootSystem.roll_altar_pair(db.link_list, db.passive_list, altar_max_rarity(), rng)
+	data.altar_link = str(pair.link.get("id", ""))
+	data.altar_passive = str(pair.passive.get("id", ""))
 
 
 func _as_array(value) -> Array:

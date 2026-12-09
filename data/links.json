@@ -1,120 +1,317 @@
 {
-  "_note": "连携 12。链上先全部加法，再全部乘法。同屏三张不重复；跨场可再抽到同一件（可持有重复）。",
+  "_note": "连携 24 件（6阶稀有度+5流派）。结算严格从左到右按序执行，包含前置增幅、回声复读、首末格强化等魔方/Noita式构筑机制。",
   "items": [
     {
       "id": "link_brass_mag",
       "name": "黄铜弹匣",
-      "rarity": "common",
+      "rarity": "white",
+      "archetypes": ["rapid", "crit"],
       "icon": "link_brass_magazine",
+      "glyph": "弹",
       "flavor": "沉甸甸的。接上之后，枪口会多一声金属的「咔」。",
-      "effect_text": "伤害 +4",
-      "effects": [{ "type": "add_damage", "value": 4 }]
+      "effect_text": "当前伤害 +5",
+      "effects": [{ "type": "add_damage", "value": 5 }]
     },
     {
       "id": "link_black_tape",
       "name": "黑胶布卷",
-      "rarity": "common",
+      "rarity": "white",
+      "archetypes": ["rapid"],
       "icon": "link_black_tape_roll",
+      "glyph": "胶",
       "flavor": "越缠越紧。有人说它会自己找缝。",
-      "effect_text": "攻击间隔 ×0.92",
-      "effects": [{ "type": "mul_interval", "value": 0.92 }]
+      "effect_text": "攻击间隔 ×0.90",
+      "effects": [{ "type": "mul_interval", "value": 0.90 }]
     },
     {
       "id": "link_copper_pipe",
       "name": "一截铜管",
-      "rarity": "common",
+      "rarity": "white",
+      "archetypes": ["dot", "armor"],
       "icon": "link_copper_pipe",
+      "glyph": "管",
       "flavor": "两端都能接。像故意留的接口。",
-      "effect_text": "链上记为铜管",
-      "effects": [{ "type": "tag", "tag": "pipe" }]
+      "effect_text": "当前伤害 +2，并记为铜管标签",
+      "effects": [
+        { "type": "add_damage", "value": 2 },
+        { "type": "tag", "tag": "pipe" }
+      ]
+    },
+    {
+      "id": "link_salt_packet",
+      "name": "粗盐纸包",
+      "rarity": "white",
+      "archetypes": ["control", "dot"],
+      "icon": "link_coarse_salt_packet",
+      "glyph": "盐",
+      "flavor": "纸角渗白霜。撒在链路上时，空气会干一点。",
+      "effect_text": "推迟对方 0.08 秒，并记为盐标签",
+      "effects": [
+        { "type": "delay_enemy", "value": 0.08 },
+        { "type": "tag", "tag": "salt" }
+      ]
+    },
+    {
+      "id": "link_empty_vial",
+      "name": "空药瓶",
+      "rarity": "white",
+      "archetypes": ["dot", "armor"],
+      "icon": "link_empty_vial",
+      "glyph": "瓶",
+      "flavor": "标签撕干净了。瓶口刚好能卡住某节链路。",
+      "effect_text": "每次开火自身护甲 +2，并记为瓶标签",
+      "effects": [
+        { "type": "on_fire_armor", "value": 2 },
+        { "type": "tag", "tag": "vessel" }
+      ]
     },
     {
       "id": "link_damp_detonator",
       "name": "受潮雷管",
-      "rarity": "rare",
+      "rarity": "green",
+      "archetypes": ["dot"],
       "icon": "link_damp_detonator",
+      "glyph": "雷",
       "flavor": "纸皮发软。你知道不该摇，但手还是会想碰一下。",
-      "effect_text": "命中后每秒 3 点，持续 3 秒",
+      "effect_text": "命中每秒 3.5 点持续伤害（3 秒），记为受潮标签",
       "effects": [
-        { "type": "on_hit_dot", "dps": 3, "duration": 3 },
+        { "type": "on_hit_dot", "dps": 3.5, "duration": 3.0 },
         { "type": "tag", "tag": "damp" }
       ]
     },
     {
       "id": "link_cracked_lens",
       "name": "裂口镜片",
-      "rarity": "rare",
+      "rarity": "green",
+      "archetypes": ["crit"],
       "icon": "link_cracked_lens",
+      "glyph": "片",
       "flavor": "只剩半片。透过它看准星，准星会多一个影子。",
-      "effect_text": "暴击率 +12%",
-      "effects": [{ "type": "add_crit", "value": 0.12 }]
-    },
-    {
-      "id": "link_salt_packet",
-      "name": "粗盐纸包",
-      "rarity": "common",
-      "icon": "link_coarse_salt_packet",
-      "flavor": "纸角渗白霜。撒在链路上时，空气会干一点。",
-      "effect_text": "链上记为盐",
-      "effects": [{ "type": "tag", "tag": "salt" }]
-    },
-    {
-      "id": "link_chapel_clasp",
-      "name": "教堂铜扣",
-      "rarity": "rare",
-      "icon": "link_church_copper_button",
-      "icon_aliases": ["church_copper_button"],
-      "flavor": "扣眼磨亮了。扣上后，链路像被谁收好。",
-      "effect_text": "伤害 ×1.15",
-      "effects": [{ "type": "mul_damage", "value": 1.15 }]
+      "effect_text": "暴击率 +14%",
+      "effects": [{ "type": "add_crit", "value": 0.14 }]
     },
     {
       "id": "link_formula_scrap",
       "name": "公式纸条",
-      "rarity": "rare",
+      "rarity": "green",
+      "archetypes": ["rapid", "control"],
       "icon": "link_formula_scrap",
+      "glyph": "纸",
       "flavor": "字迹挤在格子里。贴上后，开火节奏会跟着纸上的拍子走。",
       "effect_text": "攻击间隔 -0.10 秒",
-      "effects": [{ "type": "add_interval", "value": -0.1 }]
+      "effects": [{ "type": "add_interval", "value": -0.10 }]
     },
     {
-      "id": "link_empty_vial",
-      "name": "空药瓶",
-      "rarity": "common",
-      "icon": "link_empty_vial",
-      "flavor": "标签撕干净了。瓶口刚好能卡住某节链路。",
-      "effect_text": "链上记为瓶",
-      "effects": [{ "type": "tag", "tag": "vessel" }]
+      "id": "link_iron_plate_rivet",
+      "name": "棺铆铁片",
+      "rarity": "green",
+      "archetypes": ["armor"],
+      "icon": "",
+      "glyph": "铆",
+      "flavor": "从木板接缝撬下来的黑铁片。接上后枪身重了半斤。",
+      "effect_text": "每次开火护甲 +4，并将当前护甲 25% 转化为附加伤害",
+      "effects": [
+        { "type": "on_fire_armor", "value": 4 },
+        { "type": "armor_burst", "ratio": 0.25 }
+      ]
+    },
+    {
+      "id": "link_lead_primer",
+      "name": "引信铜帽",
+      "rarity": "green",
+      "archetypes": ["rapid", "crit"],
+      "icon": "",
+      "glyph": "引",
+      "flavor": "装在最前端时火药气最烈，放在后面就只剩一股焦味。",
+      "effect_text": "若置于第 1 格：当前伤害 +7 且暴击率 +10%（其余位置仅伤害 +2）",
+      "effects": [
+        { "type": "first_slot_bonus", "add_damage": 7, "add_crit": 0.10, "fallback_damage": 2 }
+      ]
+    },
+    {
+      "id": "link_chapel_clasp",
+      "name": "教堂铜扣",
+      "rarity": "blue",
+      "archetypes": ["crit", "armor"],
+      "icon": "link_church_copper_button",
+      "icon_aliases": ["church_copper_button"],
+      "glyph": "扣",
+      "flavor": "扣眼磨亮了。扣上后，链路像被谁收好。",
+      "effect_text": "当前伤害 ×1.22（放在加法件右侧收益更高）",
+      "effects": [{ "type": "mul_damage", "value": 1.22 }]
     },
     {
       "id": "link_fishhooks",
       "name": "鱼钩串",
-      "rarity": "rare",
+      "rarity": "blue",
+      "archetypes": ["rapid"],
       "icon": "link_fishhooks",
+      "glyph": "钩",
       "flavor": "钩尖还挂着干涸的丝。甩起来时，更像在钓什么。",
-      "effect_text": "连射 +1，最多 3 发",
+      "effect_text": "连射 +1（受武器连射上限约束）",
       "effects": [{ "type": "multicast", "value": 1 }]
+    },
+    {
+      "id": "link_mirror_shard",
+      "name": "水银残镜",
+      "rarity": "blue",
+      "archetypes": ["crit", "control"],
+      "icon": "",
+      "glyph": "镜",
+      "flavor": "背面水银正在剥落。它映出来的伤口比真伤口深。",
+      "effect_text": "暴击率 +12%，暴击倍率 +0.35，记为镜标签",
+      "effects": [
+        { "type": "add_crit", "value": 0.12 },
+        { "type": "add_crit_mult", "value": 0.35 },
+        { "type": "tag", "tag": "mirror" }
+      ]
+    },
+    {
+      "id": "link_redirect_gear",
+      "name": "折返齿轮",
+      "rarity": "blue",
+      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "icon": "",
+      "glyph": "轮",
+      "flavor": "缺了两颗齿却咬合得死紧，把上一节的力道全甩给下一节。",
+      "effect_text": "令右侧紧邻下一格连携的数值效果 ×1.55",
+      "effects": [{ "type": "amplify_next", "value": 1.55 }]
+    },
+    {
+      "id": "link_salt_needle",
+      "name": "结晶盐针",
+      "rarity": "blue",
+      "archetypes": ["dot", "control"],
+      "icon": "",
+      "glyph": "晶",
+      "flavor": "遇到腐肉时会发出细微的炸响。",
+      "effect_text": "施加 2 点/秒持续伤害（3 秒）；若目标已有持续伤害则当前伤害 ×1.30",
+      "effects": [
+        { "type": "on_hit_dot", "dps": 2.0, "duration": 3.0 },
+        { "type": "conditional_vs_dot", "mul": 1.30 }
+      ]
     },
     {
       "id": "link_silver_spoon",
       "name": "银质小勺",
-      "rarity": "epic",
+      "rarity": "purple",
+      "archetypes": ["armor", "dot"],
       "icon": "link_silver_spoon",
+      "glyph": "勺",
       "flavor": "勺背刻着缩写。碰到金属会轻轻响一声，像礼貌的敲门。",
-      "effect_text": "伤害 +3，并记为银",
+      "effect_text": "当前伤害 +6，击碎敌人 5 点护甲，记为银标签",
       "effects": [
-        { "type": "add_damage", "value": 3 },
+        { "type": "add_damage", "value": 6 },
+        { "type": "shred_armor", "value": 5 },
         { "type": "tag", "tag": "silver" }
       ]
     },
     {
       "id": "link_burnt_page",
       "name": "残页",
-      "rarity": "epic",
+      "rarity": "purple",
+      "archetypes": ["crit", "rapid"],
       "icon": "link_burnt_page",
+      "glyph": "页",
       "flavor": "纸边焦黄。上面有几个词被墨涂掉了，涂掉的位置仍鼓着。",
-      "effect_text": "伤害 ×1.25",
-      "effects": [{ "type": "mul_damage", "value": 1.25 }]
+      "effect_text": "当前伤害 ×1.32",
+      "effects": [{ "type": "mul_damage", "value": 1.32 }]
+    },
+    {
+      "id": "link_echo_prism",
+      "name": "回声棱镜",
+      "rarity": "purple",
+      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "icon": "",
+      "glyph": "棱",
+      "flavor": "切面太多，声音进去后总会按原路多滚一圈再出来。",
+      "effect_text": "完整复读左侧紧邻上一格连携的效果一次",
+      "effects": [{ "type": "echo_prev" }]
+    },
+    {
+      "id": "link_wax_seal",
+      "name": "收束封蜡",
+      "rarity": "purple",
+      "archetypes": ["crit", "armor"],
+      "icon": "",
+      "glyph": "蜡",
+      "flavor": "必须盖在整封信的末尾，盖在中间只算污渍。",
+      "effect_text": "若置于最后一格：当前伤害 ×1.45 并获 4 点护甲（非末格仅 ×1.12）",
+      "effects": [
+        { "type": "last_slot_bonus", "mul_damage": 1.45, "armor": 4, "fallback_mul": 1.12 }
+      ]
+    },
+    {
+      "id": "link_boiling_bile",
+      "name": "沸腾黑胆",
+      "rarity": "orange",
+      "archetypes": ["dot"],
+      "icon": "",
+      "glyph": "胆",
+      "flavor": "瓶壁滚烫。它不是在腐蚀伤口，是在把已经积攒的腐朽一次性炸开。",
+      "effect_text": "施加 4 点/秒持续伤害，并在命中时立刻引爆目标剩余持续伤害的 55%",
+      "effects": [
+        { "type": "on_hit_dot", "dps": 4.0, "duration": 3.5 },
+        { "type": "dot_detonate", "ratio": 0.55 }
+      ]
+    },
+    {
+      "id": "link_silver_rail",
+      "name": "秘银导轨",
+      "rarity": "orange",
+      "archetypes": ["rapid", "crit", "armor"],
+      "icon": "",
+      "glyph": "轨",
+      "flavor": "整条链路都在这条冷银槽里高速滑行，末尾那枚部件几乎会发光。",
+      "effect_text": "当前伤害 ×1.18，并令右侧紧邻下一格连携的数值效果 ×2.0",
+      "effects": [
+        { "type": "mul_damage", "value": 1.18 },
+        { "type": "amplify_next", "value": 2.0 }
+      ]
+    },
+    {
+      "id": "link_clockwork_escapement",
+      "name": "错拍擒纵轮",
+      "rarity": "orange",
+      "archetypes": ["control", "rapid"],
+      "icon": "",
+      "glyph": "钟",
+      "flavor": "它偷走了对手表盘里的三格刻度，全塞进了你的扳机。",
+      "effect_text": "攻击间隔 ×0.84，命中推迟对方下次行动 0.30 秒",
+      "effects": [
+        { "type": "mul_interval", "value": 0.84 },
+        { "type": "delay_enemy", "value": 0.30 }
+      ]
+    },
+    {
+      "id": "link_void_conduit",
+      "name": "虚空导管",
+      "rarity": "red",
+      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "icon": "",
+      "glyph": "虚",
+      "flavor": "导管另一端没有接在武器上，它直接悬在房间不存在的那一侧。",
+      "effect_text": "连射 +1，当前伤害 ×1.30，且令下一格连携效果 ×1.65",
+      "effects": [
+        { "type": "multicast", "value": 1 },
+        { "type": "mul_damage", "value": 1.30 },
+        { "type": "amplify_next", "value": 1.65 }
+      ]
+    },
+    {
+      "id": "link_nameless_sigil",
+      "name": "无名残印",
+      "rarity": "red",
+      "archetypes": ["crit", "control", "armor"],
+      "icon": "",
+      "glyph": "印",
+      "flavor": "盯着印记超过三秒，你会记不起这件武器原本长什么样。",
+      "effect_text": "当前伤害 ×1.45，暴击倍率 +0.55，开火时将当前护甲 40% 附加为伤害",
+      "effects": [
+        { "type": "mul_damage", "value": 1.45 },
+        { "type": "add_crit_mult", "value": 0.55 },
+        { "type": "armor_burst", "ratio": 0.40 }
+      ]
     }
   ]
 }

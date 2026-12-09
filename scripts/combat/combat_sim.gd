@@ -2,12 +2,12 @@ class_name CombatSim
 extends RefCounted
 
 const TIMEOUT_MS := 60000
-const CRIT_CAP := 0.75
-const MULTICAST_CAP := 3
-const INTERVAL_MIN := 0.35
+const CRIT_CAP := 0.85
+const INTERVAL_MIN := 0.30
 
-# 锁死的开火顺序：新建 shot_state → 链上先全部 add 再全部 mul → 被动同样先加后乘
-# → 连射各自暴击 → 先护甲再生命。同刻玩家先。60 秒未分胜负算玩家失败。
+# 魔方工艺 / Noita 式有序开火演算：
+# 武器基础(含锻造/局外加伤) → 连携槽从左到右逐格演算(含增幅下一格/回声上一格/首末格加成)
+# → 仪式标签合成反应 → 被动增益 → 武器护甲转伤与临时状态 → 连射各自暴击 → 先护甲再生命。
 
 
 static func floor_damage(value: float) -> int:
@@ -28,80 +28,193 @@ static func build_shot(
 	bonus_damage: int,
 	enemy_tags: Array,
 	statuses: Dictionary,
-	fusions: Array
+	fusions: Array,
+	enemy_has_dot := false,
+	current_armor := 0
 ) -> Dictionary:
 	var tags := {}
 	for tag in weapon.get("innate_tags", []):
 		tags[str(tag)] = true
-	var damage_adds: Array = []
-	var damage_muls: Array = []
-	var interval_adds: Array = []
-	var interval_muls: Array = []
-	var crit = float(weapon.get("crit_chance", 0.0))
-	var multicast = 1
-	var dot_dps = 0.0
-	var dot_duration = 0.0
-	for link in links:
-		for effect in link.get("effects", []):
-			var kind = str(effect.get("type", ""))
-			match kind:
-				"add_damage":
-					damage_adds.append(float(effect.value))
-				"mul_damage":
-					damage_muls.append(float(effect.value))
-				"add_interval":
-					interval_adds.append(float(effect.value))
-				"mul_interval":
-					interval_muls.append(float(effect.value))
-				"add_crit":
-					crit += float(effect.value)
-				"multicast":
-					multicast += int(effect.value)
-				"tag":
-					tags[str(effect.tag)] = true
-				"on_hit_dot":
-					dot_dps += float(effect.dps)
-					dot_duration = max(dot_duration, float(effect.duration))
+	var damage := float(weapon.get("base_damage", 0.0)) + float(bonus_damage)
+	var interval := float(weapon.get("attack_interval", 1.0))
+	var crit := float(weapon.get("crit_chance", 0.0))
+	var crit_mult := float(weapon.get("crit_multiplier", 2.0))
+	var multicast := maxi(int(weapon.get("base_multicast", 1)), 1)
+	var multicast_cap := 3 + int(weapon.get("multicast_cap_bonus", 0))
+	var dot_dps := 0.0
+	var dot_duration := 0.0
+	var delay := 0.0
+	var on_fire_armor := 0
+	var armor_burst_ratio := 0.0
+	var shred_armor := 0
+	var dot_detonate_ratio := 0.0
+
+	var w_trait: Dictionary = weapon.get("trait", {})
+	var w_trait_type := str(w_trait.get("type", ""))
+	if w_trait_type == "innate_dot":
+		dot_dps += float(w_trait.get("dps", 0.0))
+		dot_duration = max(dot_duration, float(w_trait.get("duration", 0.0)))
+	elif w_trait_type == "heavy_pendulum":
+		delay += float(w_trait.get("delay", 0.0))
+		on_fire_armor += int(w_trait.get("armor", 0))
+	elif w_trait_type == "boost_last_slot":
+		on_fire_armor += int(w_trait.get("armor", 0))
+
+	# 从左到右逐格演算连携链
+	var slot_steps: Array = []
+	var next_slot_amp := 1.0
+	var total_links := links.size()
+	for i in total_links:
+		var link: Dictionary = links[i]
+		var slot_amp := next_slot_amp
+		next_slot_amp = 1.0
+		if i == total_links - 1 and w_trait_type == "boost_last_slot":
+			slot_amp *= float(w_trait.get("mul", 1.5))
+		var repeat_count := 2 if (i == 0 and w_trait_type == "repeat_first_slot") else 1
+		var echoed := false
+		for _rep in repeat_count:
+			var raw_effects: Array = link.get("effects", [])
+			var to_apply: Array = []
+			for eff in raw_effects:
+				if str(eff.get("type", "")) == "echo_prev":
+					if i > 0:
+						echoed = true
+						for prev_eff in links[i - 1].get("effects", []):
+							if str(prev_eff.get("type", "")) != "echo_prev":
+								to_apply.append(prev_eff)
+				else:
+					to_apply.append(eff)
+			for effect in to_apply:
+				var kind := str(effect.get("type", ""))
+				match kind:
+					"add_damage":
+						damage += float(effect.value) * slot_amp
+					"mul_damage":
+						var mul_d := 1.0 + (float(effect.value) - 1.0) * slot_amp
+						damage *= mul_d
+					"add_interval":
+						interval += float(effect.value) * slot_amp
+					"mul_interval":
+						var mul_i := maxf(1.0 - (1.0 - float(effect.value)) * slot_amp, 0.4)
+						interval *= mul_i
+					"add_crit":
+						crit += float(effect.value) * slot_amp
+					"add_crit_mult":
+						crit_mult += float(effect.value) * slot_amp
+					"multicast":
+						var bonus_mc := int(effect.value)
+						if slot_amp >= 1.9:
+							bonus_mc *= 2
+						multicast += bonus_mc
+					"tag":
+						tags[str(effect.tag)] = true
+					"on_hit_dot":
+						dot_dps += float(effect.dps) * slot_amp
+						dot_duration = max(dot_duration, float(effect.duration))
+					"dot_detonate":
+						dot_detonate_ratio += float(effect.ratio) * slot_amp
+					"delay_enemy":
+						delay += float(effect.value) * slot_amp
+					"on_fire_armor":
+						on_fire_armor += int(round(float(effect.value) * slot_amp))
+					"armor_burst":
+						armor_burst_ratio += float(effect.ratio) * slot_amp
+					"shred_armor":
+						shred_armor += int(round(float(effect.value) * slot_amp))
+					"amplify_next":
+						next_slot_amp *= float(effect.value)
+					"first_slot_bonus":
+						if i == 0:
+							damage += float(effect.get("add_damage", 0.0)) * slot_amp
+							crit += float(effect.get("add_crit", 0.0)) * slot_amp
+						else:
+							damage += float(effect.get("fallback_damage", 0.0)) * slot_amp
+					"last_slot_bonus":
+						if i == total_links - 1:
+							var l_mul := 1.0 + (float(effect.get("mul_damage", 1.0)) - 1.0) * slot_amp
+							damage *= l_mul
+							on_fire_armor += int(round(float(effect.get("armor", 0)) * slot_amp))
+						else:
+							var fb_mul := 1.0 + (float(effect.get("fallback_mul", 1.0)) - 1.0) * slot_amp
+							damage *= fb_mul
+					"conditional_vs_dot":
+						if enemy_has_dot or dot_dps > 0.0:
+							var c_mul := 1.0 + (float(effect.get("mul", 1.0)) - 1.0) * slot_amp
+							damage *= c_mul
+		slot_steps.append({
+			"index": i,
+			"id": str(link.get("id", "")),
+			"name": str(link.get("name", "")),
+			"amp": slot_amp,
+			"repeated": repeat_count > 1,
+			"echoed": echoed,
+			"damage_after": floor_damage(damage),
+			"interval_after": interval,
+		})
+
+	# 仪式标签合成反应
 	var notes: Array = []
-	var delay = 0.0
+	var triggered_fusions: Array = []
 	for fusion in fusions:
 		if not _tags_ready(tags, fusion.get("all_tags", [])):
 			continue
-		var effect = fusion.get("effect", {})
-		var kind = str(effect.get("type", ""))
+		var effect: Dictionary = fusion.get("effect", {})
+		var kind := str(effect.get("type", ""))
 		match kind:
 			"delay_enemy":
-				delay = float(effect.value)
+				delay += float(effect.value)
 			"dot_duration":
 				if dot_duration > 0.0:
 					dot_duration += float(effect.value)
 			"add_damage":
-				damage_adds.append(float(effect.value))
+				damage += float(effect.value)
+			"add_crit":
+				crit += float(effect.value)
+			"shred_armor":
+				shred_armor += int(effect.value)
+			"on_fire_armor":
+				on_fire_armor += int(effect.value)
+			"dot_dps_bonus":
+				if dot_dps > 0.0:
+					dot_dps += float(effect.value)
+			"delay_and_dot":
+				delay += float(effect.get("delay", 0.0))
+				if dot_duration > 0.0:
+					dot_duration += float(effect.get("dot_duration", 0.0))
+		triggered_fusions.append(str(fusion.get("name", fusion.get("id", ""))))
 		if str(fusion.get("note", "")) != "":
 			notes.append(str(fusion.note))
-	var damage = float(weapon.get("base_damage", 0.0))
-	for value in damage_adds:
-		damage += float(value)
-	for value in damage_muls:
-		damage *= float(value)
-	var passive_damage_add = float(bonus_damage)
-	var passive_damage_mul = 1.0
-	var passive_interval_mul = 1.0
-	var dot_bonus = 0.0
-	var start_armor = 0
-	var max_hp_bonus = 0
-	var on_kill_heal = 0
-	var incoming_cap = -1.0
-	var earpiece_mul = 1.0
-	var earpiece_duration = 0.0
-	var earpiece_cooldown = 0.0
-	var has_earpiece = false
+
+	# 被动增益
+	var passive_damage_add := 0.0
+	var passive_damage_mul := 1.0
+	var passive_interval_mul := 1.0
+	var dot_bonus := 0.0
+	var dot_ramp := 0.0
+	var start_armor := int(weapon.get("start_armor", 0))
+	var max_hp_bonus := 0
+	var on_kill_heal := 0
+	var incoming_cap := -1.0
+	var earpiece_mul := 1.0
+	var earpiece_duration := 0.0
+	var earpiece_cooldown := 0.0
+	var has_earpiece := false
+	var on_delay_armor := 0
+	var crit_grant_armor := 0
+	var thorns_flat := 0
+	var thorns_ratio := 0.0
+	var first_shot_mul := 1.0
+	var first_shot_delay := 0.0
+	var steal_armor_every := 0.0
+	var steal_armor_val := 0
+
 	var enemy_tag_set := {}
 	for tag in enemy_tags:
 		enemy_tag_set[str(tag)] = true
+
 	for passive in passives:
 		for effect in passive.get("effects", []):
-			var kind = str(effect.get("type", ""))
+			var kind := str(effect.get("type", ""))
 			match kind:
 				"add_damage":
 					passive_damage_add += float(effect.value)
@@ -111,8 +224,12 @@ static func build_shot(
 					passive_interval_mul *= float(effect.value)
 				"add_crit":
 					crit += float(effect.value)
+				"add_crit_mult":
+					crit_mult += float(effect.value)
 				"dot_dps_bonus":
 					dot_bonus += float(effect.value)
+				"dot_ramp":
+					dot_ramp += float(effect.value)
 				"combat_start_armor":
 					start_armor += int(effect.value)
 				"max_hp_bonus":
@@ -120,45 +237,81 @@ static func build_shot(
 				"on_kill_heal":
 					on_kill_heal += int(effect.value)
 				"incoming_damage_cap_ratio":
-					var ratio = float(effect.value)
+					var ratio := float(effect.value)
 					if incoming_cap < 0.0 or ratio < incoming_cap:
 						incoming_cap = ratio
 				"mul_damage_vs_tag":
-					if enemy_tag_set.has(str(effect.get("tag", ""))):
+					var req_tag := str(effect.get("tag", ""))
+					if enemy_tag_set.has(req_tag) or (req_tag == "eldritch" and (enemy_tag_set.has("elite") or enemy_tag_set.has("boss"))):
 						passive_damage_mul *= float(effect.value)
 				"on_hurt_interval_mul":
 					has_earpiece = true
 					earpiece_mul *= float(effect.value)
 					earpiece_duration = float(effect.duration)
 					earpiece_cooldown = float(effect.cooldown)
+				"on_delay_armor":
+					on_delay_armor += int(effect.value)
+				"crit_grant_armor":
+					crit_grant_armor += int(effect.value)
+				"chain_length_dmg":
+					passive_damage_mul *= (1.0 + float(effect.per_slot) * float(total_links))
+				"thorns_armor":
+					thorns_flat += int(effect.get("flat", 0))
+					thorns_ratio += float(effect.get("ratio", 0.0))
+				"first_shot_double":
+					first_shot_mul *= float(effect.get("mul", 1.75))
+					first_shot_delay += float(effect.get("delay", 0.0))
+				"steal_armor_periodic":
+					steal_armor_every = float(effect.get("every_sec", 4.0))
+					steal_armor_val += int(effect.get("value", 4))
+
 	damage += passive_damage_add
 	damage *= passive_damage_mul
+
+	# 护甲转伤与开火爆发护甲附加
+	if w_trait_type == "armor_to_damage" and current_armor > 0:
+		damage += float(current_armor) * float(w_trait.get("ratio", 0.0))
+	if armor_burst_ratio > 0.0 and current_armor > 0:
+		damage += float(current_armor) * armor_burst_ratio
+
+	# 武器 bonus_delay
+	if w_trait_type == "bonus_delay" and delay > 0.0:
+		delay += float(w_trait.get("value", 0.0))
+
+	# 临时状态（如倒流沙漏蓄势）
+	crit += float(statuses.get("bonus_crit", 0.0))
+	damage *= float(statuses.get("bonus_dmg_mul", 1.0))
+
 	if dot_dps > 0.0:
 		dot_dps += dot_bonus
 	else:
 		dot_bonus = 0.0
-	crit = min(crit, CRIT_CAP)
-	multicast = clampi(multicast, 1, MULTICAST_CAP)
-	var interval = float(weapon.get("attack_interval", 1.0))
-	for value in interval_adds:
-		interval += float(value)
-	for value in interval_muls:
-		interval *= float(value)
+
+	crit = clampf(crit, 0.0, CRIT_CAP)
+	multicast = clampi(multicast, 1, multicast_cap)
+
 	interval *= passive_interval_mul
 	if bool(statuses.get("earpiece", false)):
 		interval *= earpiece_mul
 	interval *= float(statuses.get("slow_mul", 1.0))
 	interval = max(interval, INTERVAL_MIN)
+
 	return {
 		"damage": damage,
 		"shown_damage": floor_damage(damage),
 		"crit": crit,
+		"crit_mult": crit_mult,
 		"interval": interval,
 		"multicast": multicast,
+		"multicast_cap": multicast_cap,
 		"tags": tags,
 		"dot_dps": dot_dps,
 		"dot_duration": dot_duration,
+		"dot_ramp": dot_ramp,
+		"dot_detonate_ratio": dot_detonate_ratio,
 		"delay": delay,
+		"on_fire_armor": on_fire_armor,
+		"shred_armor": shred_armor,
 		"start_armor": start_armor,
 		"max_hp_bonus": max_hp_bonus,
 		"on_kill_heal": on_kill_heal,
@@ -167,6 +320,16 @@ static func build_shot(
 		"earpiece_duration": earpiece_duration,
 		"earpiece_cooldown": earpiece_cooldown,
 		"has_earpiece": has_earpiece,
+		"on_delay_armor": on_delay_armor,
+		"crit_grant_armor": crit_grant_armor,
+		"thorns_flat": thorns_flat,
+		"thorns_ratio": thorns_ratio,
+		"first_shot_mul": first_shot_mul,
+		"first_shot_delay": first_shot_delay,
+		"steal_armor_every": steal_armor_every,
+		"steal_armor_val": steal_armor_val,
+		"slot_steps": slot_steps,
+		"triggered_fusions": triggered_fusions,
 		"notes": notes,
 	}
 
@@ -212,12 +375,16 @@ class Battle:
 	var dot_next := -1
 	var dot_end := -1
 	var dot_dps := 0.0
+	var dot_ramp := 0.0
 	var bow_charges := 0
 	var bow_value := 1.0
 	var slow_until := -1
 	var slow_mul := 1.0
 	var earpiece_until := -1
 	var earpiece_ready_ms := 0
+	var steal_armor_every_ms := 0
+	var steal_armor_next := -1
+	var steal_armor_val := 0
 	var on_kill_heal := 0
 	var incoming_cap := -1.0
 	var has_earpiece := false
@@ -236,6 +403,8 @@ class Battle:
 	var enrage_interval_mul := 1.0
 	var next_fire_damage_mul := 1.0
 	var next_attack_interval_mul := 1.0
+	var delay_empower_ready := false
+	var player_fire_count := 0
 	var periodic: Array = []
 	var on_hits: Array = []
 	var weapon: Dictionary = {}
@@ -245,7 +414,6 @@ class Battle:
 	var enemy_tags: Array = []
 	var fusions: Array = []
 	var rng
-
 
 	func run(
 		weapon_in: Dictionary,
@@ -274,7 +442,7 @@ class Battle:
 		enemy_max_hp = int(enemy.get("hp", 1))
 		enemy_hp = enemy_max_hp
 		enemy_armor = int(enemy.get("armor", 0))
-		var opening = CombatSim.build_shot(weapon, [], passives, bonus_damage, enemy_tags, {}, fusions)
+		var opening = CombatSim.build_shot(weapon, links, passives, bonus_damage, enemy_tags, {}, fusions)
 		player_armor = int(opening.start_armor)
 		on_kill_heal = int(opening.on_kill_heal)
 		incoming_cap = float(opening.incoming_cap)
@@ -282,27 +450,25 @@ class Battle:
 		earpiece_mul = float(opening.earpiece_mul)
 		earpiece_duration = float(opening.earpiece_duration)
 		earpiece_cooldown = float(opening.earpiece_cooldown)
+		dot_ramp = float(opening.dot_ramp)
+		if int(opening.steal_armor_val) > 0 and float(opening.steal_armor_every) > 0.0:
+			steal_armor_every_ms = CombatSim.seconds_to_ms(float(opening.steal_armor_every))
+			steal_armor_next = steal_armor_every_ms
+			steal_armor_val = int(opening.steal_armor_val)
 		if player_armor > 0:
-			_log(0, "system", "开战时，你有 %d 点护甲。" % player_armor, 0)
-		var script_rows: Array = []
+			_log(0, "system", "开战时，你获得 %d 点护甲。" % player_armor, 0)
 		for script in enemy.get("scripts", []):
-			script_rows.append(script)
-		script_rows.append_array(_scripts_from_unconnected_text(enemy))
-		enemy_hit_count = max(int(enemy.get("hit_count", 1)), 1)
-		for script in script_rows:
 			if str(script.get("action", "")) == "combat_start_armor":
 				var start_gain = int(round(float(script.get("value", 0))))
 				enemy_armor += start_gain
 				if start_gain != 0:
 					_log(0, "enemy", "开战时，%s的护甲增加了 %d 点。" % [enemy_name, start_gain], start_gain)
-				continue
-			if str(script.get("action", "")) == "enrage_below_hp":
+			elif str(script.get("action", "")) == "enrage_below_hp":
 				enrage_ready = true
 				enrage_ratio = float(script.get("ratio", 0.5))
 				enrage_damage_mul = float(script.get("damage_mul", 1.0))
 				enrage_interval_mul = float(script.get("interval_mul", 1.0))
-				continue
-			if script.has("every_sec"):
+			elif script.has("every_sec"):
 				var every = CombatSim.seconds_to_ms(float(script.every_sec))
 				periodic.append({
 					"action": str(script.action),
@@ -313,13 +479,13 @@ class Battle:
 				})
 			else:
 				on_hits.append(script)
-		var first = CombatSim.build_shot(weapon, links, passives, bonus_damage, enemy_tags, {}, fusions)
-		player_next = CombatSim.seconds_to_ms(float(first.interval))
+		enemy_hit_count = max(int(enemy.get("hit_count", 1)), 1)
+		player_next = CombatSim.seconds_to_ms(float(opening.interval))
 		enemy_next = enemy_interval_ms
-		var guard = 0
+		var guard := 0
 		while guard < 20000 and not over:
 			guard += 1
-			var t = _next_time()
+			var t := _next_time()
 			if t < 0 or t > TIMEOUT_MS:
 				break
 			time_ms = t
@@ -342,12 +508,13 @@ class Battle:
 			"events": events,
 		}
 
-
 	func _next_time() -> int:
-		var best = -1
-		var clocks = [player_next, enemy_next]
+		var best := -1
+		var clocks := [player_next, enemy_next]
 		if dot_next >= 0:
 			clocks.append(dot_next)
+		if steal_armor_next >= 0:
+			clocks.append(steal_armor_next)
 		for item in periodic:
 			clocks.append(int(item.next))
 		for clock in clocks:
@@ -357,12 +524,13 @@ class Battle:
 				best = clock
 		return best
 
-
 	func _step(t: int) -> void:
 		if player_next == t and not over:
 			_player_fire(t)
 		if dot_next == t and not over:
 			_dot_tick(t)
+		if steal_armor_next == t and not over:
+			_steal_armor_tick(t)
 		if over:
 			return
 		for item in periodic:
@@ -371,98 +539,192 @@ class Battle:
 		if enemy_next == t and not over:
 			_enemy_attack(t)
 
-
 	func _statuses(t: int) -> Dictionary:
-		var slow = 1.0
+		var slow := 1.0
 		if slow_until >= 0 and t <= slow_until:
 			slow = slow_mul
+		var w_trait: Dictionary = weapon.get("trait", {})
+		var emp_crit := 0.0
+		var emp_dmg := 1.0
+		if delay_empower_ready and str(w_trait.get("type", "")) == "delay_empowers_next":
+			emp_crit = float(w_trait.get("crit_bonus", 0.2))
+			emp_dmg = float(w_trait.get("dmg_mul", 1.25))
 		return {
 			"earpiece": has_earpiece and earpiece_until >= 0 and t <= earpiece_until,
 			"slow_mul": slow,
+			"bonus_crit": emp_crit,
+			"bonus_dmg_mul": emp_dmg,
 		}
 
-
 	func _player_fire(t: int) -> void:
-		var shot = CombatSim.build_shot(weapon, links, passives, bonus_damage, enemy_tags, _statuses(t), fusions)
-		var count = int(shot.multicast)
-		for index in count:
+		player_fire_count += 1
+		var w_trait: Dictionary = weapon.get("trait", {})
+		var w_trait_type := str(w_trait.get("type", ""))
+		var shot = CombatSim.build_shot(
+			weapon, links, passives, bonus_damage, enemy_tags,
+			_statuses(t), fusions, dot_next >= 0, player_armor
+		)
+		delay_empower_ready = false
+		if int(shot.on_fire_armor) > 0:
+			player_armor += int(shot.on_fire_armor)
+		var base_count := int(shot.multicast)
+		var is_first_shot := (player_fire_count == 1)
+		var trait_mul := 1.0
+		if w_trait_type == "every_nth_dmg_mul" and (player_fire_count % max(int(w_trait.get("n", 3)), 1)) == 0:
+			trait_mul *= float(w_trait.get("mul", 1.35))
+		elif w_trait_type == "bell_echo" and (player_fire_count % max(int(w_trait.get("n", 2)), 1)) == 0:
+			trait_mul *= float(w_trait.get("mul", 1.25))
+		var first_mul := float(shot.first_shot_mul) if is_first_shot else 1.0
+		var any_crit := false
+
+		for index in base_count:
 			if enemy_hp <= 0 or over:
 				break
-			var pressed = 1.0
-			var bowed = false
-			if bow_charges > 0:
-				pressed = bow_value
-				bow_charges -= 1
-				bowed = true
-			var fire_pressed = next_fire_damage_mul
-			var is_crit = false
-			if float(shot.crit) > 0.0 and rng != null and rng.randf() < float(shot.crit):
-				is_crit = true
-			var mult = 2.0 if is_crit else 1.0
-			var dealt = CombatSim.floor_damage(float(shot.damage) * pressed * fire_pressed * mult)
-			var absorbed = _hurt_enemy(dealt)
-			var text = ""
-			if count > 1:
-				text = "%s第 %d 发" % [weapon_name, index + 1]
-			else:
-				text = "%s开火" % weapon_name
-			if is_crit:
-				text = "暴击。" + text
-			if bowed:
-				text += "，被压低"
-			text += "，造成 %d 点伤害。" % dealt
-			if absorbed > 0:
-				text += "护甲挡住 %d 点。" % absorbed
-			if float(shot.delay) > 0.0 and enemy_hp > 0:
-				enemy_next += CombatSim.seconds_to_ms(float(shot.delay))
-				text += "对方的下次行动慢了半拍。"
-			if float(shot.dot_dps) > 0.0 and float(shot.dot_duration) > 0.0:
-				_refresh_dot(t, float(shot.dot_dps), float(shot.dot_duration))
-			_log(t, "player", text, dealt)
-			if enemy_hp <= 0:
-				_win(t)
+			var salvo_mul := 1.0
+			if w_trait_type == "escalating_salvo" and index > 0:
+				salvo_mul = 1.0 + float(w_trait.get("step", 0.18)) * float(index)
+			_execute_single_hit(t, shot, index, base_count, trait_mul * first_mul * salvo_mul, is_first_shot and index == 0)
+			if over:
 				break
+
+		# 逆向合唱：红色不可名状武器第2次开火触发逆向回声连击
+		if not over and enemy_hp > 0 and w_trait_type == "reverse_echo_chain" and (player_fire_count % max(int(w_trait.get("n", 2)), 1)) == 0:
+			_execute_single_hit(t, shot, base_count, base_count + 1, float(w_trait.get("ratio", 0.65)), false, "逆向回声")
+
+		# 裂口铜铃每第2发触发一次额外腐化跳动
+		if not over and enemy_hp > 0 and w_trait_type == "bell_echo" and (player_fire_count % max(int(w_trait.get("n", 2)), 1)) == 0 and dot_dps > 0.0:
+			_dot_tick(t, false)
+
 		if next_fire_damage_mul != 1.0:
 			next_fire_damage_mul = 1.0
 		if not over:
-			var gap = CombatSim.seconds_to_ms(float(shot.interval))
+			var gap := CombatSim.seconds_to_ms(float(shot.interval))
 			if next_attack_interval_mul != 1.0:
 				gap = int(round(float(gap) * next_attack_interval_mul))
 				next_attack_interval_mul = 1.0
 			player_next = t + gap
 
+	func _execute_single_hit(
+		t: int,
+		shot: Dictionary,
+		index: int,
+		count: int,
+		extra_mul: float,
+		apply_first_delay: bool,
+		custom_prefix := ""
+	) -> void:
+		var w_trait: Dictionary = weapon.get("trait", {})
+		var w_trait_type := str(w_trait.get("type", ""))
+		var pressed := 1.0
+		var bowed := false
+		if bow_charges > 0:
+			pressed = bow_value
+			bow_charges -= 1
+			bowed = true
+		var fire_pressed := next_fire_damage_mul
+		var is_crit := false
+		if float(shot.crit) > 0.0 and rng != null and rng.randf() < float(shot.crit):
+			is_crit = true
+		var mult := float(shot.crit_mult) if is_crit else 1.0
+		if int(shot.shred_armor) > 0 and enemy_armor > 0:
+			enemy_armor = max(enemy_armor - int(shot.shred_armor), 0)
+		var dealt := CombatSim.floor_damage(float(shot.damage) * extra_mul * pressed * fire_pressed * mult)
+		var absorbed := _hurt_enemy(dealt)
+		var text := ""
+		if custom_prefix != "":
+			text = "%s%s" % [weapon_name, custom_prefix]
+		elif count > 1:
+			text = "%s第 %d 发" % [weapon_name, index + 1]
+		else:
+			text = "%s开火" % weapon_name
+		if is_crit:
+			text = "暴击。" + text
+			if int(shot.crit_grant_armor) > 0:
+				player_armor += int(shot.crit_grant_armor)
+			if w_trait_type == "on_crit_next_interval_mul":
+				next_attack_interval_mul *= float(w_trait.get("mul", 0.85))
+			elif w_trait_type == "crit_bleed":
+				_refresh_dot(t, max(dot_dps, float(w_trait.get("dps", 4.0))), float(w_trait.get("duration", 3.0)))
+		if bowed:
+			text += "，被压低"
+		text += "，造成 %d 点伤害。" % dealt
+		if absorbed > 0:
+			text += "护甲挡住 %d 点。" % absorbed
+
+		# 引爆剩余持续伤害
+		if float(shot.dot_detonate_ratio) > 0.0 and dot_end > t and dot_dps > 0.0 and enemy_hp > 0:
+			var rem_sec := float(dot_end - t) / 1000.0
+			var burst := CombatSim.floor_damage(dot_dps * rem_sec * float(shot.dot_detonate_ratio))
+			if burst > 0:
+				_hurt_enemy(burst)
+				dealt += burst
+				text += "引爆腐化造成 %d 点！" % burst
+
+		var total_delay := float(shot.delay) + (float(shot.first_shot_delay) if apply_first_delay else 0.0)
+		if total_delay > 0.0 and enemy_hp > 0:
+			enemy_next += CombatSim.seconds_to_ms(total_delay)
+			text += "对方行动延后 %.2f 秒。" % total_delay
+			if int(shot.on_delay_armor) > 0:
+				player_armor += int(shot.on_delay_armor)
+			if w_trait_type == "delay_empowers_next":
+				delay_empower_ready = true
+
+		# 持续伤害施加与叠加
+		if float(shot.dot_dps) > 0.0 and float(shot.dot_duration) > 0.0:
+			_refresh_dot(t, float(shot.dot_dps), float(shot.dot_duration))
+		if w_trait_type == "stacking_dot":
+			var new_dps := dot_dps + float(w_trait.get("dps_gain", 1.5))
+			_refresh_dot(t, new_dps, float(w_trait.get("base_duration", 3.0)))
+
+		_log(t, "player", text, dealt, {
+			"is_crit": is_crit,
+			"absorbed": absorbed,
+			"enemy_delayed": total_delay,
+			"slot_count": links.size(),
+			"active_fusions": shot.triggered_fusions,
+		})
+		if enemy_hp <= 0:
+			_win(t)
 
 	func _refresh_dot(t: int, dps: float, duration: float) -> void:
-		dot_dps = dps
-		dot_end = t + CombatSim.seconds_to_ms(duration)
+		dot_dps = max(dot_dps, dps)
+		dot_end = max(dot_end, t + CombatSim.seconds_to_ms(duration))
 		if dot_next < 0:
 			dot_next = t + 1000
 
-
-	func _dot_tick(t: int) -> void:
-		if t > dot_end or enemy_hp <= 0:
+	func _dot_tick(t: int, advance_clock := true) -> void:
+		if (advance_clock and t > dot_end) or enemy_hp <= 0:
 			dot_next = -1
 			return
-		var dealt = CombatSim.floor_damage(dot_dps)
-		var absorbed = _hurt_enemy(dealt)
-		var text = "持续伤害，造成 %d 点。" % dealt
+		var dealt := CombatSim.floor_damage(dot_dps)
+		var absorbed := _hurt_enemy(dealt)
+		var text := "持续腐化，造成 %d 点。" % dealt
 		if absorbed > 0:
 			text += "护甲挡住 %d 点。" % absorbed
-		_log(t, "dot", text, dealt)
+		_log(t, "dot", text, dealt, {"absorbed": absorbed, "dot_dps": dot_dps})
+		if dot_ramp > 0.0:
+			dot_dps += dot_ramp
 		if enemy_hp <= 0:
 			_win(t)
 			return
-		var nxt = t + 1000
-		if nxt > dot_end:
-			dot_next = -1
-		else:
-			dot_next = nxt
+		if advance_clock:
+			var nxt := t + 1000
+			if nxt > dot_end:
+				dot_next = -1
+			else:
+				dot_next = nxt
 
+	func _steal_armor_tick(t: int) -> void:
+		var stolen := mini(enemy_armor, steal_armor_val)
+		enemy_armor = max(enemy_armor - stolen, 0)
+		player_armor += steal_armor_val
+		_log(t, "system", "无名者的注视窃取了 %d 点护甲。" % steal_armor_val, steal_armor_val)
+		steal_armor_next = t + steal_armor_every_ms
 
 	func _special(item: Dictionary, t: int) -> void:
-		var action = str(item.action)
+		var action := str(item.action)
 		if action == "gain_armor":
-			var gain = int(round(float(item.value)))
+			var gain := int(round(float(item.value)))
 			enemy_armor += gain
 			_log(t, "enemy", "%s的护甲增加了 %d 点。" % [enemy_name, gain], gain)
 		elif action == "debuff_player_damage_mul":
@@ -470,70 +732,80 @@ class Battle:
 			bow_value = float(item.value)
 			_log(t, "enemy", "%s鞠了一躬。你接下来 %d 次攻击会被压低。" % [enemy_name, bow_charges], 0)
 		elif action == "player_next_interval_mul":
-			var mul = float(item.value)
+			var mul := float(item.value)
 			if player_next > t:
-				var remaining = player_next - t
+				var remaining := player_next - t
 				player_next = t + int(round(float(remaining) * mul))
 			else:
 				next_attack_interval_mul *= mul
-			_log(t, "enemy", "%s让你下一次攻击的间隔乘 %s。" % [enemy_name, str(mul)], 0)
+			_log(t, "enemy", "%s令你下次出手间隔乘 %s。" % [enemy_name, str(mul)], 0)
 		item.next = t + int(item.every)
 
-
 	func _enemy_attack(t: int) -> void:
-		var hits = max(enemy_hit_count, 1)
+		var hits := maxi(enemy_hit_count, 1)
+		var shot_info := CombatSim.build_shot(weapon, links, passives, bonus_damage, enemy_tags, {}, fusions)
 		for hit_index in hits:
 			if over:
 				break
-			var raw = enemy_damage_value
+			var raw := enemy_damage_value
 			if incoming_cap > 0.0:
-				var cap = CombatSim.floor_damage(float(player_max_hp) * incoming_cap)
+				var cap := CombatSim.floor_damage(float(player_max_hp) * incoming_cap)
 				raw = mini(raw, cap)
-			var absorbed = mini(player_armor, raw)
+			var absorbed := mini(player_armor, raw)
 			player_armor -= absorbed
-			var loss = raw - absorbed
+			var loss := raw - absorbed
 			player_hp = max(player_hp - loss, 0)
-			var text = "%s攻击，造成 %d 点伤害。" % [enemy_name, raw]
+			var text := "%s攻击，造成 %d 点伤害。" % [enemy_name, raw]
 			if hits > 1:
 				text = "%s第 %d 下，造成 %d 点伤害。" % [enemy_name, hit_index + 1, raw]
 			if absorbed > 0:
 				text += "护甲挡住 %d 点。" % absorbed
-			_log(t, "enemy", text, raw)
+			_log(t, "enemy", text, raw, {"absorbed": absorbed, "hp_loss": loss})
+
+			# 倒刺胸甲等护甲反伤
+			if player_hp > 0 and (int(shot_info.thorns_flat) > 0 or float(shot_info.thorns_ratio) > 0.0):
+				var thorns := CombatSim.floor_damage(float(shot_info.thorns_flat) + float(player_armor + absorbed) * float(shot_info.thorns_ratio))
+				if thorns > 0:
+					_hurt_enemy(thorns)
+					_log(t, "player", "倒刺反震，造成 %d 点伤害。" % thorns, thorns)
+					if enemy_hp <= 0:
+						_win(t)
+						break
+
 			for script in on_hits:
-				var action = str(script.get("action", ""))
+				var action := str(script.get("action", ""))
 				if action == "on_hit_player_interval_mul":
 					slow_mul = float(script.value)
 					slow_until = t + CombatSim.seconds_to_ms(float(script.duration))
 				elif action == "on_hit_delay_player_next":
-					var delay_ms = CombatSim.seconds_to_ms(float(script.get("value", 0.0)))
+					var delay_ms := CombatSim.seconds_to_ms(float(script.get("value", 0.0)))
 					if delay_ms != 0 and player_next > t:
 						player_next += delay_ms
 						_log(t, "enemy", "你的下一次出手延后了 %s 秒。" % str(script.get("value", 0.0)), 0)
 				elif action == "on_hit_next_fire_damage_mul":
 					next_fire_damage_mul *= float(script.get("value", 1.0))
 					_log(t, "enemy", "你下一次开火的伤害乘 %s。" % str(script.get("value", 1.0)), 0)
+
 			if loss > 0 and has_earpiece and t >= earpiece_ready_ms:
 				earpiece_until = t + CombatSim.seconds_to_ms(earpiece_duration)
 				earpiece_ready_ms = t + CombatSim.seconds_to_ms(earpiece_cooldown)
 				if not over and player_next > t and earpiece_mul < 1.0:
-					var remaining = player_next - t
-					var pulled = t + int(round(remaining * earpiece_mul))
+					var remaining := player_next - t
+					var pulled := t + int(round(remaining * earpiece_mul))
 					player_next = max(pulled, t + 1)
+
 			if player_hp <= 0:
 				_lose_dead(t)
 				break
 		if not over:
 			enemy_next = t + enemy_interval_ms
 
-
 	func _hurt_enemy(dealt: int) -> int:
-		var absorbed = mini(enemy_armor, dealt)
+		var absorbed := mini(enemy_armor, dealt)
 		enemy_armor -= absorbed
 		enemy_hp = max(enemy_hp - (dealt - absorbed), 0)
 		_maybe_enrage()
 		return absorbed
-
-
 
 	func _maybe_enrage() -> void:
 		if not enrage_ready or enrage_used:
@@ -545,99 +817,24 @@ class Battle:
 		enrage_used = true
 		enemy_damage_value = CombatSim.floor_damage(float(enemy_damage_value) * enrage_damage_mul)
 		enemy_interval_ms = int(round(float(enemy_interval_ms) * enrage_interval_mul))
-		_log(time_ms, "enemy", "%s生命低于一半，自身伤害乘 %s，攻击间隔乘 %s。" % [enemy_name, str(enrage_damage_mul), str(enrage_interval_mul)], 0)
-
-
-	func _scripts_from_unconnected_text(enemy: Dictionary) -> Array:
-		var out: Array = []
-		var note = str(enemy.get("special_text", ""))
-		if not note.contains("未接入"):
-			return out
-		var existing = enemy.get("scripts", [])
-		if typeof(existing) == TYPE_ARRAY and existing.size() > 0:
-			return out
-		var armor_tick = _regex_groups(note, "每隔\\s*([0-9.]+)\\s*秒，自己的护甲增加\\s*([0-9.]+)\\s*点")
-		if armor_tick.size() == 2:
-			out.append({
-				"every_sec": float(armor_tick[0]),
-				"action": "gain_armor",
-				"value": float(armor_tick[1]),
-			})
-		var plate = _regex_groups(note, "每隔\\s*([0-9.]+)\\s*秒获得「空盘」：你下一次攻击的伤害乘\\s*([0-9.]+)")
-		if plate.size() == 2:
-			out.append({
-				"every_sec": float(plate[0]),
-				"action": "debuff_player_damage_mul",
-				"value": float(plate[1]),
-				"hits": 1,
-			})
-		var interval_tick = _regex_groups(note, "每隔\\s*([0-9.]+)\\s*秒，你下一次攻击的间隔乘\\s*([0-9.]+)")
-		if interval_tick.size() == 2:
-			out.append({
-				"every_sec": float(interval_tick[0]),
-				"action": "player_next_interval_mul",
-				"value": float(interval_tick[1]),
-			})
-		var delay_hit = _regex_groups(note, "命中时把你的下一次出手时刻延后\\s*([0-9.]+)\\s*秒")
-		if delay_hit.size() == 1:
-			out.append({
-				"action": "on_hit_delay_player_next",
-				"value": float(delay_hit[0]),
-			})
-		var fire_mul = _regex_groups(note, "命中后，你下一次开火的伤害乘\\s*([0-9.]+)")
-		if fire_mul.size() == 1:
-			out.append({
-				"action": "on_hit_next_fire_damage_mul",
-				"value": float(fire_mul[0]),
-			})
-		var enrage = _regex_groups(note, "生命低于\\s*([0-9.]+)%\\s*后，自身伤害乘\\s*([0-9.]+)，攻击间隔乘\\s*([0-9.]+)")
-		if enrage.size() == 3:
-			out.append({
-				"action": "enrage_below_hp",
-				"ratio": float(enrage[0]) / 100.0,
-				"damage_mul": float(enrage[1]),
-				"interval_mul": float(enrage[2]),
-			})
-		var start_armor = _regex_groups(note, "战斗开始时，自己的护甲增加\\s*([0-9.]+)\\s*点")
-		if start_armor.size() == 1:
-			out.append({
-				"action": "combat_start_armor",
-				"value": float(start_armor[0]),
-			})
-		return out
-
-
-	func _regex_groups(text: String, pattern: String) -> Array:
-		var regex := RegEx.new()
-		var err = regex.compile(pattern)
-		if err != OK:
-			return []
-		var found = regex.search(text)
-		if found == null:
-			return []
-		var groups: Array = []
-		for index in range(1, found.get_group_count() + 1):
-			groups.append(found.get_string(index))
-		return groups
-
+		_log(time_ms, "enemy", "%s进入狂暴：伤害 ×%s，间隔 ×%s。" % [enemy_name, str(enrage_damage_mul), str(enrage_interval_mul)], 0)
 
 	func _win(t: int) -> void:
 		if over:
 			return
-		var healed = 0
+		var healed := 0
 		if on_kill_heal > 0:
-			var before = player_hp
+			var before := player_hp
 			player_hp = mini(player_max_hp, player_hp + on_kill_heal)
 			healed = player_hp - before
 		over = true
 		win = true
 		reason = "kill"
 		time_ms = t
-		var text = "%s倒下了。" % enemy_name
+		var text := "%s倒下了。" % enemy_name
 		if healed > 0:
 			text += "你收回 %d 点生命。" % healed
 		_log(t, "system", text, healed)
-
 
 	func _lose_dead(t: int) -> void:
 		if over:
@@ -648,7 +845,6 @@ class Battle:
 		time_ms = t
 		_log(t, "system", "你倒下了。", 0)
 
-
 	func _lose_timeout() -> void:
 		if over:
 			return
@@ -658,9 +854,8 @@ class Battle:
 		time_ms = TIMEOUT_MS
 		_log(TIMEOUT_MS, "system", "一分钟过去了，这一仗算你失败。", 0)
 
-
-	func _log(t: int, kind: String, text: String, amount: int) -> void:
-		events.append({
+	func _log(t: int, kind: String, text: String, amount: int, extra := {}) -> void:
+		var entry := {
 			"t": t / 1000.0,
 			"t_ms": t,
 			"kind": kind,
@@ -672,4 +867,7 @@ class Battle:
 			"enemy_hp": enemy_hp,
 			"enemy_max_hp": enemy_max_hp,
 			"enemy_armor": enemy_armor,
-		})
+		}
+		for k in extra:
+			entry[k] = extra[k]
+		events.append(entry)

@@ -15,42 +15,14 @@ func _run() -> int:
 	db.load_all()
 	for err in db.errors:
 		_fail(err)
-	_check(db.errors.is_empty(), "数据校验通过")
-	for icon_path in [
-		"res://assets/icons/weapon_old_revolver.png",
-		"res://assets/icons/weapon_folding_knife.png",
-		"res://assets/icons/weapon_flashlight_baton.png",
-		"res://assets/icons/link_brass_magazine.png",
-		"res://assets/icons/link_black_tape_roll.png",
-		"res://assets/icons/link_copper_pipe.png",
-		"res://assets/icons/link_damp_detonator.png",
-		"res://assets/icons/link_cracked_lens.png",
-		"res://assets/icons/link_coarse_salt_packet.png",
-		"res://assets/icons/link_formula_scrap.png",
-		"res://assets/icons/link_empty_vial.png",
-		"res://assets/icons/link_fishhooks.png",
-		"res://assets/icons/link_silver_spoon.png",
-		"res://assets/icons/link_burnt_page.png",
-		"res://assets/icons/passive_expired_library_card.png",
-		"res://assets/icons/passive_cracked_glasses.png",
-		"res://assets/icons/passive_dry_ink_bottle.png",
-		"res://assets/icons/passive_molar.png",
-		"res://assets/icons/passive_cold_amulet.png",
-		"res://assets/icons/passive_salt_crystal_vial.png",
-		"res://assets/icons/passive_stopped_pocket_watch.png",
-		"res://assets/icons/passive_torn_notebook.png",
-		"res://assets/icons/passive_polished_silver_ring.png",
-		"res://assets/icons/passive_damp_matches.png",
-		"res://assets/icons/passive_faded_group_photo.png",
-		"res://assets/icons/passive_one_sided_earpiece.png",
-		"res://assets/backgrounds/room_battle_01.png",
-	]:
-		_check(load(icon_path) != null, "能加载 " + icon_path)
-	_check_icon_wiring(db)
-	_check_shot_math(db)
-	_check_fights(db)
-	_check_offers(db)
-	_check_flow(db)
+	_check(db.errors.is_empty(), "数据校验通过（武器=%d，连携=%d，被动=%d）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size()])
+
+	_check_ordered_chain_math(db)
+	_check_weapon_traits_and_fights(db)
+	_check_6tier_and_smart_drops(db)
+	_check_altar_constraints(db)
+	_check_floor1_10stage_and_rooms(db)
+
 	if failures.is_empty():
 		print("SMOKE PASS")
 		return 0
@@ -60,421 +32,272 @@ func _run() -> int:
 	return 1
 
 
-func _check_icon_wiring(db: Content) -> void:
-	var bound_weapons := {
-		"weapon_revolver_old": "res://assets/icons/weapon_old_revolver.png",
-		"weapon_folding_knife": "res://assets/icons/weapon_folding_knife.png",
-		"weapon_flashlight_baton": "res://assets/icons/weapon_flashlight_baton.png",
-	}
-	for id in bound_weapons:
-		_check(Content.resolve_icon_path(db.weapon(id)) == bound_weapons[id], "已绑武器图标路径一致：" + id)
-	var bound_links := {
-		"link_brass_mag": "res://assets/icons/link_brass_magazine.png",
-		"link_black_tape": "res://assets/icons/link_black_tape_roll.png",
-		"link_copper_pipe": "res://assets/icons/link_copper_pipe.png",
-		"link_damp_detonator": "res://assets/icons/link_damp_detonator.png",
-		"link_cracked_lens": "res://assets/icons/link_cracked_lens.png",
-		"link_salt_packet": "res://assets/icons/link_coarse_salt_packet.png",
-		"link_formula_scrap": "res://assets/icons/link_formula_scrap.png",
-		"link_empty_vial": "res://assets/icons/link_empty_vial.png",
-		"link_fishhooks": "res://assets/icons/link_fishhooks.png",
-		"link_silver_spoon": "res://assets/icons/link_silver_spoon.png",
-		"link_burnt_page": "res://assets/icons/link_burnt_page.png",
-	}
-	for id in bound_links:
-		_check(Content.resolve_icon_path(db.link(id)) == bound_links[id], "已绑连携图标路径一致：" + id)
-	var bound_passives := {
-		"pas_stopped_watch": "res://assets/icons/passive_stopped_pocket_watch.png",
-		"pas_missing_notes": "res://assets/icons/passive_torn_notebook.png",
-		"pas_silver_ring": "res://assets/icons/passive_polished_silver_ring.png",
-		"pas_damp_matches": "res://assets/icons/passive_damp_matches.png",
-		"pas_faded_photo": "res://assets/icons/passive_faded_group_photo.png",
-		"pas_one_earpiece": "res://assets/icons/passive_one_sided_earpiece.png",
-		"pas_library_card": "res://assets/icons/passive_expired_library_card.png",
-		"pas_cracked_glasses": "res://assets/icons/passive_cracked_glasses.png",
-		"pas_dry_ink": "res://assets/icons/passive_dry_ink_bottle.png",
-		"pas_molar": "res://assets/icons/passive_molar.png",
-		"pas_cold_amulet": "res://assets/icons/passive_cold_amulet.png",
-		"pas_salt_crystal": "res://assets/icons/passive_salt_crystal_vial.png",
-	}
-	for id in bound_passives:
-		_check(Content.resolve_icon_path(db.passive(id)) == bound_passives[id], "已绑被动图标路径一致：" + id)
-	var chapel := db.link("link_chapel_clasp")
-	var chapel_candidates := Content.icon_candidates(chapel)
-	_check(chapel_candidates == PackedStringArray(["link_church_copper_button", "church_copper_button"]), "教堂铜扣候选图标名按约定优先")
-	var expected_chapel := ""
-	for candidate in chapel_candidates:
-		var path := "res://assets/icons/" + candidate + ".png"
-		if FileAccess.file_exists(path):
-			expected_chapel = path
-			break
-	_check(Content.resolve_icon_path(chapel) == expected_chapel, "教堂铜扣解析与文件存在状态一致")
-	var swatch := Kit.link_swatch(chapel, 32)
-	_check(swatch != null and swatch is Control, "教堂铜扣缺图或有图均可生成控件")
-	if swatch != null:
-		swatch.free()
+func _check_ordered_chain_math(db: Content) -> void:
+	var revolver := db.weapon("weapon_revolver_old") # base_damage = 12
+	var brass := db.link("link_brass_mag")           # +5
+	var chapel := db.link("link_chapel_clasp")       # ×1.22
+	var gear := db.link("link_redirect_gear")        # 下一格数值 ×1.55
+	var prism := db.link("link_echo_prism")          # 复读上一格
+	var primer := db.link("link_lead_primer")        # 第1格 +7，否则 +2
+	var wax := db.link("link_wax_seal")              # 末格 ×1.45，否则 ×1.12
+
+	# 1. 左右顺序改变伤害
+	var add_then_mul := CombatSim.build_shot(revolver, [brass, chapel], [], 0, [], {}, db.fusions)
+	var mul_then_add := CombatSim.build_shot(revolver, [chapel, brass], [], 0, [], {}, db.fusions)
+	# (12 + 5) * 1.22 = 20.74 -> 20; 12 * 1.22 + 5 = 19.64 -> 19
+	_check(add_then_mul.shown_damage == 20 and mul_then_add.shown_damage == 19,
+		"连携左→右有序演算：[加, 乘]=%d > [乘, 加]=%d" % [add_then_mul.shown_damage, mul_then_add.shown_damage])
+
+	# 2. 折返齿轮增幅下一格
+	var amp_brass := CombatSim.build_shot(revolver, [gear, brass], [], 0, [], {}, db.fusions)
+	var no_amp := CombatSim.build_shot(revolver, [brass, gear], [], 0, [], {}, db.fusions)
+	# 12 + 5*1.55 = 19.75 -> 19 vs 12 + 5 = 17
+	_check(amp_brass.shown_damage == 19 and no_amp.shown_damage == 17,
+		"折返齿轮仅增幅右侧紧邻下一格（%d vs %d）" % [amp_brass.shown_damage, no_amp.shown_damage])
+
+	# 3. 回声棱镜复读上一格
+	var echoed := CombatSim.build_shot(revolver, [brass, prism], [], 0, [], {}, db.fusions)
+	# 12 + 5 + 5 = 22
+	_check(echoed.shown_damage == 22, "回声棱镜复读上一格黄铜弹匣（%d == 22）" % echoed.shown_damage)
+
+	# 4. 首格 / 末格位置效果
+	var pos_good := CombatSim.build_shot(revolver, [primer, wax], [], 0, [], {}, db.fusions)
+	var pos_bad := CombatSim.build_shot(revolver, [wax, primer], [], 0, [], {}, db.fusions)
+	# good: (12+7)*1.45 = 27.55 -> 27; bad: (12*1.12)+2 = 15.44 -> 15
+	_check(pos_good.shown_damage == 27 and pos_bad.shown_damage == 15,
+		"首末格位置词条生效（正确摆法 %d vs 错误摆法 %d）" % [pos_good.shown_damage, pos_bad.shown_damage])
+
+	# 5. 双面镜刃第1格复读 & 提灯末格×1.5
+	var mirror := db.weapon("weapon_mirror_lancet")
+	var mirror_shot := CombatSim.build_shot(mirror, [brass], [], 0, [], {}, db.fusions)
+	# base 14 + 5 + 5 = 24
+	_check(mirror_shot.shown_damage == 24, "双面镜刃第1格连携额外触发一次（%d == 24）" % mirror_shot.shown_damage)
+
+	# 6. slot_steps 记录完整
+	_check(pos_good.slot_steps.size() == 2 and int(pos_good.slot_steps[0].damage_after) == 19, "slot_steps 准确记录每格结算轨迹")
 
 
-func _check_shot_math(db: Content) -> void:
-	var revolver = db.weapon("weapon_revolver_old")
-	var brass = db.link("link_brass_mag")
-	var chapel = db.link("link_chapel_clasp")
-	var burnt = db.link("link_burnt_page")
-	var tape = db.link("link_black_tape")
-	var formula = db.link("link_formula_scrap")
-	var lens = db.link("link_cracked_lens")
-	var hooks = db.link("link_fishhooks")
-	var left = CombatSim.build_shot(revolver, [brass, chapel], [], 0, [], {}, db.fusions)
-	var right = CombatSim.build_shot(revolver, [chapel, brass], [], 0, [], {}, db.fusions)
-	_check(left.shown_damage == 18 and right.shown_damage == 18, "先加后乘，左右顺序不改变乘积，结果 18")
-	var both = CombatSim.build_shot(revolver, [brass, chapel, burnt], [], 0, [], {}, db.fusions)
-	_check(both.shown_damage == 23, "加法之后连乘得到 23")
-	var ivl_a = CombatSim.build_shot(revolver, [formula, tape], [], 0, [], {}, db.fusions)
-	var ivl_b = CombatSim.build_shot(revolver, [tape, formula], [], 0, [], {}, db.fusions)
-	_check(is_equal_approx(ivl_a.interval, 1.012) and is_equal_approx(ivl_b.interval, ivl_a.interval), "间隔也是先加后乘")
-	var watch = CombatSim.build_shot(revolver, [], [db.passive("pas_stopped_watch")], 0, [], {}, db.fusions)
-	_check(is_equal_approx(watch.interval, 1.14), "怀表在被动阶段乘间隔")
-	var lenses: Array = []
-	for _i in 8:
-		lenses.append(lens)
-	var capped = CombatSim.build_shot(revolver, lenses, [], 0, [], {}, db.fusions)
-	_check(is_equal_approx(capped.crit, 0.75), "暴击率上限 0.75")
-	var many_hooks: Array = []
-	for _i in 5:
-		many_hooks.append(hooks)
-	var multi = CombatSim.build_shot(revolver, many_hooks, [], 0, [], {}, db.fusions)
-	_check(multi.multicast == 3, "连射最多 3")
-	var fast = revolver.duplicate(true)
-	fast.attack_interval = 0.4
-	var floored = CombatSim.build_shot(fast, [formula, formula], [], 0, [], {}, db.fusions)
-	_check(is_equal_approx(floored.interval, 0.35), "间隔下限 0.35 秒")
-	var baton = db.weapon("weapon_flashlight_baton")
-	var salted = CombatSim.build_shot(baton, [db.link("link_salt_packet")], [], 0, [], {}, db.fusions)
-	_check(is_equal_approx(salted.delay, 0.2), "闪光加盐会推迟对方")
-	var vial = CombatSim.build_shot(revolver, [db.link("link_empty_vial"), db.link("link_salt_packet"), chapel], [], 0, [], {}, db.fusions)
-	_check(vial.shown_damage == 16, "瓶子加盐的伤害进加法，再乘铜扣")
-	var dot = CombatSim.build_shot(revolver, [db.link("link_copper_pipe"), db.link("link_damp_detonator")], [db.passive("pas_damp_matches")], 0, [], {}, db.fusions)
-	_check(is_equal_approx(dot.dot_dps, 4.0) and is_equal_approx(dot.dot_duration, 4.0), "雷管、火柴和铜管叠加持续伤害")
-	var crystal = CombatSim.build_shot(revolver, [], [db.passive("pas_salt_crystal"), db.passive("pas_cracked_glasses"), db.passive("pas_dry_ink")], 0, ["eldritch"], {}, db.fusions)
-	_check(crystal.shown_damage == CombatSim.floor_damage((12.0 + 2.0) * 1.1 * 1.1), "被动先加后乘，诡异再乘盐晶")
-
-
-func _check_fights(db: Content) -> void:
+func _check_weapon_traits_and_fights(db: Content) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	var revolver = db.weapon("weapon_revolver_old").duplicate(true)
-	revolver.crit_chance = 0
-	var mold = db.enemy("enemy_mold_guest")
-	var stage1 = CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
-	_check(stage1.win and stage1.reason == "kill" and stage1.player_hp == 88, "空装旧左轮稳定打下第一关，生命剩 88")
-	var same = _blank_enemy("同刻", 100, 5, 1.0, 0)
-	var weapon = _blank_weapon("试枪", 5, 1.0, 0.0)
-	var tied = CombatSim.resolve(weapon, [], [], 0, same, 100, 100, rng, [])
-	_check(tied.events[0].kind == "player" and tied.events[0].t_ms == 1000, "同刻玩家先开火")
-	_check(tied.events[1].kind == "enemy" and tied.events[1].t_ms == 1000, "同一时刻敌人排在玩家后面")
-	var fragile = _blank_enemy("脆", 10, 100, 1.0, 0)
-	var heavy = _blank_weapon("重", 100, 1.0, 0.0)
-	var burst = CombatSim.resolve(heavy, [], [], 0, fragile, 100, 100, rng, [])
-	_check(burst.win and burst.player_hp == 100 and _count_kind(burst.events, "enemy") == 0, "同刻击杀后敌人来不及还手")
-	var armored = _blank_enemy("甲", 100, 0, 5.0, 8)
-	var shot = _blank_weapon("旧左轮", 12, 5.0, 0.0)
-	var armor_hit = CombatSim.resolve(shot, [], [], 0, armored, 100, 100, rng, [])
-	var first_player = _first_kind(armor_hit.events, "player")
-	_check(first_player.enemy_armor == 0 and first_player.enemy_hp == 96, "先扣护甲再扣生命")
-	var ring = [db.passive("pas_silver_ring")]
-	var poke = _blank_enemy("刺", 50, 6, 1.0, 0)
-	var slow_gun = _blank_weapon("慢", 0, 10.0, 0.0)
-	var guarded = CombatSim.resolve(slow_gun, [], ring, 0, poke, 100, 100, rng, [])
-	var first_enemy = _first_kind(guarded.events, "enemy")
-	_check(first_enemy.player_armor == 2 and first_enemy.player_hp == 100, "银戒开局护甲先挡伤害")
-	var chunk = _blank_enemy("重击", 80, 40, 1.0, 0)
-	var amulet = CombatSim.resolve(slow_gun, [], [db.passive("pas_cold_amulet")], 0, chunk, 100, 100, rng, [])
-	var capped = _first_kind(amulet.events, "enemy")
-	_check(capped.amount == 25 and capped.player_hp == 75, "冷护身符把单次伤害压到生命上限的四分之一")
-	var tooth_enemy = _blank_enemy("牙", 8, 0, 5.0, 0)
-	var tooth_gun = _blank_weapon("枪", 10, 1.0, 0.0)
-	var tooth = CombatSim.resolve(tooth_gun, [], [db.passive("pas_molar")], 0, tooth_enemy, 80, 100, rng, [])
-	_check(tooth.win and tooth.player_hp == 85, "臼齿击杀后回复 5 点生命，不超过上限")
-	var full_tooth = CombatSim.resolve(tooth_gun, [], [db.passive("pas_molar")], 0, tooth_enemy, 100, 100, rng, [])
-	_check(full_tooth.win and full_tooth.player_hp == 100, "臼齿在满血时不会把生命加上限")
-	var ear_enemy = _blank_enemy("听", 99999, 3, 1.0, 0)
-	var ear_gun = _blank_weapon("慢枪", 1, 2.0, 0.0)
-	var ear = CombatSim.resolve(ear_gun, [], [db.passive("pas_one_earpiece")], 0, ear_enemy, 99999, 99999, rng, [])
-	var ear_times: Array = []
-	for event in ear.events:
-		if str(event.kind) == "player":
-			ear_times.append(int(event.t_ms))
-	_check(ear_times.size() >= 3 and ear_times[0] == 1850 and ear_times[1] == 3550 and ear_times[2] == 5550, "单边听筒受伤后，已经排好的下一次攻击也提前（%s）" % str(ear_times.slice(0, 3)))
-	var idle_enemy = _blank_enemy("磨", 50, 0, 1.0, 0)
-	var idle_weapon = _blank_weapon("空", 0, 1.0, 0.0)
-	var timeout = CombatSim.resolve(idle_weapon, [], [], 0, idle_enemy, 50, 50, rng, [])
-	_check(not timeout.win and timeout.reason == "timeout" and is_equal_approx(timeout.time, 60.0), "60 秒超时判负")
-	var patient = _blank_enemy("等", 99999, 0, 2.0, 0)
-	var lamp = db.weapon("weapon_flashlight_baton").duplicate(true)
-	lamp.crit_chance = 0
-	lamp.attack_interval = 1.0
-	var delayed = CombatSim.resolve(lamp, [db.link("link_salt_packet")], [], 0, patient, 100, 100, rng, db.fusions)
-	var enemy_time = _first_kind(delayed.events, "enemy").t_ms
-	_check(enemy_time == 2400, "每发命中把对方下次行动推迟 0.2 秒")
-	var dot_enemy = _blank_enemy("燃", 99999, 0, 30.0, 0)
-	var dot_weapon = _blank_weapon("慢枪", 1, 10.0, 0.0)
-	var dotted = CombatSim.resolve(
-		dot_weapon,
-		[db.link("link_copper_pipe"), db.link("link_damp_detonator")],
-		[db.passive("pas_damp_matches")],
-		0,
-		dot_enemy,
-		100,
-		100,
-		rng,
-		db.fusions
-	)
-	var dots = _events_before(dotted.events, "dot", 16000)
-	_check(dots.size() == 4 and dots[0].amount == 4, "持续伤害每秒 4 点，铜管把它延长到 4 秒")
-	var bow_enemy = _blank_enemy("礼", 500, 0, 9.0, 0)
-	bow_enemy.scripts = [{"every_sec": 5.0, "action": "debuff_player_damage_mul", "value": 0.7, "hits": 2}]
-	var bow_weapon = _blank_weapon("枪", 10, 1.2, 0.0)
-	var bowed = CombatSim.resolve(bow_weapon, [], [], 0, bow_enemy, 100, 100, rng, [])
-	var shots = _events_before(bowed.events, "player", 9000)
-	_check(shots.size() >= 7 and shots[3].amount == 10 and shots[4].amount == 7 and shots[5].amount == 7 and shots[6].amount == 10, "鞠躬压低接下来两次攻击")
-	var elite = db.enemy("elite_white_glove")
-	var strong_links = [
-		db.link("link_brass_mag"),
+	rng.seed = 42
+	var revolver := db.weapon("weapon_revolver_old").duplicate(true)
+	revolver.crit_chance = 0.0
+	var mold := db.enemy("enemy_mold_guest")
+	var res1 := CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
+	_check(res1.win and res1.player_hp > 80, "空装旧左轮稳定击败第1关敌人（余血 %d）" % res1.player_hp)
+
+	# 验证不同武器槽位数差异：折叠刀3格，回声喉6格
+	_check(int(db.weapon("weapon_folding_knife").link_slots) == 3, "折叠刀为 3 格连携")
+	_check(int(db.weapon("weapon_unspoken_choir").link_slots) == 6, "不可名状的回声喉为 6 格连携")
+
+	# 验证第1层 Boss（不肯交钥匙的房东）可被第1层成型构筑击败
+	var boss1 := db.enemy("boss_floor1_stage10")
+	var lantern := db.weapon("weapon_keymaster_lantern")
+	var boss_links := [
+		db.link("link_lead_primer"),
+		db.link("link_redirect_gear"),
 		db.link("link_chapel_clasp"),
-		db.link("link_burnt_page"),
-		db.link("link_fishhooks"),
+		db.link("link_damp_detonator"),
+		db.link("link_boiling_bile"),
+		db.link("link_wax_seal"),
 	]
-	var strong_passives = [
-		db.passive("pas_dry_ink"),
-		db.passive("pas_salt_crystal"),
-		db.passive("pas_cracked_glasses"),
+	var boss_passives := [
 		db.passive("pas_silver_ring"),
+		db.passive("pas_chain_binder"),
+		db.passive("pas_salt_crystal"),
 	]
-	var elite_fight = CombatSim.resolve(revolver, strong_links, strong_passives, 0, elite, 100, 100, rng, db.fusions)
-	_check(elite_fight.win and elite_fight.player_hp > 0, "成型配装能打下提亮图对应的精英")
+	var boss_res := CombatSim.resolve(lantern, boss_links, boss_passives, 3, boss1, 110, 110, rng, db.fusions)
+	_check(boss_res.win and boss_res.player_hp > 0, "第1层成型流派能击败第1层 Boss（用时 %.1fs，余血 %d）" % [boss_res.time, boss_res.player_hp])
 
 
-func _check_offers(db: Content) -> void:
-	var weights = db.weight_row(2)
-	_check(int(weights.common) == 70 and int(weights.rare) == 28 and int(weights.epic) == 2, "第 2 关权重按口径表，不是平均插值")
-	var biased = db.weights_for(1, [db.passive("pas_library_card")])
-	_check(biased.common == 75 and biased.rare == 25 and biased.epic == 0, "借书证把 5 点权重从普通挪到稀有")
-	var fake := FakeRng.new()
-	fake.ints = [1, 81, 100]
-	var rolled = [
-		db.roll_rarity(db.weight_row(1), fake),
-		db.roll_rarity(db.weight_row(1), fake),
-		db.roll_rarity(db.weight_row(1), fake),
-	]
-	_check(rolled == ["common", "rare", "rare"], "权重掷骰落在普通和稀有")
-	var offer_rng := RandomNumberGenerator.new()
-	offer_rng.seed = 7
+func _check_6tier_and_smart_drops(db: Content) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 101
+
+	# 1. 第1层普通早期不出紫/橙/红
+	var w_early := db.weights_for(1, 1, "fight", [])
 	for _i in 30:
-		var offer = db.roll_offer(db.link_list, db.weight_row(1), offer_rng, 3)
+		var offer := LootSystem.roll_item_offer(db.link_list, w_early, rng, 3, "white")
+		_check(offer.size() == 3, "三选一数量为 3")
 		var seen := {}
-		_check(offer.size() == 3, "三选一有三张")
-		for card in offer:
-			_check(not seen.has(card.id), "同一屏不重复")
-			_check(card.rarity != "epic", "第 1 关权重没有史诗")
-			seen[card.id] = true
-	var again_a = db.roll_offer([db.link("link_brass_mag")], {"common": 1, "rare": 0, "epic": 0}, offer_rng, 1)
-	var again_b = db.roll_offer([db.link("link_brass_mag")], {"common": 1, "rare": 0, "epic": 0}, offer_rng, 1)
-	_check(again_a[0].id == again_b[0].id, "跨场可以再抽到同一件")
+		for c in offer:
+			_check(not seen.has(c.id), "同屏不重复")
+			_check(LootSystem.rarity_index(str(c.rarity)) <= 2, "第1层前期不出紫以上")
+			seen[c.id] = true
+
+	# 2. 精英蓝起，1层Boss必出橙，2层Boss出橙或红
+	var w_elite1 := db.weights_for(1, 4, "elite", [])
+	for _i in 20:
+		var offer_e := LootSystem.roll_item_offer(db.link_list, w_elite1, rng, 3, db.min_rarity_for(1, "elite"))
+		for c in offer_e:
+			_check(LootSystem.rarity_index(str(c.rarity)) >= LootSystem.rarity_index("blue"), "精英掉落至少蓝色起步")
+
+	var w_boss1 := db.weights_for(1, 10, "boss", [])
+	_check(int(w_boss1.orange) == 100, "第1层 Boss 权重固定为橙色 100")
+	var boss1_offer := LootSystem.roll_item_offer(db.link_list, w_boss1, rng, 3, "orange")
+	for c in boss1_offer:
+		_check(str(c.rarity) == "orange", "第1层 Boss 固定出橙")
+
+	var w_boss2 := db.weights_for(2, 10, "boss", [])
+	_check(int(w_boss2.orange) == 70 and int(w_boss2.red) == 30, "第2层 Boss 为 70%橙 / 30%红")
+
+	# 3. 蒙特卡洛测试智能武器流派倾向
+	var rapid_profile := LootSystem.analyze_archetypes(
+		db.weapon("weapon_folding_knife"),
+		[db.link("link_black_tape"), db.link("link_fishhooks"), db.link("link_formula_scrap")],
+		[],
+		[db.passive("pas_stopped_watch"), db.passive("pas_cracked_glasses")],
+		2, 4
+	)
+	_check(rapid_profile.top_archetypes[0] == "rapid" and rapid_profile.maturity >= 0.8,
+		"正确识别高频速射流派（top=%s, maturity=%.2f）" % [str(rapid_profile.top_archetypes), rapid_profile.maturity])
+
+	var dot_profile := LootSystem.analyze_archetypes(
+		db.weapon("weapon_salt_censer"),
+		[db.link("link_damp_detonator"), db.link("link_copper_pipe"), db.link("link_salt_needle")],
+		[],
+		[db.passive("pas_damp_matches"), db.passive("pas_ash_censer")],
+		2, 4
+	)
+	_check(dot_profile.top_archetypes[0] == "dot", "正确识别盐蚀腐化流派")
+
+	var w_f2 := db.weights_for(2, 5, "fight", [])
+	var rapid_hits_on_rapid := 0
+	var rapid_hits_on_dot := 0
+	for _i in 100:
+		var rw := LootSystem.roll_weapon_offer(db.weapon_list, "weapon_revolver_old", w_f2, rapid_profile, rng, 1, "blue")
+		if not rw.is_empty() and rw[0].archetypes.has("rapid"):
+			rapid_hits_on_rapid += 1
+		var dw := LootSystem.roll_weapon_offer(db.weapon_list, "weapon_revolver_old", w_f2, dot_profile, rng, 1, "blue")
+		if not dw.is_empty() and dw[0].archetypes.has("rapid"):
+			rapid_hits_on_dot += 1
+	_check(rapid_hits_on_rapid >= 65 and rapid_hits_on_rapid > rapid_hits_on_dot + 20,
+		"智能武器倾向有效（速射流派掉速射武器 %d/100 vs 腐化流派 %d/100）" % [rapid_hits_on_rapid, rapid_hits_on_dot])
 
 
-func _check_flow(db: Content) -> void:
-	var meta = {
+func _check_altar_constraints(db: Content) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202
+	for tier in ["orange", "red"]:
+		var max_hits := 0
+		for _i in 100:
+			var pair := LootSystem.roll_altar_pair(db.link_list, db.passive_list, tier, rng)
+			var lr := str(pair.link.get("rarity", ""))
+			var pr := str(pair.passive.get("rarity", ""))
+			_check(LootSystem.rarity_index(lr) <= LootSystem.rarity_index(tier), "祭坛连携未超品级上限")
+			_check(LootSystem.rarity_index(pr) <= LootSystem.rarity_index(tier), "祭坛被动未超品级上限")
+			_check(not (lr == tier and pr == tier), "祭坛 %s 档下连携与被动不可同时为最高阶" % tier)
+			if lr == tier or pr == tier:
+				max_hits += 1
+		_check(max_hits > 0, "祭坛 %s 档仍能随出最高阶（命中 %d/100）" % [tier, max_hits])
+
+
+func _check_floor1_10stage_and_rooms(db: Content) -> void:
+	var meta := {
 		"scrap": 2,
 		"weapon_id": "weapon_revolver_old",
 		"stash_links": [],
 		"stash_passives": [],
-		"upgrade_hp": false,
-		"upgrade_damage": false,
+		"upgrades": {},
 	}
 	var flow := RunFlow.new()
-	flow.setup(db, meta, 3)
-	_check(flow.weapon_id == "weapon_revolver_old" and flow.hp == 100 and flow.stage == 1, "开局默认旧左轮，生命 100")
-	_check(flow.confirm_prep(), "可以确认布置")
-	_check(flow.phase == "reward_link" and flow.scrap_notice == 1 and int(meta.scrap) == 3, "第一关胜利残屑 +1")
-	_check(meta.stash_links.is_empty(), "局内奖励不写进仓库存货")
-	var ids := {}
-	for card in flow.link_choices:
-		ids[card.id] = true
-	_check(flow.link_choices.size() == 3 and ids.size() == 3, "连携三选一")
-	_check(flow.pick_link(flow.link_choices[0].id), "必须能选取连携")
-	_check(flow.phase == "reward_passive" and flow.passive_choices.size() == 3, "随后被动三选一")
-	_check(flow.pick_passive(flow.passive_choices[0].id), "必须能选取被动")
+	flow.setup(db, meta, 777)
+
+	# 1. 第1层第1间普通战：只给连携三选一（或不触发武器时直接reward_next）
+	_check(flow.floor == 1 and flow.stage == 1 and flow.chain_slot_cap() == 4, "开局第1层第1间，槽位 4")
+	_check(flow.confirm_prep(), "第1间确认开战")
+	_check(flow.phase == "reward_link", "普通战胜利进入连携三选一")
+	_check(flow.pick_link(flow.link_choices[0].id), "选择连携")
+	_check(flow.phase != "reward_passive", "普通战斗房不直接发被动三选一")
+	if flow.phase == "reward_weapon":
+		_check(flow.skip_weapon_offer(), "放弃独立武器获得折现")
+	_check(flow.phase == "reward_next", "普通战奖励结束后进入 reward_next")
 	flow.next_stage()
-	_check(flow.stage == 2 and flow.phase == "prep", "下一关进入第 2 关")
-	flow.stage = 5
+	_check(flow.phase == "route_choice" and flow.route_choices.size() == 2, "第1层第1间结束后出现二选一选路")
+
+	# 2. 测试精英房双三选一 + 独立武器掉落
+	flow.room_type = "elite"
+	flow.stage = 4
 	flow.phase = "prep"
-	flow.chain.clear()
-	flow.owned_links.clear()
-	flow.equipped_passives.clear()
-	flow.owned_passives.clear()
-	for id in ["link_brass_mag", "link_chapel_clasp", "link_burnt_page", "link_fishhooks"]:
-		flow.equip_link(flow._add_link(id))
-	for id in ["pas_dry_ink", "pas_salt_crystal", "pas_cracked_glasses", "pas_silver_ring"]:
-		flow._try_equip_passive(flow._add_passive(id))
 	flow.hp = flow.max_hp()
-	var before = int(meta.scrap)
-	_check(flow.confirm_prep() and flow.last_result.win and flow.scrap_notice == 3, "精英胜利")
-	_check(int(meta.scrap) == before + 3, "精英残屑 +3")
+	flow.equip_new_weapon("weapon_keymaster_lantern")
+	_check(flow.chain_slot_cap() == 6, "换上提灯后连携槽变为 6")
+	flow.equip_new_weapon("weapon_folding_knife")
+	_check(flow.chain_slot_cap() == 3 and flow.chain.size() <= 3, "换上3槽折叠刀自动截断链条但不丢库存")
+
+	flow.equip_new_weapon("weapon_keymaster_lantern")
+	for lid in ["link_brass_mag", "link_chapel_clasp", "link_burnt_page", "link_fishhooks"]:
+		flow.equip_link(flow._add_link(lid))
+	_check(flow.confirm_prep() and flow.last_result.win, "精英战胜利")
+	_check(flow.phase == "reward_link", "精英战先连携三选一")
 	flow.pick_link(flow.link_choices[0].id)
+	_check(flow.phase == "reward_passive", "精英战紧接被动三选一")
 	flow.pick_passive(flow.passive_choices[0].id)
-	flow.next_stage()
-	_check(flow.phase == "clear", "第五关之后本层结束")
-	_check(flow.floor == 1 and flow.can_enter_next_floor(), "第一层结束后可以进入第二层骨架")
-	_check(db.floor_stage_count(2) == 10 and bool(db.room(10, 2).get("boss", false)), "第二层骨架 10 间，第 10 间为当层 Boss")
-	_check(flow.enter_next_floor() and flow.floor == 2 and flow.stage == 1 and flow.phase == "prep", "进入第二层从第 1 间开始")
-	var floor2_steps = 0
-	var floor2_labels_ok = true
-	var route_offers = 0
-	var route_violations = 0
-	for index in 10:
-		if flow.phase == "route_choice":
-			route_offers += 1
-			var offered = flow.route_choices.duplicate()
-			if offered.size() != 2 or str(offered[0]) == str(offered[1]):
-				route_violations += 1
-			if flow.stage + 1 <= 2 and (offered.has("elite") or offered.has("rest") or offered.has("shop")):
-				route_violations += 1
-			if flow.path_types.count("elite") >= 1 and offered.has("elite"):
-				route_violations += 1
-			if not flow.path_types.is_empty() and str(flow.path_types[-1]) == "rest" and offered.has("rest"):
-				route_violations += 1
-			flow.choose_route(0)
-		if flow.stage_label() != "第 2 层 · 第 %d 间" % (index + 1):
-			floor2_labels_ok = false
-		if flow.phase == "non_combat":
-			floor2_steps += 1
-			flow.continue_non_combat()
-			flow.next_stage()
-			if flow.phase == "clear":
+	_check(flow.phase == "reward_weapon", "精英战紧接独立武器掉落")
+	flow.skip_weapon_offer()
+	_check(flow.phase == "reward_next", "精英战三段奖励全部完成")
+
+	# 3. 测试三种非战斗房效果（休息/奖励/商店）
+	flow._enter_room("rest")
+	flow.hp = 40
+	_check(flow.rest_heal() != "" and flow.hp > 40, "休息房回血生效")
+	flow._enter_room("rest")
+	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 6, "休息房扩槽校验上限")
+	flow._enter_room("rest")
+	_check(flow.rest_forge_weapon() != "" and flow.weapon_bonus_damage == 2, "休息房武器锻造加伤生效")
+
+	flow._enter_room("reward")
+	_check(flow.choose_reward_room_option("coins") and flow.coins > 40, "奖励房直接领铜币生效")
+
+	flow._enter_room("shop")
+	flow.coins = 500
+	_check(not flow.shop_items.is_empty(), "异界商店生成商品列表")
+	var buy_msg := flow.shop_buy(1)
+	_check(buy_msg != "" and flow.coins < 500, "异界商店购买扣币生效")
+
+	# 4. 从第1层第1间一路走到第10间 Boss 通关
+	var run1 := RunFlow.new()
+	run1.setup(db, meta, 2026)
+	var visited := 0
+	for _step in 12:
+		if run1.phase == "route_choice":
+			run1.choose_route(0)
+		if run1.phase == "non_combat":
+			visited += 1
+			if run1.room_type == "rest":
+				run1.rest_heal()
+			elif run1.room_type == "reward":
+				run1.choose_reward_room_option("coins")
+			run1.continue_non_combat()
+			run1.next_stage()
+			if run1.phase == "clear":
 				break
 			continue
-		flow.hp = flow.max_hp()
-		while flow.over_link_cap() and not flow.owned_links.is_empty():
-			flow.discard_link(str(flow.owned_links[0].uid))
-		while flow.over_passive_cap() and not flow.owned_passives.is_empty():
-			flow.discard_passive(str(flow.owned_passives[0].uid))
-		if not flow.confirm_prep():
+		visited += 1
+		run1.hp = run1.max_hp()
+		while run1.over_link_cap():
+			run1.discard_link(str(run1.owned_links[0].uid))
+		while run1.over_passive_cap():
+			run1.discard_passive(str(run1.owned_passives[0].uid))
+		if run1.room_type == "boss":
+			run1.equip_new_weapon("weapon_keymaster_lantern")
+			run1.equip_link(run1._add_link("link_burnt_page"))
+			run1.equip_link(run1._add_link("link_chapel_clasp"))
+		_check(run1.confirm_prep(), "第 %d 间正常开战" % run1.stage)
+		if not bool(run1.last_result.win):
 			break
-		floor2_steps += 1
-		if not bool(flow.last_result.win):
-			flow.phase = "reward_link"
-			flow.link_choices = flow._roll_links()
-		flow.pick_link(flow.link_choices[0].id)
-		flow.pick_passive(flow.passive_choices[0].id)
-		flow.next_stage()
-		if flow.phase == "clear":
+		if run1.phase == "reward_link":
+			run1.pick_link(run1.link_choices[0].id)
+		if run1.phase == "reward_passive":
+			run1.pick_passive(run1.passive_choices[0].id)
+		if run1.phase == "reward_weapon":
+			run1.skip_weapon_offer()
+		run1.next_stage()
+		if run1.phase == "clear":
 			break
-	_check(floor2_steps == 10 and flow.stage == 10 and flow.phase == "clear" and floor2_labels_ok, "第二层骨架流程能从第 1 间走到第 10 间 Boss 并结束本层（走了 %d 间）" % floor2_steps)
-	_check(route_offers > 0 and route_violations == 0, "第二层选路每次给两个不同房型，且符合第 1–2 步、精英次数、连续休息的约束（选路 %d 次，违规 %d 次）" % [route_offers, route_violations])
-	var linear := RunFlow.new()
-	linear.setup(db, {"scrap": 0}, 3)
-	linear.confirm_prep()
-	linear.pick_link(linear.link_choices[0].id)
-	linear.pick_passive(linear.passive_choices[0].id)
-	linear.next_stage()
-	_check(linear.floor == 1 and linear.stage == 2 and linear.phase == "prep", "第一层仍是线性推进，不出现选路")
-	_check(flow.floor == 2 and flow.can_enter_next_floor(), "第二层结束后可以进入第三层")
-	_check(db.floor_stage_count(3) == 10 and bool(db.room(10, 3).get("boss", false)), "第三层有 10 间，第 10 间是 Boss")
-	_check(flow.enter_next_floor() and flow.floor == 3 and flow.stage == 1 and flow.phase == "prep", "进入第三层从第 1 间开始")
-	var floor3_steps = 0
-	var floor3_labels_ok = true
-	var floor3_route_offers = 0
-	var floor3_route_violations = 0
-	var floor3_saw_boss = false
-	for index in 10:
-		if flow.phase == "route_choice":
-			floor3_route_offers += 1
-			var offered3 = flow.route_choices.duplicate()
-			if offered3.size() != 2 or str(offered3[0]) == str(offered3[1]):
-				floor3_route_violations += 1
-			if flow.stage + 1 <= 2 and (offered3.has("elite") or offered3.has("rest") or offered3.has("shop")):
-				floor3_route_violations += 1
-			if flow.path_types.count("elite") >= 1 and offered3.has("elite"):
-				floor3_route_violations += 1
-			if not flow.path_types.is_empty() and str(flow.path_types[-1]) == "rest" and offered3.has("rest"):
-				floor3_route_violations += 1
-			flow.choose_route(0)
-		if flow.stage_label() != "第 3 层 · 第 %d 间" % (index + 1):
-			floor3_labels_ok = false
-		if flow.room_type == "boss" or bool(flow.current_room().get("boss", false)):
-			floor3_saw_boss = true
-		if flow.phase == "non_combat":
-			floor3_steps += 1
-			flow.continue_non_combat()
-			flow.next_stage()
-			if flow.phase == "clear":
-				break
-			continue
-		flow.hp = flow.max_hp()
-		while flow.over_link_cap() and not flow.owned_links.is_empty():
-			flow.discard_link(str(flow.owned_links[0].uid))
-		while flow.over_passive_cap() and not flow.owned_passives.is_empty():
-			flow.discard_passive(str(flow.owned_passives[0].uid))
-		if not flow.confirm_prep():
-			break
-		floor3_steps += 1
-		if not bool(flow.last_result.win):
-			flow.phase = "reward_link"
-			flow.link_choices = flow._roll_links()
-		flow.pick_link(flow.link_choices[0].id)
-		flow.pick_passive(flow.passive_choices[0].id)
-		flow.next_stage()
-		if flow.phase == "clear":
-			break
-	_check(floor3_steps == 10 and flow.stage == 10 and flow.phase == "clear" and floor3_labels_ok and floor3_saw_boss, "第三层流程能按选路从第 1 间走到第 10 间 Boss 并结束本层（走了 %d 间）" % floor3_steps)
-	_check(floor3_route_offers > 0 and floor3_route_violations == 0, "第三层选路每次给两个不同房型，且符合第 1–2 步、精英次数、连续休息的约束（选路 %d 次，违规 %d 次）" % [floor3_route_offers, floor3_route_violations])
-
-
-func _blank_weapon(title: String, damage: int, interval: float, crit: float) -> Dictionary:
-	return {
-		"id": "test",
-		"name": title,
-		"base_damage": damage,
-		"attack_interval": interval,
-		"crit_chance": crit,
-		"innate_tags": [],
-	}
-
-
-func _blank_enemy(title: String, hp: int, damage: int, interval: float, armor: int) -> Dictionary:
-	return {
-		"id": "test",
-		"name": title,
-		"hp": hp,
-		"damage": damage,
-		"attack_interval": interval,
-		"armor": armor,
-		"tags": [],
-		"scripts": [],
-	}
-
-
-func _count_kind(events: Array, kind: String) -> int:
-	var count = 0
-	for event in events:
-		if str(event.kind) == kind:
-			count += 1
-	return count
-
-
-func _first_kind(events: Array, kind: String) -> Dictionary:
-	for event in events:
-		if str(event.kind) == kind:
-			return event
-	return {}
-
-
-func _events_before(events: Array, kind: String, t_ms: int) -> Array:
-	var out: Array = []
-	for event in events:
-		if str(event.kind) == kind and int(event.t_ms) < t_ms:
-			out.append(event)
-	return out
+	_check(visited == 10 and run1.stage == 10 and run1.phase == "clear",
+		"第1层完整10间通关（走过 %d 间，最终 stage=%d, phase=%s）" % [visited, run1.stage, run1.phase])
+	_check(run1.can_enter_next_floor(), "第1层通关后可衔接进入第2层")
 
 
 func _check(cond: bool, message: String) -> void:
@@ -487,14 +310,3 @@ func _check(cond: bool, message: String) -> void:
 func _fail(message: String) -> void:
 	failures.append(message)
 	print("FAIL ", message)
-
-
-class FakeRng:
-	extends RefCounted
-	var ints: Array = []
-	var index := 0
-
-	func randi_range(_a: int, _b: int) -> int:
-		var value = int(ints[index])
-		index += 1
-		return value

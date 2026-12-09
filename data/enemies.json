@@ -1,5 +1,5 @@
 {
-  "_note": "关 1–4 各一只普通敌人，关 5 精英。不做多敌同屏。",
+  "_note": "1-3层完整敌人表，已清理过时草稿备注，全脚本接入 CombatSim。",
   "items": [
     {
       "id": "enemy_mold_guest",
@@ -9,7 +9,7 @@
       "attack_interval": 1.6,
       "armor": 0,
       "tags": [],
-      "special_text": "没有额外动作。",
+      "special_text": "湿冷的旧住客，动作迟缓，没有额外花招。",
       "scripts": []
     },
     {
@@ -18,9 +18,9 @@
       "hp": 60,
       "damage": 8,
       "attack_interval": 1.5,
-      "armor": 2,
+      "armor": 3,
       "tags": [],
-      "special_text": "开局带一点护甲。",
+      "special_text": "开局带 3 点硬皮护甲。",
       "scripts": []
     },
     {
@@ -30,8 +30,8 @@
       "damage": 9,
       "attack_interval": 1.4,
       "armor": 3,
-      "tags": [],
-      "special_text": "每隔 6 秒，自己的护甲增加 4 点。",
+      "tags": ["eldritch"],
+      "special_text": "每隔 6 秒，自身护甲增加 4 点。",
       "scripts": [{ "every_sec": 6, "action": "gain_armor", "value": 4 }]
     },
     {
@@ -41,7 +41,7 @@
       "damage": 11,
       "attack_interval": 1.3,
       "armor": 4,
-      "tags": [],
+      "tags": ["eldritch"],
       "special_text": "命中你之后，2 秒内你的攻击间隔变长。",
       "scripts": [{ "action": "on_hit_player_interval_mul", "value": 1.08, "duration": 2 }]
     },
@@ -52,9 +52,69 @@
       "damage": 14,
       "attack_interval": 1.15,
       "armor": 8,
-      "tags": ["eldritch"],
-      "special_text": "诡异。每隔 8 秒鞠躬，你接下来 2 次攻击的伤害会被压低。",
+      "tags": ["eldritch", "elite"],
+      "special_text": "精英 · 诡异。每隔 8 秒鞠躬，你接下来 2 次攻击的伤害会被压低。",
       "scripts": [{ "every_sec": 8, "action": "debuff_player_damage_mul", "value": 0.7, "hits": 2 }]
+    },
+    {
+      "id": "enemy_floor1_stage6",
+      "name": "没登记的访客",
+      "hp": 115,
+      "damage": 12,
+      "attack_interval": 1.25,
+      "armor": 5,
+      "tags": [],
+      "special_text": "命中时使你下一次开火的伤害乘 0.92。",
+      "scripts": [{ "action": "on_hit_next_fire_damage_mul", "value": 0.92 }],
+      "floor": 1
+    },
+    {
+      "id": "enemy_floor1_stage7",
+      "name": "守着冷灶的厨子",
+      "hp": 130,
+      "damage": 13,
+      "attack_interval": 1.22,
+      "armor": 6,
+      "tags": [],
+      "special_text": "命中时将你下一次出手延后 0.12 秒。",
+      "scripts": [{ "action": "on_hit_delay_player_next", "value": 0.12 }],
+      "floor": 1
+    },
+    {
+      "id": "enemy_floor1_stage8",
+      "name": "对不上号的门房",
+      "hp": 145,
+      "damage": 13,
+      "attack_interval": 1.2,
+      "armor": 6,
+      "tags": ["eldritch"],
+      "special_text": "诡异。每隔 7 秒，自身护甲增加 4 点。",
+      "scripts": [{ "every_sec": 7, "action": "gain_armor", "value": 4 }],
+      "floor": 1
+    },
+    {
+      "id": "enemy_floor1_stage9",
+      "name": "话没说完的管家",
+      "hp": 165,
+      "damage": 14,
+      "attack_interval": 1.18,
+      "armor": 6,
+      "tags": ["eldritch"],
+      "special_text": "诡异。开战时额外获得 5 点护甲。",
+      "scripts": [{ "action": "combat_start_armor", "value": 5 }],
+      "floor": 1
+    },
+    {
+      "id": "boss_floor1_stage10",
+      "name": "不肯交钥匙的房东",
+      "hp": 320,
+      "damage": 17,
+      "attack_interval": 1.10,
+      "armor": 10,
+      "tags": ["eldritch", "boss"],
+      "special_text": "第一层 Boss · 诡异。生命低于 50% 后进入狂暴：伤害 ×1.18，间隔 ×0.90。",
+      "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.18, "interval_mul": 0.90 }],
+      "floor": 1
     },
     {
       "id": "enemy_tide_resident",
@@ -63,11 +123,10 @@
       "damage": 15,
       "attack_interval": 1.25,
       "armor": 5,
-      "tags": [],
-      "special_text": "没有额外动作。",
+      "tags": ["eldritch"],
+      "special_text": "浑身渗着咸湿潮迹的旧住客。",
       "scripts": [],
-      "floor": 2,
-      "locked": false
+      "floor": 2
     },
     {
       "id": "enemy_backward_servant",
@@ -76,11 +135,10 @@
       "damage": 16,
       "attack_interval": 1.2,
       "armor": 6,
-      "tags": [],
-      "special_text": "命中时把你的下一次出手时刻延后 0.15 秒，每击一次。（草稿备注，未接入结算）",
+      "tags": ["eldritch"],
+      "special_text": "命中时把你的下一次出手延后 0.15 秒。",
       "scripts": [{ "action": "on_hit_delay_player_next", "value": 0.15 }],
-      "floor": 2,
-      "locked": false
+      "floor": 2
     },
     {
       "id": "enemy_multi_finger_scribe",
@@ -89,12 +147,11 @@
       "damage": 10,
       "attack_interval": 1.35,
       "armor": 6,
-      "tags": [],
-      "special_text": "每次行动打 2 下，每下 10。damage 记单下 10，连击次数未接入结算。",
+      "tags": ["eldritch"],
+      "special_text": "每次行动连续攻击 2 下。",
       "scripts": [],
       "floor": 2,
-      "hit_count": 2,
-      "locked": false
+      "hit_count": 2
     },
     {
       "id": "enemy_salt_shell_nightwatch",
@@ -103,11 +160,10 @@
       "damage": 18,
       "attack_interval": 1.15,
       "armor": 7,
-      "tags": [],
-      "special_text": "每隔 7 秒，自己的护甲增加 3 点。（草稿备注，未接入结算）",
-      "scripts": [{ "every_sec": 7, "action": "gain_armor", "value": 3 }],
-      "floor": 2,
-      "locked": false
+      "tags": ["eldritch"],
+      "special_text": "每隔 7 秒，自身护甲增加 4 点。",
+      "scripts": [{ "every_sec": 7, "action": "gain_armor", "value": 4 }],
+      "floor": 2
     },
     {
       "id": "elite_empty_plate_steward",
@@ -116,11 +172,10 @@
       "damage": 20,
       "attack_interval": 1.1,
       "armor": 10,
-      "tags": ["elite"],
-      "special_text": "精英。每隔 9 秒获得「空盘」：你下一次攻击的伤害乘 0.6，触发后消失。（草稿备注，未接入结算）",
+      "tags": ["eldritch", "elite"],
+      "special_text": "精英 · 诡异。每隔 9 秒举起空盘：你下一次攻击伤害 ×0.6。",
       "scripts": [{ "every_sec": 9, "action": "debuff_player_damage_mul", "value": 0.6, "hits": 1 }],
-      "floor": 2,
-      "locked": false
+      "floor": 2
     },
     {
       "id": "boss_long_table_master",
@@ -129,76 +184,10 @@
       "damage": 24,
       "attack_interval": 1.05,
       "armor": 12,
-      "tags": ["boss"],
-      "special_text": "Boss。生命低于 50% 后，自身伤害乘 1.2，攻击间隔乘 0.9。（草稿备注，未接入结算）",
+      "tags": ["eldritch", "boss"],
+      "special_text": "第二层 Boss · 诡异。生命低于 50% 后，伤害 ×1.20，间隔 ×0.90。",
       "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.2, "interval_mul": 0.9 }],
-      "floor": 2,
-      "locked": false
-    },
-    {
-      "id": "enemy_floor1_stage6",
-      "name": "没登记的访客",
-      "hp": 110,
-      "damage": 12,
-      "attack_interval": 1.25,
-      "armor": 5,
-      "tags": [],
-      "special_text": "没有额外动作。",
-      "scripts": [],
-      "floor": 1,
-      "locked": false
-    },
-    {
-      "id": "enemy_floor1_stage7",
-      "name": "守着冷灶的厨子",
-      "hp": 125,
-      "damage": 12,
-      "attack_interval": 1.22,
-      "armor": 5,
-      "tags": [],
-      "special_text": "没有额外动作。",
-      "scripts": [],
-      "floor": 1,
-      "locked": false
-    },
-    {
-      "id": "enemy_floor1_stage8",
-      "name": "对不上号的门房",
-      "hp": 140,
-      "damage": 13,
-      "attack_interval": 1.2,
-      "armor": 6,
-      "tags": [],
-      "special_text": "每隔 8 秒，自己的护甲增加 3 点。（草稿备注，未接入结算）",
-      "scripts": [{ "every_sec": 8, "action": "gain_armor", "value": 3 }],
-      "floor": 1,
-      "locked": false
-    },
-    {
-      "id": "enemy_floor1_stage9",
-      "name": "话没说完的管家",
-      "hp": 160,
-      "damage": 14,
-      "attack_interval": 1.18,
-      "armor": 6,
-      "tags": [],
-      "special_text": "没有额外动作。",
-      "scripts": [],
-      "floor": 1,
-      "locked": false
-    },
-    {
-      "id": "boss_floor1_stage10",
-      "name": "不肯交钥匙的房东",
-      "hp": 320,
-      "damage": 18,
-      "attack_interval": 1.08,
-      "armor": 10,
-      "tags": ["boss"],
-      "special_text": "第一层 Boss。生命低于 50% 后，自身伤害乘 1.15，攻击间隔乘 0.92。（草稿备注，未接入结算）",
-      "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.15, "interval_mul": 0.92 }],
-      "floor": 1,
-      "locked": false
+      "floor": 2
     },
     {
       "id": "enemy_late_step_shadow",
@@ -207,11 +196,10 @@
       "damage": 20,
       "attack_interval": 1.20,
       "armor": 6,
-      "tags": [],
-      "special_text": "没有额外动作。",
+      "tags": ["eldritch"],
+      "special_text": "你站定半晌后它才滑入房内。",
       "scripts": [],
-      "floor": 3,
-      "locked": false
+      "floor": 3
     },
     {
       "id": "enemy_inward_facing_gatekeeper",
@@ -220,11 +208,10 @@
       "damage": 21,
       "attack_interval": 1.15,
       "armor": 8,
-      "tags": [],
-      "special_text": "战斗开始时，自己的护甲增加 6 点，只一次。（草稿备注，未接入结算）",
+      "tags": ["eldritch"],
+      "special_text": "开战时，自身护甲增加 6 点。",
       "scripts": [{ "action": "combat_start_armor", "value": 6 }],
-      "floor": 3,
-      "locked": false
+      "floor": 3
     },
     {
       "id": "enemy_missing_segment_guide",
@@ -233,12 +220,11 @@
       "damage": 13,
       "attack_interval": 1.30,
       "armor": 7,
-      "tags": [],
-      "special_text": "每次行动打 2 下，每下 13。damage 记单下 13，连击次数未接入结算。",
+      "tags": ["eldritch"],
+      "special_text": "每次行动连续攻击 2 下。",
       "scripts": [],
       "hit_count": 2,
-      "floor": 3,
-      "locked": false
+      "floor": 3
     },
     {
       "id": "enemy_sideways_wall_thing",
@@ -247,11 +233,10 @@
       "damage": 24,
       "attack_interval": 1.12,
       "armor": 8,
-      "tags": [],
-      "special_text": "命中后，你下一次开火的伤害乘 0.9。（草稿备注，未接入结算）",
+      "tags": ["eldritch"],
+      "special_text": "命中后，你下一次开火的伤害乘 0.9。",
       "scripts": [{ "action": "on_hit_next_fire_damage_mul", "value": 0.9 }],
-      "floor": 3,
-      "locked": false
+      "floor": 3
     },
     {
       "id": "elite_empty_cuff_master_of_ceremonies",
@@ -260,11 +245,10 @@
       "damage": 27,
       "attack_interval": 1.05,
       "armor": 12,
-      "tags": ["elite"],
-      "special_text": "精英。每隔 10 秒，你下一次攻击的间隔乘 1.12，只影响那一次。（草稿备注，未接入结算）",
+      "tags": ["eldritch", "elite"],
+      "special_text": "精英 · 诡异。每隔 10 秒，你下一次攻击间隔乘 1.12。",
       "scripts": [{ "every_sec": 10, "action": "player_next_interval_mul", "value": 1.12 }],
-      "floor": 3,
-      "locked": false
+      "floor": 3
     },
     {
       "id": "boss_seated_below",
@@ -273,11 +257,10 @@
       "damage": 32,
       "attack_interval": 1.00,
       "armor": 14,
-      "tags": ["boss"],
-      "special_text": "Boss。生命低于 50% 后，自身伤害乘 1.25，攻击间隔乘 0.88。（草稿备注，未接入结算）",
+      "tags": ["eldritch", "boss"],
+      "special_text": "第三层 Boss · 不可名状。生命低于 50% 后，伤害 ×1.25，间隔 ×0.88。",
       "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.25, "interval_mul": 0.88 }],
-      "floor": 3,
-      "locked": false
+      "floor": 3
     }
   ]
 }

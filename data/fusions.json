@@ -1,23 +1,61 @@
 {
-  "_note": "只此三条。未列出的标签组合没有效果。",
+  "_note": "标签合成反应：集齐所需仪式标签即可在每次开火或战斗中触发额外异象反应。",
   "items": [
     {
       "id": "flash_salt",
+      "name": "强光撒盐",
       "all_tags": ["flash", "salt"],
       "effect": { "type": "delay_enemy", "value": 0.2 },
-      "note": "闪光遇到盐：命中会推迟对方的下次行动。"
+      "note": "闪光遇到盐：命中会推迟对方下次行动 0.2 秒。"
     },
     {
       "id": "pipe_damp",
+      "name": "潮管引信",
       "all_tags": ["pipe", "damp"],
-      "effect": { "type": "dot_duration", "value": 1 },
-      "note": "铜管接上受潮雷管：持续伤害会再多撑一会儿。"
+      "effect": { "type": "dot_duration", "value": 1.0 },
+      "note": "铜管接上受潮雷管：持续伤害延长 1 秒。"
     },
     {
       "id": "vessel_salt",
+      "name": "盐封空瓶",
       "all_tags": ["vessel", "salt"],
-      "effect": { "type": "add_damage", "value": 2 },
-      "note": "空瓶装了盐：这一击额外增加伤害。"
+      "effect": { "type": "add_damage", "value": 3 },
+      "note": "空瓶装满粗盐：本次开火额外 +3 伤害。"
+    },
+    {
+      "id": "mirror_flash",
+      "name": "折光妄像",
+      "all_tags": ["mirror", "flash"],
+      "effect": { "type": "add_crit", "value": 0.15 },
+      "note": "镜片折射强光：暴击率 +15%。"
+    },
+    {
+      "id": "silver_damp",
+      "name": "银锈蚀甲",
+      "all_tags": ["silver", "damp"],
+      "effect": { "type": "shred_armor", "value": 4 },
+      "note": "银器遇潮蚀刻：命中额外击碎对方 4 点护甲。"
+    },
+    {
+      "id": "pipe_vessel",
+      "name": "回流导管",
+      "all_tags": ["pipe", "vessel"],
+      "effect": { "type": "on_fire_armor", "value": 3 },
+      "note": "铜管连接空瓶：每次开火为自己提供 3 点护甲。"
+    },
+    {
+      "id": "salt_mirror",
+      "name": "盐晶折射",
+      "all_tags": ["salt", "mirror"],
+      "effect": { "type": "dot_dps_bonus", "value": 2.0 },
+      "note": "盐晶映入裂镜：持续伤害每秒额外 +2。"
+    },
+    {
+      "id": "flash_damp",
+      "name": "骤明惊雷",
+      "all_tags": ["flash", "damp"],
+      "effect": { "type": "delay_and_dot", "delay": 0.15, "dot_duration": 1.0 },
+      "note": "强光引动潮气：额外推迟对方 0.15 秒并延长持续伤害 1 秒。"
     }
   ]
 }
