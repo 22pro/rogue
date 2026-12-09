@@ -57,7 +57,13 @@ static func compile(
 			"sixth_shot_bonus": false,
 		}
 
-	var pas_stats := _collect_passives(passive_defs, context)
+	var non_empty_slots := 0
+	for raw_c in chain_defs:
+		if raw_c is Dictionary and not (raw_c as Dictionary).is_empty():
+			non_empty_slots += 1
+	var pas_ctx := context.duplicate()
+	pas_ctx["filled_slots"] = non_empty_slots
+	var pas_stats := _collect_passives(passive_defs, pas_ctx)
 	var atype := str(weapon.get("apparatus_type", "revolver"))
 	var base_damage := float(weapon.get("base_damage", 10)) + float(bonus_damage)
 	var base_interval := maxf(float(weapon.get("attack_interval", 0.9)), 0.25)
@@ -68,10 +74,6 @@ static func compile(
 	var cone_angle := float(weapon.get("cone_angle_deg", 60.0)) + float(context.get("lantern_angle_bonus", 0.0)) + float(pas_stats.cone_expand_angle)
 	var cone_range := float(weapon.get("cone_range", 360.0)) + float(context.get("lantern_range_bonus", 0.0)) + float(pas_stats.cone_expand_range)
 	var ab_gain_mul := float(context.get("aberration_gain_mul", 1.0)) * float(pas_stats.aberration_gain_mul)
-	var non_empty_slots := 0
-	for raw_c in chain_defs:
-		if raw_c is Dictionary and not (raw_c as Dictionary).is_empty():
-			non_empty_slots += 1
 	var base_ab_cost := (float(weapon.get("aberration_per_cast", 4.0)) * 1.32 + float(non_empty_slots) * 0.18) * ab_gain_mul
 	var multicast_blocks := maxi(int(weapon.get("multicast_blocks", 1)), 1)
 
@@ -111,6 +113,7 @@ static func compile(
 		"pas_crit_mult": float(pas_stats.passive_crit_mult_add),
 		"lifesteal_bonus": float(pas_stats.lifesteal_bonus),
 		"summon_cap_plus": int(pas_stats.summon_cap_plus),
+		"passive_corrupt": int(pas_stats.passive_corrupt),
 	}
 
 	var plan := {
@@ -154,7 +157,7 @@ static func compile(
 		"every_n_triggers": [],
 		"triggered_fusions": active_fusions,
 		"passive_mechanics": pas_stats,
-		"summon_floor_per_unit": 3.5 if atype == "specimen_box" else 0.0,
+		"summon_floor_per_unit": 4.0 if atype == "specimen_box" else 0.0,
 		"sixth_shot_bonus": atype == "revolver",
 	}
 
@@ -207,31 +210,50 @@ static func _compile_gramophone(plan: Dictionary, chain_defs: Array, blocks: int
 	# Gramophone activates up to `blocks` casts/salvos together sharing modifiers
 	if blocks > 1 and projs.size() == 1:
 		var base_p: Dictionary = projs[0]
-		for _b in range(1, blocks):
+		for b_idx in range(1, blocks):
 			var clone_p: Dictionary = base_p.duplicate(true)
-			clone_p["spread_deg"] = float(clone_p.get("spread_deg", 0.0)) + 14.0
-			clone_p["damage"] = float(clone_p.damage) * 0.85
+			clone_p["spread_deg"] = float(clone_p.get("spread_deg", 0.0)) + 14.0 * float(b_idx)
+			var block_mul := 0.85 if b_idx == 1 else 0.72
+			clone_p["damage"] = float(clone_p.damage) * block_mul
 			projs.append(clone_p)
+	elif projs.size() >= 3:
+		for p in projs:
+			var pd_g: Dictionary = p
+			pd_g["damage"] = float(pd_g.damage) * 0.88
 	plan["front_projectiles"] = projs
 	plan["summon_spawns"] = linear.summons
 	plan["disposable_proc_summons"] = linear.proc_summons
-	plan["interval"] = maxf(float(plan.interval) * 1.12, 0.35)
+	plan["interval"] = float(plan.interval) * 1.12
 	_merge_stream_globals(plan, linear)
+	plan["interval"] = maxf(float(plan.interval), 0.40)
 
 
 static func _compile_specimen(plan: Dictionary, chain_defs: Array, gctx: Dictionary) -> void:
 	var linear := _parse_stream(chain_defs, gctx, {}, false)
+	var ivl_scale := clampf(float(plan.get("interval", 1.10)) / 1.10, 0.62, 1.15)
 	var sums: Array = []
 	for s in linear.summons:
 		var s2: Dictionary = s.duplicate(true)
 		s2["spawn_batch"] = 2
 		s2["inherits_payload"] = true
+		s2["attack_interval"] = maxf(float(s2.get("attack_interval", 1.15)) * ivl_scale, 0.45)
 		sums.append(s2)
 	var payloads: Array = []
 	for p in linear.projectiles:
 		var pd: Dictionary = p.duplicate(true)
-		# Inherited payload scales at 0.32x and fires on summon's 1.3s independent cooldown!
-		pd["damage"] = maxf(float(pd.damage) * 0.32, 3.5)
+		# Inherited payload scales at 0.40x and caps extreme multicast burst on summons
+		if bool(pd.get("orbit", false)):
+			pd["orbit"] = false
+			pd["pierce"] = int(pd.get("pierce", 0)) + 1
+			pd["damage"] = float(pd.get("damage", 12.0)) * 1.18
+			pd["range"] = float(pd.get("range", 500.0)) * 1.15
+		var p_cnt := int(pd.get("count", 1))
+		var p_dmg := maxf(float(pd.damage) * 0.40, 4.5)
+		if p_cnt > 2:
+			var capped_cnt := mini(p_cnt, 4)
+			p_dmg = maxf(p_dmg * (2.2 / float(capped_cnt)), 4.2)
+			pd["count"] = capped_cnt
+		pd["damage"] = p_dmg
 		pd["is_summon_payload"] = true
 		payloads.append(pd)
 	plan["direct_fire_blocked"] = true
@@ -422,6 +444,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var prev_item: Dictionary = {}
 	var expanded: Array = []
 	var tail_mods: Array = []
+	var saved_trigger_tail_mods: Array = []
 
 	# Pass 1: expand pure echo_prev (bridge_mirror is handled explicitly in Pass 2)
 	for raw in items:
@@ -551,6 +574,8 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			continue
 
 		if sk == "trigger":
+			if not tail_mods.is_empty():
+				saved_trigger_tail_mods.append_array(tail_mods)
 			tail_mods.clear()
 			var tk := str(sp.get("trigger_kind", ""))
 			vent_per_cast += float(sp.get("vent_aberration", 0.0))
@@ -589,17 +614,24 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_hurt_trigger = true
 			elif tk == "trigger_every_n":
 				waiting_every_n = maxi(int(sp.get("every", sp.get("every_n", 3))), 2)
+			elif tk == "trigger_execute":
+				if not projectiles.is_empty() and execute_ratio > 0.0:
+					var lp: Dictionary = projectiles[-1]
+					lp["execute_ratio"] = maxf(float(lp.get("execute_ratio", 0.0)), execute_ratio)
+					lp["damage"] = float(lp.damage) * float(sp.get("dmg_mul", 1.15))
 			amp_next = 1.0
 			split_next = 0
 			continue
 
 		if sk == "projectile":
 			tail_mods.clear()
+			saved_trigger_tail_mods.clear()
 			var a_p := amp_next
 			var total_split := extra_split + split_next
 			amp_next = 1.0
 			split_next = 0
-			var final_dmg := (float(gctx.base_damage) * 0.45 + float(sp.get("damage", 14)) + dmg_add) * dmg_mul * float(gctx.pas_dmg_mul) * a_p
+			var eff_dmg_mul := dmg_mul if dmg_mul <= 3.0 else 3.0 + (dmg_mul - 3.0) * 0.45
+			var final_dmg := (float(gctx.base_damage) * 0.45 + float(sp.get("damage", 14)) + dmg_add) * eff_dmg_mul * float(gctx.pas_dmg_mul) * a_p
 			var base_aoe := float(sp.get("aoe", 0.0)) + extra_aoe
 			if base_aoe > 0.0:
 				base_aoe *= aoe_mul * clampf(size_mul, 0.75, 2.2)
@@ -624,7 +656,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"homing": clampf(extra_homing + float(sp.get("homing", 0.0)), 0.0, 1.0),
 				"aoe": base_aoe,
 				"dot_dps": float(sp.get("dot_dps", 0.0)) + extra_dot_dps,
-				"corrupt": int(sp.get("corrupt", 0)) + extra_corrupt,
+				"corrupt": int(sp.get("corrupt", 0)) + extra_corrupt + int(gctx.get("passive_corrupt", 0)),
 				"shred": int(sp.get("shred", 0)),
 				"slow": maxf(float(sp.get("slow", 0.0)), slow_val),
 				"lifesteal": float(sp.get("lifesteal", 0.0)) + lifesteal,
@@ -675,7 +707,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			elif waiting_every_n > 0:
 				var n_req := waiting_every_n
 				waiting_every_n = 0
-				every_n_triggers.append({"n": n_req, "spell": proj_entry})
+				every_n_triggers.append({"n": n_req, "every": n_req, "spell": proj_entry, "spawn_spell": proj_entry})
 			elif waiting_hit_trigger and not projectiles.is_empty():
 				projectiles[-1]["on_hit_spawn"] = proj_entry
 				waiting_hit_trigger = false
@@ -776,6 +808,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 
 		if sk == "summon":
 			tail_mods.clear()
+			saved_trigger_tail_mods.clear()
 			var a_s := amp_next
 			amp_next = 1.0
 			split_next = 0
@@ -786,7 +819,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"name": str(sp.get("name", item.get("name", "造物"))),
 				"hp": float(sp.get("hp", 50.0)) * a_s * clampf(size_mul, 0.8, 1.8),
 				"attack_interval": maxf(float(sp.get("attack_interval", 1.25)) * interval_mul, 0.50),
-				"damage": (float(sp.get("damage", 14.0)) + dmg_add * 0.4) * dmg_mul * float(gctx.pas_dmg_mul) * a_s,
+				"damage": (float(sp.get("damage", 14.0)) + maxf(float(gctx.base_damage) - 10.0, 0.0) * 0.45 + dmg_add * 0.4) * dmg_mul * float(gctx.pas_dmg_mul) * a_s,
 				"duration": float(sp.get("duration", 16.0)),
 				"max_cap": int(sp.get("max_cap", 8)) + cap_bonus,
 				"glow": bool(sp.get("glow", false)) or extra_glow,
@@ -817,8 +850,15 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				summons.append(sum_entry)
 
 	# Pass 3: Tail-modifier backfill (modifiers placed after the last top-level spell still enhance it)
+	if not saved_trigger_tail_mods.is_empty():
+		tail_mods = saved_trigger_tail_mods + tail_mods
+		saved_trigger_tail_mods.clear()
 	if not tail_mods.is_empty():
 		_apply_tail_modifiers(projectiles, summons, tail_mods, dmg_mul, gctx)
+
+	# Pass 4: Smooth high-multishot saturation (1-3 shots stay 100%, 4+ shots scale sub-linearly)
+	for raw_p in projectiles:
+		_apply_multishot_diminishing(raw_p as Dictionary)
 
 	return {
 		"projectiles": projectiles,
@@ -850,6 +890,21 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		"on_fire_armor": on_fire_armor,
 		"hp_cost": hp_cost,
 	}
+
+
+static func _apply_multishot_diminishing(p: Dictionary) -> void:
+	if p.is_empty():
+		return
+	var cnt := int(p.get("count", 1))
+	if cnt >= 4:
+		var scale_f := (3.0 + float(cnt - 3) * 0.55) / float(cnt)
+		p["damage"] = maxf(float(p.get("damage", 12.0)) * scale_f, 4.0)
+	if int(p.get("burst_repeat", 1)) >= 2:
+		p["damage"] = maxf(float(p.get("damage", 12.0)) * 0.78, 4.0)
+	for sub_k in ["on_hit_spawn", "on_end_spawn", "on_kill_spawn", "on_timer_spawn", "on_crit_spawn", "on_bounce_spawn"]:
+		var sub = p.get(sub_k, {})
+		if sub is Dictionary and not (sub as Dictionary).is_empty():
+			_apply_multishot_diminishing(sub as Dictionary)
 
 
 static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods: Array, total_dmg_mul: float, gctx: Dictionary) -> void:
@@ -973,6 +1028,7 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 			t_glow = true
 			t_light_radius = maxf(t_light_radius, float(sp.get("light_radius", 70.0)))
 
+	var eff_t_mul := t_dmg_mul if t_dmg_mul <= 2.4 else 2.4 + (t_dmg_mul - 2.4) * 0.40
 	var pas_dmg_mul := float(gctx.get("pas_dmg_mul", 1.0))
 	for raw_p in projectiles:
 		var p: Dictionary = raw_p
@@ -986,7 +1042,7 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 		p["count"] = new_cnt
 		p["spread_deg"] = clampf((float(p.get("spread_deg", 0.0)) + added_spread) * t_spread_mul, 0.0, 360.0)
 		p["ring_360"] = bool(p.get("ring_360", false)) or t_ring_360
-		p["damage"] = maxf(float(p.get("damage", 12.0)) * t_dmg_mul + t_dmg_add * pas_dmg_mul * total_dmg_mul, 4.0)
+		p["damage"] = maxf(float(p.get("damage", 12.0)) * eff_t_mul + t_dmg_add * pas_dmg_mul * total_dmg_mul, 4.0)
 		p["speed"] = float(p.get("speed", 560.0)) * t_speed_mul
 		p["range"] = float(p.get("range", 500.0)) * t_range_mul
 		var new_sz := clampf(float(p.get("size_mul", 1.0)) * t_size_mul, 0.45, 3.2)
@@ -1050,7 +1106,7 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 	for raw_s in summons:
 		var s: Dictionary = raw_s
 		s["hp"] = float(s.get("hp", 50.0)) * clampf(t_size_mul, 0.8, 1.8)
-		s["damage"] = (float(s.get("damage", 14.0)) + t_dmg_add * 0.4 * pas_dmg_mul * total_dmg_mul) * t_dmg_mul
+		s["damage"] = (float(s.get("damage", 14.0)) + t_dmg_add * 0.4 * pas_dmg_mul * total_dmg_mul) * eff_t_mul
 		s["range"] = float(s.get("range", 260.0)) * t_range_mul
 		if t_glow:
 			s["glow"] = true
@@ -1100,7 +1156,7 @@ static func _fallback_projectile(gctx: Dictionary, mods: Dictionary, scale: floa
 		"homing": clampf(float(mods.get("extra_homing", 0.0)), 0.0, 1.0),
 		"aoe": 0.0,
 		"dot_dps": 0.0,
-		"corrupt": 0,
+		"corrupt": int(gctx.get("passive_corrupt", 0)),
 		"shred": 0,
 		"slow": float(mods.get("slow_val", 0.0)),
 		"lifesteal": float(mods.get("lifesteal", 0.0)),
@@ -1160,6 +1216,10 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 		"summon_cap_plus": 0,
 		"summon_death_bomb": 0.0,
 		"crate_bonus": 0,
+		"passive_corrupt": 0,
+		"corrupt_burst_bonus": 0.0,
+		"crit_grant_armor": 0,
+		"crit_shred_armor": 0.0,
 	}
 	var floor_num := int(context.get("floor_num", 1))
 	for item in passive_defs:
@@ -1253,6 +1313,21 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 					out["summon_death_bomb"] = float(out.summon_death_bomb) + float(eff.get("value", 18.0))
 				"crate_bonus":
 					out["crate_bonus"] = float(out.crate_bonus) + float(eff.get("value", 0.5))
+				"apply_corrupt":
+					out["passive_corrupt"] = int(out.passive_corrupt) + int(eff.get("value", 1))
+				"corrupt_burst_bonus":
+					out["corrupt_burst_bonus"] = float(out.corrupt_burst_bonus) + float(eff.get("value", 1.0))
+				"chain_length_dmg":
+					var f_slots := int(context.get("filled_slots", 0))
+					out["passive_dmg_mul"] = float(out.passive_dmg_mul) * (1.0 + float(f_slots) * 0.04 * float(eff.get("value", 1.0)))
+				"coins_to_damage":
+					var r_coins := int(context.get("run_coins", 0))
+					var c_bonus := minf(float(int(r_coins / 35)) * 0.04, 0.40) * float(eff.get("value", 1.0))
+					out["passive_dmg_mul"] = float(out.passive_dmg_mul) * (1.0 + c_bonus)
+				"crit_grant_armor":
+					out["crit_grant_armor"] = int(out.crit_grant_armor) + int(eff.get("value", 2))
+				"crit_shred_armor":
+					out["crit_shred_armor"] = float(out.crit_shred_armor) + float(eff.get("value", 5.0))
 	return out
 
 

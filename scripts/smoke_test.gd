@@ -452,7 +452,7 @@ func _check_v2_action_systems(db: Content) -> void:
 		[], 0, db.fusions
 	)
 	_check(bool(spec_plan.direct_fire_blocked) and spec_plan.front_projectiles.is_empty() and spec_plan.summon_payload_projectiles.size() == 1,
-		"活体标本箱禁止本体直发并将弹道以 0.32× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
+		"活体标本箱禁止本体直发并将弹道以 0.40× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
 
 	var prism_dual := SpellCompiler.compile(
 		db.weapon("weapon_biphase_prism"),

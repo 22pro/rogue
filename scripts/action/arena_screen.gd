@@ -394,7 +394,7 @@ func _build_waves() -> void:
 		waves.append(w1)
 		if not early:
 			var w2: Array = []
-			var w2_count := 3 if flow.floor == 1 else 4
+			var w2_count := 3 if flow.floor <= 2 else 4
 			for _j in w2_count:
 				var pick_id := str(pool_ids[rng.randi_range(0, pool_ids.size() - 1)]) if not pool_ids.is_empty() else str(e_def.get("id", ""))
 				var ed := flow.db.enemy(pick_id)
@@ -699,7 +699,7 @@ func _handle_interact_key() -> void:
 		if dist <= best_dist:
 			best_dist = dist
 			best_d = d
-	if not best_d.is_empty():
+	if not best_d.is_empty() and chest_state != "closed":
 		_try_enter_door(best_d)
 	elif chest_state == "closed":
 		_open_room_chest()
@@ -872,7 +872,7 @@ func step_sim(dt: float) -> void:
 		for s in summons:
 			if not bool(s.get("disposable", false)):
 				owned_sum_count += 1
-		aberration.set_summon_floor(owned_sum_count, minf(float(compiled.get("summon_floor_per_unit", 3.5)), 3.5))
+		aberration.set_summon_floor(owned_sum_count, minf(float(compiled.get("summon_floor_per_unit", 4.0)), 4.5))
 
 	# Boss periodic minion pressure
 	var has_boss := false
@@ -1036,9 +1036,9 @@ func _perform_attack() -> void:
 
 	# Every-N cast passive & spell triggers
 	for ent in compiled.get("every_n_triggers", []):
-		var n_val := maxi(int(ent.get("every", 3)), 1)
+		var n_val := maxi(int(ent.get("n", ent.get("every", 3))), 1)
 		if shot_counter % n_val == 0:
-			var ent_sp: Dictionary = ent.get("spawn_spell", {})
+			var ent_sp: Dictionary = ent.get("spell", ent.get("spawn_spell", {}))
 			if not ent_sp.is_empty():
 				_spawn_projectile_salvo(player_pos, aim_dir, ent_sp, aberration.damage_mul(), aberration.wobble_deg(), false, false, {}, aim_dir, 1)
 	for enc_l_raw in pm.get("every_n_cast_lightning", []):
@@ -1314,7 +1314,8 @@ func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
 		var pos := at_pos
 		if pos == Vector2.ZERO:
 			pos = _clamp_to_floor(player_pos + dir_hint.rotated(rng.randf_range(-0.6, 0.6)) * rng.randf_range(34.0, 62.0), 14.0)
-		var max_hp_s := float(s_def.get("hp", 48.0))
+		var fnum_s := flow.floor if flow != null else 1
+		var max_hp_s := float(s_def.get("hp", 48.0)) * (1.0 + float(maxi(fnum_s - 1, 0)) * 0.45)
 		summons.append({
 			"uid": next_uid,
 			"summon_id": str(s_def.get("summon_id", "tentacle")),
@@ -1335,6 +1336,7 @@ func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
 			"radius": 12.0,
 			"disposable": is_disp,
 			"inherits_payload": bool(s_def.get("inherits_payload", false)),
+			"payload_idx": 0,
 		})
 		next_uid += 1
 
@@ -1373,10 +1375,13 @@ func _step_summons(dt: float) -> void:
 			var goal := sp
 			if not target.is_empty():
 				var ep := target.pos as Vector2
-				if role == "kamikaze" or bool(flags.wander_aggro) or sp.distance_to(ep) > 175.0:
+				var pref_dist := clampf(float(s.range) * 0.52, 95.0, 165.0)
+				if role == "kamikaze" or bool(flags.wander_aggro) or sp.distance_to(ep) > pref_dist + 35.0:
 					goal = ep
+				elif sp.distance_to(ep) < pref_dist - 25.0:
+					goal = ep + (sp - ep).normalized() * pref_dist
 				else:
-					goal = player_pos + (ep - player_pos).normalized() * 64.0
+					goal = sp
 			else:
 				goal = player_pos + Vector2(-36.0, 0.0)
 			var delta := goal - sp
@@ -1422,11 +1427,14 @@ func _step_summons(dt: float) -> void:
 						_damage_enemy(e, float(s.damage) * aberration.damage_mul(), ((e.pos as Vector2) - sp).normalized(), false)
 				continue
 			var ep := target.pos as Vector2
-			if sp.distance_to(ep) <= float(s.range) + 60.0:
+			var fire_range := maxf(float(s.range), 440.0) if (bool(s.get("orbit_mode", false)) or role == "watcher") else float(s.range)
+			if sp.distance_to(ep) <= fire_range + 60.0:
 				var fdir := (ep - sp).normalized()
 				var payload: Array = compiled.get("summon_payload_projectiles", [])
 				if bool(s.get("inherits_payload", false)) and not payload.is_empty():
-					var p0: Dictionary = payload[0]
+					var p_idx := int(s.get("payload_idx", 0)) % payload.size()
+					s["payload_idx"] = p_idx + 1
+					var p0: Dictionary = payload[p_idx]
 					_spawn_projectile_salvo(sp, fdir, p0, aberration.damage_mul(), aberration.wobble_deg(), false, false, {}, fdir)
 				else:
 					# Native summon bolt (watcher shoots faster piercing eye beams)
@@ -1445,7 +1453,7 @@ func _step_summons(dt: float) -> void:
 						"homing": 0.25 if role == "watcher" else 0.0,
 						"aoe": 0.0,
 						"dot_dps": 0.0,
-						"corrupt": 0,
+						"corrupt": int(pm.get("passive_corrupt", 0)),
 						"shred": 0,
 						"slow": 0.0,
 						"lifesteal": 0.0,
@@ -1748,7 +1756,9 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 		if int(e.corrupt_stacks) >= 12 and float(e.corrupt_cd) <= 0.0:
 			e["corrupt_stacks"] = 0
 			e["corrupt_cd"] = 1.4
-			_damage_enemy(e, 34.0 * aberration.damage_mul(), Vector2.ZERO, true)
+			var f_scale := 1.0 + float(maxi((flow.floor if flow != null else 1) - 1, 0)) * 0.35
+			var c_bonus := 1.0 + float(pm.get("corrupt_burst_bonus", 0.0)) * 0.50
+			_damage_enemy(e, 34.0 * f_scale * c_bonus * aberration.damage_mul(), Vector2.ZERO, true)
 	if float(b.aoe) > 0.0:
 		var aoer := float(b.aoe)
 		slash_arcs.append({"pos": b.pos, "angle": 0.0, "arc": TAU, "radius": aoer, "color": b.color, "timer": 0.16, "max_timer": 0.16})
@@ -1772,6 +1782,12 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 		var cf_dur := float(pm.get("crit_freeze", 0.0))
 		if cf_dur > 0.0:
 			e["freeze_timer"] = maxf(float(e.get("freeze_timer", 0.0)), cf_dur)
+		var ca_amt := int(pm.get("crit_grant_armor", 0))
+		if ca_amt > 0:
+			armor = minf(armor + float(ca_amt), 60.0)
+		var cs_amt := float(pm.get("crit_shred_armor", 0.0))
+		if cs_amt > 0.0:
+			e["armor"] = maxf(float(e.armor) - cs_amt, 0.0)
 	var sp_hit := int(b.get("split_on_hit", 0))
 	if sp_hit > 0 and int(b.get("split_depth", 0)) == 0:
 		_spawn_split_ring(e.pos as Vector2, b, sp_hit, int(e.uid))

@@ -51,6 +51,11 @@ func _rebuild() -> void:
 		call_deferred("_rebuild")
 	)
 	head.add_child(toggle_btn)
+	if flow.room_type in ["rest", "shop"] or (flow.room_type == "reward" and flow.reward_room_mode in ["", "done"]):
+		var quick_leave := Kit.button("离场前进 →", 36)
+		quick_leave.custom_minimum_size = Vector2(130, 36)
+		quick_leave.pressed.connect(func(): leave.emit())
+		head.add_child(quick_leave)
 	box.add_child(head)
 
 	if show_loadout:

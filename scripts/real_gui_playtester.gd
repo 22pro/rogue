@@ -11,6 +11,9 @@ var notes: Array[String] = []
 var telemetry_rows: Array[String] = []
 var target_wid := "weapon_kerosene_lamp"
 var play_tag := "run1"
+var target_floor := 2
+var play_style := "pure"
+var forced_seed := -1
 var _held_keys: Array[Key] = []
 var _mouse_pos := Vector2(640.0, 360.0)
 var _mouse_mask := 0
@@ -26,6 +29,12 @@ func _ready() -> void:
 			target_wid = s.substr("--autoplay-weapon=".length())
 		elif s.begins_with("--autoplay-tag="):
 			play_tag = s.substr("--autoplay-tag=".length())
+		elif s.begins_with("--autoplay-target-floor="):
+			target_floor = maxi(int(s.substr("--autoplay-target-floor=".length())), 2)
+		elif s.begins_with("--autoplay-style="):
+			play_style = s.substr("--autoplay-style=".length())
+		elif s.begins_with("--autoplay-seed="):
+			forced_seed = int(s.substr("--autoplay-seed=".length()))
 	call_deferred("_start")
 
 
@@ -88,6 +97,8 @@ func _run_full_floor_playthrough() -> bool:
 	_check(entered, "点击推门出发后真实进入第 1 间 ArenaScreen")
 	if not entered:
 		return false
+	if forced_seed > 0 and main_node.get("flow") != null:
+		(main_node.get("flow") as RunFlow).rng.seed = forced_seed
 
 	# 2. Room 1: Live combat + Tab/Space/ESC + Post-clear drag & drop
 	var arena1: Control = main_node.get("current")
@@ -235,14 +246,20 @@ func _run_full_floor_playthrough() -> bool:
 	if not walked1:
 		return false
 
-	# 3. Traverse the rest of Floor 1 through Stage 10 Boss and into Floor 2!
+	# 3. Traverse through target_floor (2 for Floor 1 slice, 4 for complete Floor 1-3 clear!)
 	var visited_boss := false
+	var visited_boss2 := false
+	var visited_boss3 := false
+	var visited_floor2 := false
+	var visited_floor3 := false
+	var visited_victory := false
 	var visited_reward := false
 	var visited_shop := false
 	var visited_rest := false
 	var did_weapon_swap := false
+	var active_wid := target_wid
 	var safety := 0
-	while safety < 28:
+	while safety < 110:
 		safety += 1
 		await _wait_frames(5)
 		var cur: Control = main_node.get("current")
@@ -255,37 +272,61 @@ func _run_full_floor_playthrough() -> bool:
 			var fl := int(flow.floor)
 			var st := int(flow.stage)
 			var rt := str(flow.room_type)
-			if fl >= 2:
+			if fl >= target_floor and target_floor < 4:
 				await _save_shot("play_08_floor2.png")
-				_check(true, "成功从第 1 层 Boss 通道门进入第 2 层第 1 间（real GUI）")
+				_check(true, "成功推进至第 %d 层第 1 间（real GUI）" % fl)
 				break
-			if rt == "boss" and not visited_boss:
-				visited_boss = true
+			if fl == 2 and not visited_floor2:
+				visited_floor2 = true
+				await _save_shot("play_08_floor2.png")
+			elif fl == 3 and not visited_floor3:
+				visited_floor3 = true
+				await _save_shot("play_10_floor3.png")
+			if rt == "boss":
 				await _wait_frames(6)
-				await _save_shot("play_07_boss.png")
-			if flow.weapon_id != target_wid and flow.carried_weapons.size() >= 2:
-				await _key_press(KEY_Q)
-				await _wait_frames(4)
+				if fl == 1 and not visited_boss:
+					visited_boss = true
+					await _save_shot("play_07_boss.png")
+				elif fl == 2 and not visited_boss2:
+					visited_boss2 = true
+					await _save_shot("play_09_boss2.png")
+				elif fl == 3 and not visited_boss3:
+					visited_boss3 = true
+					await _save_shot("play_11_boss3.png")
+			if flow.weapon_id != active_wid and flow.carried_weapons.size() >= 2:
+				for wi in flow.carried_weapons.size():
+					if str((flow.carried_weapons[wi] as Dictionary).get("id", "")) == active_wid:
+						await _key_press(KEY_Q)
+						await _wait_frames(4)
+						break
 			if not did_weapon_swap and flow.carried_weapons.size() >= 2:
 				var before_w := str(flow.weapon_id)
 				await _key_press(KEY_Q)
 				await _wait_frames(4)
 				_check(str(flow.weapon_id) != before_w, "实机按 Q 切换双持载匣生效")
-				# Swap back to our developed primary weapon if it has more filled slots
 				await _key_press(KEY_Q)
 				await _wait_frames(4)
 				did_weapon_swap = true
 
-			var cleared := await _play_arena_combat(cur, 70.0, false)
+			var cleared := await _play_arena_combat(cur, 85.0, false)
 			_check(cleared, "实机打穿第 %d 层第 %d 间（%s）" % [fl, st, rt])
 			if not cleared:
 				return false
 
-			# Keep preferred primary weapon on reward_weapon; test chest interaction via E
 			await _wait_frames(4)
-			await _key_press(KEY_E)
-			await _wait_frames(6)
-			await _resolve_arena_reward_modal(cur)
+			if str(cur.get("chest_state")) == "closed":
+				await _key_press(KEY_E)
+				await _wait_frames(6)
+				var chest_modal: Control = cur.get("reward_modal")
+				if str(cur.get("chest_state")) == "closed" and (chest_modal == null or not chest_modal.visible):
+					await _click_pos(_world_to_screen(cur, cur.get("chest_pos") as Vector2))
+					await _wait_frames(6)
+				active_wid = await _resolve_arena_reward_modal(cur, active_wid)
+			_optimize_loadout_between_rooms(flow)
+			var doors_now: Array = cur.get("room_doors")
+			if doors_now.is_empty():
+				await _wait_until(func() -> bool: return main_node.get("current") != cur, 4.0)
+				continue
 			if not await _walk_into_door(cur, 0):
 				_fail("第 %d 层第 %d 间未能进入右侧门" % [fl, st])
 				return false
@@ -297,19 +338,21 @@ func _run_full_floor_playthrough() -> bool:
 					visited_reward = true
 					await _wait_frames(4)
 					await _save_shot("play_06_reward_altar.png")
-				if flow.carried_weapons.size() >= 2 and flow.weapon_id == target_wid:
+				if flow.carried_weapons.size() >= 2 and flow.weapon_id == active_wid:
 					flow.swap_active_weapon()
 				var take_all := _find_button_with_text(cur, "一键全部拾取")
 				if take_all != null:
 					await _click_control(take_all)
 					await _wait_frames(6)
-				# Ensure primary target_wid stays active after reward altar drops
-				if flow.weapon_id != target_wid:
+				if play_style == "organic" and _is_strictly_better_weapon(flow.current_weapon(), flow.db.weapon(active_wid)):
+					active_wid = flow.weapon_id
+					notes.append("秘宝祭坛切换更强武器 %s" % active_wid)
+				elif flow.weapon_id != active_wid:
 					for wi in flow.carried_weapons.size():
-						if str((flow.carried_weapons[wi] as Dictionary).get("id", "")) == target_wid:
+						if str((flow.carried_weapons[wi] as Dictionary).get("id", "")) == active_wid:
 							flow.switch_weapon_slot(wi)
-							notes.append("秘宝祭坛自动装备新载匣后保留/切回主载匣")
 							break
+				_optimize_loadout_between_rooms(flow)
 				var leave_r := _find_button_with_text(cur, "离开秘宝祭坛")
 				if leave_r == null:
 					leave_r = _find_button_with_text(cur, "继续前进")
@@ -325,14 +368,17 @@ func _run_full_floor_playthrough() -> bool:
 				_check(bool(cur.get("show_loadout")), "商店房内按 Tab 可打开编排面板")
 				await _key_press(KEY_TAB)
 				await _wait_frames(5)
-				var buy_btn := _find_button_inside_text(cur, "[连携", "购买")
-				if buy_btn == null:
-					buy_btn = _find_button_inside_text(cur, "[被动", "购买")
-				if buy_btn == null:
-					buy_btn = _find_button_inside_text(cur, "[补给", "购买")
-				if buy_btn != null:
+				for _buy_round in 2:
+					var buy_btn := _find_button_inside_text(cur, "[被动", "购买")
+					if buy_btn == null:
+						buy_btn = _find_button_inside_text(cur, "[连携", "购买")
+					if buy_btn == null and float(flow.hp) < float(flow.max_hp()) * 0.78:
+						buy_btn = _find_button_inside_text(cur, "[补给", "购买")
+					if buy_btn == null:
+						break
 					await _click_control(buy_btn)
 					await _wait_frames(6)
+				_optimize_loadout_between_rooms(flow)
 				var leave_s := _find_button_with_text(cur, "离开商店")
 				if leave_s == null:
 					leave_s = _find_button_with_text(cur, "继续前进")
@@ -340,14 +386,21 @@ func _run_full_floor_playthrough() -> bool:
 				await _wait_frames(6)
 			elif rt == "rest":
 				visited_rest = true
-				var rest_btn := _find_first_enabled_button(cur, "包扎回血")
+				var rest_btn: Button = null
+				if float(flow.hp) < float(flow.max_hp()) * 0.72:
+					rest_btn = _find_first_enabled_button(cur, "包扎回血")
+				if rest_btn == null:
+					rest_btn = _find_first_enabled_button(cur, "扩")
 				if rest_btn == null:
 					rest_btn = _find_first_enabled_button(cur, "磨利校枪")
 				if rest_btn == null:
 					rest_btn = _find_first_enabled_button(cur, "擦净棱镜灯罩")
+				if rest_btn == null:
+					rest_btn = _find_first_enabled_button(cur, "包扎回血")
 				if rest_btn != null:
 					await _click_control(rest_btn)
 					await _wait_frames(6)
+				_optimize_loadout_between_rooms(flow)
 				var leave_rst := _find_button_with_text(cur, "离开休息室")
 				if leave_rst == null:
 					leave_rst = _find_button_with_text(cur, "继续前进")
@@ -379,36 +432,54 @@ func _run_full_floor_playthrough() -> bool:
 		elif cur.get_script() != null and str(cur.get_script().resource_path).ends_with("result_screen.gd"):
 			var cleared_flag := bool(cur.get("cleared"))
 			if not cleared_flag:
-				_fail("角色在 %s 阵亡" % flow.stage_label())
+				_fail("角色在 %s 阵亡（%s）" % [flow.stage_label(), str(flow.last_result.get("reason", ""))])
 				return false
-			var next_f := _find_button_with_text(cur, "继续深入第")
-			if next_f != null:
-				await _click_control(next_f)
-				await _wait_frames(8)
-			else:
-				_fail("结算界面未找到「继续深入第 2 层」按钮")
-				return false
+			if bool(cur.get("offer_next_floor")) and int(flow.floor) + 1 <= target_floor:
+				var next_f := _find_button_with_text(cur, "继续深入第")
+				if next_f != null:
+					await _click_control(next_f)
+					await _wait_frames(8)
+					continue
+			if target_floor >= 4 and bool(cur.get("offer_outer_god")) and not bool(flow.outer_god_cleared):
+				var og_btn := _find_button_with_text(cur, "推开终局之门")
+				if og_btn != null:
+					await _click_control(og_btn)
+					await _wait_frames(8)
+					continue
+			await _save_shot("play_12_victory.png")
+			visited_victory = true
+			break
 
-	_check(visited_boss, "实机真正遭遇并击败第 1 层 Boss")
-	_check(int(flow.floor) >= 2, "实机成功推进至第 2 层（当前 floor=%d）" % int(flow.floor))
-	notes.append("经历房型：Boss=%s 秘宝祭坛=%s 商店=%s 休息室=%s" % [str(visited_boss), str(visited_reward), str(visited_shop), str(visited_rest)])
+	if target_floor >= 4:
+		_check(visited_victory or int(flow.floor) >= 3, "实机完成三层全流程通关或抵达第3层结算（floor=%d, cleared=%s）" % [int(flow.floor), str(visited_victory)])
+	else:
+		_check(visited_boss, "实机真正遭遇并击败第 1 层 Boss")
+		_check(int(flow.floor) >= 2, "实机成功推进至第 2 层（当前 floor=%d）" % int(flow.floor))
+	notes.append("最终武器=%s 槽位=%d/%d 遗物=%d 经历：Boss1=%s Boss2=%s Boss3=%s 祭坛=%s 商店=%s 休息=%s" % [
+		str(flow.current_weapon().get("name", flow.weapon_id)), flow.equipped_link_count(), flow.chain_slot_cap(),
+		flow.equipped_passives.size(), str(visited_boss), str(visited_boss2), str(visited_boss3),
+		str(visited_reward), str(visited_shop), str(visited_rest)
+	])
 	return failures.is_empty()
 
 
 func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> bool:
-	Engine.time_scale = 2.5
+	Engine.time_scale = 3.5
 	var start_ms := Time.get_ticks_msec()
 	var start_hp := float(arena.get("hp"))
 	var ab_init = arena.get("aberration")
 	var start_ab := float(ab_init.get("value")) if ab_init != null else 0.0
 	var peak_ab := start_ab
+	var room_hp := _compute_total_room_hp(arena)
+	var est_dps := _estimate_compiled_dps(arena.get("compiled") as Dictionary)
 	var venting := false
 	var stuck_ticks := 0
 	var last_ppos := Vector2.ZERO
 	while is_instance_valid(arena) and not bool(arena.get("room_cleared")) and not bool(arena.get("battle_over")):
-		if float(arena.get("sim_elapsed")) > timeout_s or float(Time.get_ticks_msec() - start_ms) / 1000.0 > 45.0:
+		if float(arena.get("sim_elapsed")) > timeout_s or float(Time.get_ticks_msec() - start_ms) / 1000.0 > 55.0:
 			break
 		var compiled: Dictionary = arena.get("compiled")
+		var atype := str(compiled.get("apparatus_type", ""))
 		var has_orbit := false
 		for p in compiled.get("front_projectiles", []):
 			if bool((p as Dictionary).get("orbit", false)):
@@ -440,12 +511,15 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 				_set_held_keys(_keys_for_vec(mv_b))
 			else:
 				var e_cnt: int = (arena.get("enemies") as Array).size()
+				var sum_cnt: int = (arena.get("summons") as Array).size()
 				var finish_him := e_cnt == 1 and float(nearest.get("hp", 999.0)) <= minf(float(nearest.get("max_hp", 100.0)) * 0.30, 140.0)
 				if finish_him:
 					venting = false
+				elif atype == "specimen_box" and sum_cnt >= 4 and ab_val >= 54.0:
+					venting = true
 				elif ab_val >= 76.0:
 					venting = true
-				elif ab_val <= 52.0:
+				elif ab_val <= 50.0:
 					venting = false
 				var is_boss_room := str(main_node.get("flow").room_type) == "boss"
 				var ideal_far := 92.0 if has_orbit else (315.0 if is_boss_room else 265.0)
@@ -464,6 +538,16 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 					wall_push.y -= 1.2
 				if wall_push.length_squared() > 0.01:
 					mv = (mv * 0.45 + wall_push.normalized()).normalized()
+				var pool_push := Vector2.ZERO
+				for pl in arena.get("poison_pools") as Array:
+					var pld: Dictionary = pl
+					if not bool(pld.get("friendly", false)) or bool(pld.get("hurt_all", false)):
+						var p_off := ppos - (pld.get("pos", Vector2.ZERO) as Vector2)
+						var p_rad := float(pld.get("radius", 48.0)) + 28.0
+						if p_off.length() < p_rad and p_off.length() > 0.5:
+							pool_push += p_off.normalized() * 1.6
+				if pool_push.length_squared() > 0.01:
+					mv = (mv * 0.35 + pool_push.normalized()).normalized()
 				if stuck_ticks > 8:
 					mv = (Vector2(640.0, 360.0) - ppos).normalized() if (stuck_ticks % 16 >= 8) else Vector2(-dir.y, dir.x)
 				# Real Space dash dodge when enemy or enemy bullet is dangerously close
@@ -492,12 +576,14 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 	var ok := is_instance_valid(arena) and bool(arena.get("room_cleared")) and not bool(arena.get("battle_over"))
 	if is_instance_valid(arena):
 		var flw_t: RunFlow = main_node.get("flow")
-		telemetry_rows.append("F%d-S%d(%s) ok=%s sim=%.1fs hp=%.0f->%.0f/%d ab=%.0f->peak %.0f%% slots=%d/%d pas=%d coins=%d scrap=%d" % [
+		var chain_ids: Array = []
+		for sl_d in flw_t.chain_slot_defs():
+			chain_ids.append(str((sl_d as Dictionary).get("id", "")) if not (sl_d as Dictionary).is_empty() else "_")
+		telemetry_rows.append("F%d-S%d(%s) ok=%s sim=%.1fs room_hp=%.0f est_dps=%.1f hp=%.0f->%.0f/%d ab=%.0f->peak %.0f%% slots=%d/%d pas=%d w=%s chain=%s" % [
 			int(flw_t.floor), int(flw_t.stage), str(flw_t.room_type), str(ok), float(arena.get("sim_elapsed")),
-			start_hp, float(arena.get("hp")), int(arena.get("max_hp_val")),
+			room_hp, est_dps, start_hp, float(arena.get("hp")), int(arena.get("max_hp_val")),
 			start_ab, peak_ab, flw_t.equipped_link_count(), flw_t.chain_slot_cap(),
-			flw_t.equipped_passives.size(), int(flw_t.coins) + int(arena.get("room_coins_earned")),
-			int(arena.get("room_scrap_earned")),
+			flw_t.equipped_passives.size(), str(flw_t.weapon_id), str(chain_ids),
 		])
 	if not ok and is_instance_valid(arena):
 		var enemies_arr: Array = arena.get("enemies")
@@ -520,28 +606,46 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 	return ok
 
 
-func _resolve_arena_reward_modal(arena: Control) -> void:
+func _resolve_arena_reward_modal(arena: Control, current_active_wid := "") -> String:
 	var flow: RunFlow = main_node.get("flow")
 	var modal: Control = arena.get("reward_modal")
+	var out_wid := current_active_wid if current_active_wid != "" else flow.weapon_id
 	var guard := 0
 	while modal != null and modal.visible and guard < 8:
 		guard += 1
 		if flow.phase == "reward_weapon":
+			var cur_w := flow.db.weapon(out_wid)
+			var want_upgrade := false
+			var pick_w_btn: Button = null
+			if play_style == "organic":
+				for wc in flow.weapon_choices:
+					var wcd: Dictionary = wc
+					if _is_strictly_better_weapon(wcd, cur_w):
+						var cand_btn := _find_button_inside_text(modal, str(wcd.get("name", "")), "选取")
+						if cand_btn != null and not cand_btn.disabled:
+							pick_w_btn = cand_btn
+							want_upgrade = true
+							break
+			if want_upgrade and pick_w_btn != null:
+				await _click_control(pick_w_btn)
+				await _wait_frames(6)
+				out_wid = flow.weapon_id
+				notes.append("局内切换更高阶武器 %s" % out_wid)
+				continue
 			var skip_b := _find_button_with_text(modal, "跳过此载匣")
 			if flow.carried_weapons.size() < 2 and flow.chain_slot_cap() <= 5:
 				var pick_w := _find_first_enabled_button(modal, "选取")
 				if pick_w != null:
 					await _click_control(pick_w)
 					await _wait_frames(6)
-					# Keep primary weapon active if we want consistent builds
-					if flow.weapon_id != target_wid and flow.carried_weapons.size() >= 2:
+					if flow.weapon_id != out_wid and flow.carried_weapons.size() >= 2:
 						flow.swap_active_weapon()
 					continue
 			if skip_b != null:
 				await _click_control(skip_b)
 				await _wait_frames(6)
 				continue
-		# reward_link / reward_passive: pick modifier/spell & auto-slot newly gained spells cleanly if empty slot remains
+		# reward_link / reward_passive: pick modifier/spell & auto-slot newly gained spells cleanly
 		var before_owned := flow.owned_links.size()
 		var pick_btn := _find_button_inside_text(modal, "修饰", "选取")
 		if pick_btn == null:
@@ -557,6 +661,85 @@ func _resolve_arena_reward_modal(arena: Control) -> void:
 				flow.equip_link(str(flow.owned_links[-1].uid))
 		else:
 			break
+	return out_wid
+
+
+func _is_strictly_better_weapon(cand: Dictionary, cur: Dictionary) -> bool:
+	if cand.is_empty() or cur.is_empty():
+		return false
+	var rar_order := {"white": 0, "green": 1, "blue": 2, "purple": 3, "orange": 4, "red": 5}
+	var rc := int(rar_order.get(str(cand.get("rarity", "white")), 0))
+	var r0 := int(rar_order.get(str(cur.get("rarity", "white")), 0))
+	if rc >= maxi(r0 + 2, 2) and int(cand.get("link_slots", 4)) >= int(cur.get("link_slots", 4)):
+		return true
+	return false
+
+
+func _optimize_loadout_between_rooms(flow: RunFlow) -> void:
+	if flow == null:
+		return
+	for _syn in 4:
+		var groups := flow.synthesizable_groups("link")
+		var did_syn := false
+		for g in groups:
+			var r := str((g as Dictionary).get("rarity", ""))
+			if r in ["white", "green", "blue"]:
+				var res := flow.synthesize_upgrade("link", r)
+				if bool(res.get("ok", false)):
+					did_syn = true
+					break
+		if not did_syn:
+			break
+	# Fill empty slots on active weapon from owned backpack spells
+	var eq := flow.equipped_link_uids()
+	for entry in flow.owned_links:
+		if flow.equipped_link_count() >= flow.chain_slot_cap():
+			break
+		var uid := str((entry as Dictionary).get("uid", ""))
+		if uid != "" and not eq.has(uid):
+			flow.equip_link(uid)
+			eq[uid] = true
+
+
+func _compute_total_room_hp(arena: Control) -> float:
+	var total := 0.0
+	for e in arena.get("enemies") as Array:
+		total += float((e as Dictionary).get("max_hp", 0.0))
+	var waves: Array = arena.get("waves") as Array
+	var cur_w := int(arena.get("current_wave"))
+	for wi in range(cur_w, waves.size()):
+		for entry in (waves[wi] as Array):
+			var ed: Dictionary = (entry as Dictionary).get("def", {})
+			var h := float(ed.get("action_hp", ed.get("hp", 80.0)))
+			if bool((entry as Dictionary).get("is_minion", false)):
+				h *= 0.42
+			total += h
+	return total
+
+
+func _estimate_compiled_dps(comp: Dictionary) -> float:
+	if comp.is_empty():
+		return 0.0
+	var ivl := maxf(float(comp.get("interval", 0.85)), 0.20)
+	var burst_dmg := 0.0
+	for p in comp.get("front_projectiles", []):
+		var pd: Dictionary = p
+		burst_dmg += float(pd.get("damage", 0.0)) * float(maxi(int(pd.get("count", 1)), 1)) * float(maxi(int(pd.get("burst_repeat", 1)), 1))
+	var sum_dps := 0.0
+	var payload: Array = comp.get("summon_payload_projectiles", [])
+	for s in comp.get("summon_spawns", []):
+		var sd: Dictionary = s
+		var cap := maxi(int(sd.get("max_cap", 4)), 1)
+		var s_ivl := maxf(float(sd.get("attack_interval", 1.1)), 0.35)
+		var s_dmg := float(sd.get("damage", 12.0))
+		if bool(sd.get("inherits_payload", false)) and not payload.is_empty():
+			var avg_dmg := 0.0
+			for px in payload:
+				var pdx: Dictionary = px
+				avg_dmg += float(pdx.get("damage", s_dmg)) * float(maxi(int(pdx.get("count", 1)), 1))
+			s_dmg = avg_dmg / float(payload.size())
+		sum_dps += float(cap) * (s_dmg / s_ivl) * 0.65
+	return (burst_dmg / ivl) + sum_dps
 
 
 func _walk_into_door(arena: Control, door_idx: int) -> bool:
@@ -567,18 +750,30 @@ func _walk_into_door(arena: Control, door_idx: int) -> bool:
 	var target: Vector2 = d.get("pos", Vector2(1190, 360))
 	var start_stage := int(main_node.get("flow").stage)
 	var start_floor := int(main_node.get("flow").floor)
-	Engine.time_scale = 2.0
+	Engine.time_scale = 3.0
 	var steps := 0
-	while is_instance_valid(arena) and main_node.get("current") == arena and steps < 260:
+	var last_d := 9999.0
+	var stall_c := 0
+	while is_instance_valid(arena) and main_node.get("current") == arena and steps < 720:
 		steps += 1
 		var ppos: Vector2 = arena.get("player_pos")
 		var delta := target - ppos
-		if delta.length() < 18.0:
+		if delta.length() < 24.0:
 			_set_held_keys([])
 			await _key_press(KEY_E)
 			await _wait_frames(5)
 			break
-		_set_held_keys(_keys_for_vec(delta.normalized()))
+		if absf(last_d - delta.length()) < 0.8:
+			stall_c += 1
+		else:
+			stall_c = 0
+		last_d = delta.length()
+		var mv := delta.normalized()
+		if stall_c > 10:
+			var mid_lane := Vector2(clampf(ppos.x + 80.0, 220.0, target.x), 360.0) - ppos
+			var perp := Vector2(-mv.y, mv.x) * (1.0 if (stall_c % 40 < 20) else -1.0)
+			mv = (mid_lane.normalized() * 0.75 + perp * 0.45).normalized() if absf(ppos.y - 360.0) > 48.0 else (mv * 0.35 + perp).normalized()
+		_set_held_keys(_keys_for_vec(mv))
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	_set_held_keys([])
@@ -688,6 +883,15 @@ func _click_pos(pos: Vector2) -> void:
 
 func _click_control(ctrl: Control) -> void:
 	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	var p: Node = ctrl.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			(p as ScrollContainer).ensure_control_visible(ctrl)
+			await _wait_frames(4)
+			break
+		p = p.get_parent()
+	if not is_instance_valid(ctrl):
 		return
 	var pos := ctrl.get_global_rect().get_center()
 	await _click_pos(pos)

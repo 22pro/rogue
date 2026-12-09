@@ -270,7 +270,7 @@ func _rebuild() -> void:
 			if bool(compiled_plan.get("dual_resonance", false)):
 				stats_text += "（双相共鸣 +25%伤 +15%程）"
 		elif atype == "specimen_box":
-			stats_text += " · 每次孵2只(共%d类) · 造物继承弹道 %d(0.32×)" % [sum_n, payload_n]
+			stats_text += " · 每次孵2只(共%d类) · 造物继承弹道 %d(0.40×)" % [sum_n, payload_n]
 		else:
 			stats_text += " · 主发弹道 %d · 召唤物 %d" % [front_n, sum_n]
 		if bool(compiled_plan.get("clip_to_cone", false)):

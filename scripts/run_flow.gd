@@ -612,6 +612,7 @@ func equip_new_weapon(new_id: String, replace_current := false) -> bool:
 		for _i in cap:
 			new_chain.append("")
 		_apply_weapon_starter_spells(new_id, new_chain, false)
+		_ensure_chassis_playable(new_id, new_chain)
 		carried_weapons.append({"id": new_id, "chain": new_chain})
 		active_weapon_index = carried_weapons.size() - 1
 		chain = new_chain
@@ -629,7 +630,62 @@ func equip_new_weapon(new_id: String, replace_current := false) -> bool:
 		carried_weapons[active_weapon_index] = {"id": new_id, "chain": chain}
 	if equipped_link_count() == 0:
 		_apply_weapon_starter_spells(new_id, chain, false)
+	_ensure_chassis_playable(new_id, chain)
 	return true
+
+
+func _ensure_chassis_playable(wid: String, target_chain: Array) -> void:
+	if target_chain.is_empty():
+		return
+	var w := db.weapon(wid)
+	var atype := str(w.get("apparatus_type", "revolver"))
+	var need_summon := atype == "specimen_box"
+	var need_proj := atype == "revolver"
+	var is_compat := func(l_def: Dictionary) -> bool:
+		var sk := str(l_def.get("spell_kind", ""))
+		if need_summon:
+			return sk == "summon"
+		if need_proj:
+			return sk == "projectile"
+		return sk == "projectile" or sk == "summon"
+
+	var equipped_set := {}
+	for raw_u in target_chain:
+		var u := str(raw_u)
+		if u != "":
+			equipped_set[u] = true
+			if is_compat.call(db.link(_link_id(u))):
+				return
+
+	# First check unequipped owned links in backpack
+	var chosen_uid := ""
+	for item in owned_links:
+		var u := str((item as Dictionary).get("uid", ""))
+		if u == "" or equipped_set.has(u):
+			continue
+		if is_compat.call(db.link(str((item as Dictionary).get("id", "")))):
+			chosen_uid = u
+			break
+
+	# Fallback to compatible starter spell from the new apparatus
+	if chosen_uid == "":
+		for raw_lid in w.get("starter_spells", []):
+			var lid := str(raw_lid)
+			if lid == "":
+				continue
+			var ldef := db.link(lid)
+			if not ldef.is_empty() and is_compat.call(ldef):
+				chosen_uid = _add_link(lid)
+				break
+
+	if chosen_uid != "":
+		var empty_idx := target_chain.find("")
+		if empty_idx >= 0:
+			target_chain[empty_idx] = chosen_uid
+		else:
+			target_chain[0] = chosen_uid
+		if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+			carried_weapons[active_weapon_index]["chain"] = target_chain
 
 
 func switch_weapon_slot(idx: int) -> bool:
