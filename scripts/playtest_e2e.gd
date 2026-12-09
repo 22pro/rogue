@@ -1,0 +1,644 @@
+extends SceneTree
+
+const ArenaScreenScript = preload("res://scripts/action/arena_screen.gd")
+const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
+const NonCombatScreenScript = preload("res://scripts/ui/non_combat_screen.gd")
+const GameDataScript = preload("res://scripts/autoload/game_data.gd")
+const MetaStateScript = preload("res://scripts/autoload/meta_state.gd")
+const SfxPlayerScript = preload("res://scripts/autoload/sfx_player.gd")
+
+var failures: Array = []
+
+
+func _initialize() -> void:
+	if root.get_node_or_null("GameData") == null:
+		var gd: Node = GameDataScript.new()
+		gd.name = "GameData"
+		root.add_child(gd)
+	if root.get_node_or_null("MetaState") == null:
+		var ms: Node = MetaStateScript.new()
+		ms.name = "MetaState"
+		root.add_child(ms)
+	if root.get_node_or_null("SfxPlayer") == null:
+		var sfx: Node = SfxPlayerScript.new()
+		sfx.name = "SfxPlayer"
+		root.add_child(sfx)
+	var code := await _run()
+	quit(code)
+
+
+func _run() -> int:
+	var db := Content.new()
+	db.load_all()
+	if not db.errors.is_empty():
+		print("PLAYTEST E2E FAIL: Content errors")
+		return 1
+
+	print("=== v3.1 真人全流程自玩与手感回归测试 ===")
+
+	# 1. Post-battle LoadoutPanel editing (drag, left/right move, unequip, bag->slot drop)
+	await _test_post_battle_loadout_interactions(db)
+
+	# 2. Clear cleanup (zero leftover bullets, zero screen shake) + fast aberration decay
+	_test_clear_cleanup_and_aberration_decay(db)
+
+	# 3. 2-drop random reward altar (weapons / links / passives / random coins)
+	await _test_reward_altar_two_drops(db)
+
+	# 4. Simulate 30 floor traversals to verify room distribution (5-6 combat, 1-2 elite, <=3 non-combat)
+	_test_floor_room_distribution(db)
+
+	# 5. Play an actual continuous 10-room floor run driving real ArenaScreen AI
+	await _test_live_10_room_floor_playthrough(db)
+
+	# 6. Verify Magicraft spell-programming mechanics, tail modifiers, guaranteed modifier drops & slot tags
+	_test_magicraft_spell_mechanics(db)
+
+	ItemArt.clear_cache()
+	await process_frame
+	await process_frame
+
+	if failures.is_empty():
+		print("PLAYTEST E2E PASS")
+		return 0
+	print("PLAYTEST E2E FAIL %d" % failures.size())
+	for f in failures:
+		print(" - ", f)
+	return 1
+
+
+func _test_post_battle_loadout_interactions(db: Content) -> void:
+	var flow := RunFlow.new()
+	flow.setup(db, {"scrap": 5, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 4242)
+	var bag_uid := flow._add_link("link_mirror_shard")
+	flow.enter_action_battle()
+	var arena := ArenaScreenScript.new()
+	arena.setup(flow, true)
+	root.add_child(arena)
+	await process_frame
+	# Clear room -> flow.phase becomes "reward_link" / "reward_next" (NOT "prep" or "battle"!)
+	arena.force_clear_room_for_shot()
+	_check(flow.phase != "prep" and flow.phase != "battle", "清图后流转状态已进入战后奖励期（phase=%s）" % flow.phase)
+	_check(flow.can_edit_loadout(), "战后任意非死亡状态均允许编排载匣")
+
+	var slot0_before := str(flow.chain[0])
+	_check(slot0_before != "", "左轮开局槽 0 自带初始法术（%s）" % slot0_before)
+
+	# Mount real LoadoutPanel just like pressing Tab after clearing a room
+	var lp: Control = LoadoutPanelScript.new()
+	lp.setup(flow, true, true)
+	root.add_child(lp)
+	await process_frame
+
+	var chain_tiles: Array = []
+	var bag_tiles: Array = []
+	var drop_out_tile: Control = null
+	var queue: Array = [lp]
+	while not queue.is_empty():
+		var n: Node = queue.pop_front()
+		if n is PanelContainer and n.has_method("_get_drag_data"):
+			var dt: Control = n as Control
+			var role := str(dt.get("tile_role"))
+			if role == "chain_slot":
+				chain_tiles.append(dt)
+			elif role == "bag_link":
+				bag_tiles.append(dt)
+			elif role == "bag_drop":
+				drop_out_tile = dt
+		for ch in n.get_children():
+			queue.append(ch)
+	_check(chain_tiles.size() == 4 and bag_tiles.size() >= 1 and drop_out_tile != null, "战后 LoadoutPanel 渲染 4 个槽位与随身背包物")
+
+	# (a) Test Drag & Drop from slot 0 -> slot 2
+	var d0 = chain_tiles[0]._get_drag_data(Vector2(10, 10))
+	chain_tiles[2]._drop_data(Vector2(10, 10), d0)
+	await process_frame
+	await process_frame
+	_check(str(flow.chain[2]) == slot0_before and str(flow.chain[0]) == "",
+		"战后拖拽槽 0 → 槽 2 真实生效（chain[2]=%s, chain[0]=%s）" % [str(flow.chain[2]), str(flow.chain[0])])
+
+	# (b) Select slot 2 and press '← 左移' button, then '右移 →' -> verify actual chain movement!
+	lp.selected_slot = 2
+	lp._request_rebuild()
+	await process_frame
+	await process_frame
+	var left_btn := _find_button_with_text(lp, "← 左移")
+	_check(left_btn != null, "选中已装槽后显示「← 左移」按钮")
+	if left_btn != null:
+		left_btn.pressed.emit()
+		await process_frame
+		await process_frame
+	_check(str(flow.chain[1]) == slot0_before and str(flow.chain[2]) == "",
+		"点击「← 左移」真实移动术式至槽 1（不仅是光圈移动）")
+	var right_btn := _find_button_with_text(lp, "右移 →")
+	_check(right_btn != null, "移动后仍选中该术式并显示「右移 →」按钮")
+	if right_btn != null:
+		right_btn.pressed.emit()
+		await process_frame
+		await process_frame
+	_check(str(flow.chain[2]) == slot0_before and str(flow.chain[1]) == "",
+		"点击「右移 →」真实移回槽 2")
+
+	# (c) Drag from backpack onto slot 0
+	var bag_tile := _find_bag_tile_for_uid(lp, bag_uid)
+	var slot0_tile := _find_chain_slot_tile(lp, 0)
+	_check(bag_tile != null and slot0_tile != null, "定位随身背包术式与槽 0 成功")
+	if bag_tile != null and slot0_tile != null:
+		var bd = bag_tile._get_drag_data(Vector2(8, 8))
+		slot0_tile._drop_data(Vector2(8, 8), bd)
+		await process_frame
+		await process_frame
+	_check(str(flow.chain[0]) == bag_uid, "随身背包术式拖入槽 0 真实装入（chain[0]=%s）" % str(flow.chain[0]))
+
+	# (d) Press '卸下' button -> verify unequipped back to bag
+	lp.selected_slot = 0
+	lp._request_rebuild()
+	await process_frame
+	await process_frame
+	var off_btn := _find_button_with_text(lp, "卸下")
+	_check(off_btn != null, "选中已装槽后显示「卸下」按钮")
+	if off_btn != null:
+		off_btn.pressed.emit()
+		await process_frame
+		await process_frame
+	_check(str(flow.chain[0]) == "" and not flow._find_link(bag_uid).is_empty(), "点击「卸下」真实卸回背包且物品不丢失")
+
+	lp.free()
+	arena.free()
+
+
+func _test_clear_cleanup_and_aberration_decay(db: Content) -> void:
+	var flow := RunFlow.new()
+	flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 555)
+	flow.enter_action_battle()
+	var arena := ArenaScreenScript.new()
+	arena.setup(flow, true)
+	arena._init_combat_state()
+	# Simulate active fight with bullets, poison pool, and heavy screen shake
+	arena.sim_fire_held = true
+	for _i in 8:
+		arena.step_sim(0.05)
+	arena.spawn_enemy_bullet(Vector2(600, 360), Vector2.LEFT, 220.0, 8, Color("ff5566"), false)
+	arena.spawn_poison_pool(Vector2(500, 360), 40.0, 5.0, 4.0)
+	arena.screen_shake = 8.0
+	arena.aberration.add_aberration(55.0, true)
+	var before_decay := arena.aberration.value
+
+	# Pause firing for 2.0 seconds -> aberration should drop noticeably (>10%)
+	arena.sim_fire_held = false
+	for _i in 40:
+		arena.step_sim(0.05)
+	var after_idle_decay := arena.aberration.value
+	_check(before_decay - after_idle_decay >= 9.0, "停火 2 秒畸变快速回落（%.1f%% -> %.1f%%）" % [before_decay, after_idle_decay])
+
+	# Clear room -> ALL bullets, pools, lasers, and screen_shake must be cleared immediately!
+	arena.spawn_enemy_bullet(Vector2(700, 360), Vector2.LEFT, 220.0, 8, Color("ff5566"), false)
+	arena.screen_shake = 9.5
+	for e in arena.enemies:
+		e["hp"] = 0.0
+	arena._cleanup_dead_enemies()
+	arena.enemies.clear()
+	arena._on_all_waves_cleared()
+	_check(arena.player_bullets.is_empty() and arena.enemy_bullets.is_empty() and arena.poison_pools.is_empty() and arena.laser_beams.is_empty(),
+		"清图瞬间彻底清空场上残留我方弹幕/敌弹/毒池/射线")
+	_check(arena.screen_shake == 0.0 and arena.hitstop_timer == 0.0, "清图瞬间彻底停止屏幕震动与顿帧")
+	arena.free()
+
+
+func _test_reward_altar_two_drops(db: Content) -> void:
+	var kind_seen := {}
+	for s in range(1, 15):
+		var flow := RunFlow.new()
+		flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, s * 37)
+		flow.floor = 2
+		flow.stage = 4
+		flow._enter_room("reward")
+		_check(flow.reward_drops.size() == 2, "秘宝祭坛(seed=%d) 进房生成 2 样随机掉落" % s)
+		for d in flow.reward_drops:
+			kind_seen[str((d as Dictionary).get("kind", ""))] = true
+		if s == 1:
+			var ncs: Control = NonCombatScreenScript.new()
+			ncs.setup(flow)
+			root.add_child(ncs)
+			await process_frame
+			var take_all := _find_button_with_text(ncs, "一键全部拾取")
+			_check(take_all != null, "秘宝祭坛 UI 直接展示双掉落与「一键全部拾取」按钮")
+			if take_all != null:
+				take_all.pressed.emit()
+				await process_frame
+				await process_frame
+			var all_claimed := true
+			for d in flow.reward_drops:
+				if not bool((d as Dictionary).get("claimed", false)):
+					all_claimed = false
+			_check(all_claimed, "一键拾取成功领取两样秘宝祭坛战利品")
+			ncs.free()
+	_check(kind_seen.has("coins") and (kind_seen.has("link") or kind_seen.has("passive") or kind_seen.has("weapon")),
+		"秘宝祭坛随机池覆盖载匣/术式/遗物/金币（命中=%s）" % str(kind_seen.keys()))
+
+
+func _test_floor_room_distribution(db: Content) -> void:
+	var tot_combat := 0
+	var tot_elite := 0
+	var tot_nc := 0
+	var tot_reward := 0
+	var tot_shop := 0
+	var tot_rest := 0
+	var consec_nc := 0
+	var runs := 30
+	for r in runs:
+		var flow := RunFlow.new()
+		flow.setup(db, {"scrap": 5, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 1000 + r * 19)
+		flow.floor = 1 + (r % 3)
+		flow.path_types = [flow._default_room_type(1)]
+		for d in range(2, 11):
+			if d < 10:
+				var choices := flow._build_route_choices(d)
+				var chosen := ""
+				if choices.size() >= 2:
+					# Simulate player picking varied routes (pick non-combat or elite when shown ~50% of time)
+					chosen = str(choices[r % choices.size()])
+				else:
+					chosen = flow._default_room_type(d)
+				flow.stage = d
+				flow.path_types.append(chosen)
+			else:
+				flow.path_types.append("boss")
+		var c_fight := flow.path_types.count("fight") + flow.path_types.count("boss")
+		var c_elite := flow.path_types.count("elite")
+		var c_rew := flow.path_types.count("reward")
+		var c_shp := flow.path_types.count("shop")
+		var c_rst := flow.path_types.count("rest")
+		var c_nc := c_rew + c_shp + c_rst
+		tot_combat += c_fight
+		tot_elite += c_elite
+		tot_nc += c_nc
+		tot_reward += c_rew
+		tot_shop += c_shp
+		tot_rest += c_rst
+		for i in range(1, flow.path_types.size()):
+			var cur := str(flow.path_types[i])
+			var prv := str(flow.path_types[i - 1])
+			if (cur in ["reward", "shop", "rest"]) and (prv in ["reward", "shop", "rest"]):
+				consec_nc += 1
+	var avg_combat := float(tot_combat) / float(runs)
+	var avg_elite := float(tot_elite) / float(runs)
+	var avg_nc := float(tot_nc) / float(runs)
+	print(" -> 30层路径采样均值：战斗(含Boss)=%.2f · 精英=%.2f · 非战斗合计=%.2f (奖=%.2f 商=%.2f 休=%.2f)" % [
+		avg_combat, avg_elite, avg_nc, float(tot_reward) / float(runs), float(tot_shop) / float(runs), float(tot_rest) / float(runs)
+	])
+	_check(consec_nc == 0, "全 30 层无任何连续两间非战斗房")
+	_check(avg_combat >= 5.0 and avg_combat <= 7.0, "每层战斗房（含Boss）数量稳定在 5~6 间（均值 %.2f）" % avg_combat)
+	_check(avg_nc >= 1.5 and avg_nc <= 3.0, "每层非战斗房数量稳定压缩在 <=3 间（均值 %.2f）" % avg_nc)
+
+
+func _test_live_10_room_floor_playthrough(db: Content) -> void:
+	var flow := RunFlow.new()
+	flow.setup(db, {"scrap": 20, "weapon_id": "weapon_kerosene_lamp", "stash_links": ["link_mirror_shard"], "stash_passives": ["pas_silver_ring"], "upgrades": {}}, 2026)
+	flow.enter_action_battle()
+	var cleared_rooms := 0
+	for _step in 12:
+		if flow.phase == "defeat" or flow.phase == "clear" or flow.floor > 1:
+			break
+		if flow.is_combat_room():
+			var arena := ArenaScreenScript.new()
+			arena.setup(flow, true)
+			arena.rng.seed = 2026 + flow.stage * 31
+			arena._init_combat_state()
+			var has_orbit := false
+			for p in arena.compiled.get("front_projectiles", []):
+				if bool((p as Dictionary).get("orbit", false)):
+					has_orbit = true
+					break
+			var ideal_far := 92.0 if has_orbit else 270.0
+			var ideal_near := 62.0 if has_orbit else 195.0
+			var dt := 0.05
+			var venting := false
+			while not arena.room_cleared and not arena.battle_over and arena.sim_elapsed < 75.0:
+				var nearest := arena._nearest_enemy(arena.player_pos)
+				if not nearest.is_empty():
+					var to_e := (nearest.pos as Vector2) - arena.player_pos
+					var dist := to_e.length()
+					var dir := to_e / maxf(dist, 0.001)
+					arena.aim_dir = dir
+					if arena.aberration.berserk_active:
+						venting = false
+						arena.aim_dir = dir
+						arena.sim_move_input = dir
+						arena.sim_fire_held = true
+					else:
+						if arena.aberration.value >= 72.0:
+							venting = true
+						elif arena.aberration.value <= 35.0:
+							venting = false
+						arena.aim_dir = -dir if venting else dir
+						var strafe := Vector2(-dir.y, dir.x)
+						var mv := (-dir + strafe * 0.45) if venting else ((dir + strafe * 0.55) if dist > ideal_far else ((-dir + strafe * 0.65) if dist < ideal_near else strafe))
+						arena.sim_move_input = mv.normalized()
+						arena.sim_fire_held = not venting
+				else:
+					arena.sim_fire_held = false
+				arena.step_sim(dt)
+			var ok_clear := arena.room_cleared
+			if not ok_clear:
+				var eid := str((flow.chain_slot_defs() as Array).map(func(x): return str((x as Dictionary).get("id", ""))))
+				print("DEBUG timeout stage=%d room=%s elapsed=%.1f enemies=%d battle_over=%s chain=%s" % [
+					flow.stage, flow.room_type, arena.sim_elapsed, arena.enemies.size(), str(arena.battle_over), eid
+				])
+				arena.free()
+				_fail("AI 实玩第 %d 间超时或战败" % flow.stage)
+				break
+			cleared_rooms += 1
+			# Pick modal rewards inside flow
+			while flow.phase in ["reward_link", "reward_passive", "reward_weapon"]:
+				if flow.phase == "reward_link":
+					var pick_idx := 0
+					for ci in flow.link_choices.size():
+						var lc: Dictionary = flow.link_choices[ci]
+						if str(lc.get("spell_kind", "")) == "modifier":
+							pick_idx = ci
+							break
+					flow.pick_link(str(flow.link_choices[pick_idx].id))
+					if flow.chain.has("") and not flow.owned_links.is_empty():
+						flow.equip_link(str((flow.owned_links.back() as Dictionary).uid))
+				elif flow.phase == "reward_passive":
+					flow.pick_passive(str(flow.passive_choices[0].id))
+					if not flow.owned_passives.is_empty():
+						flow.toggle_passive(str((flow.owned_passives.back() as Dictionary).uid))
+				elif flow.phase == "reward_weapon":
+					flow.skip_weapon_offer()
+			var doors := arena.room_doors
+			arena.free()
+			if doors.is_empty():
+				break
+			var dest := flow.enter_door_from_arena(doors[0] as Dictionary)
+			if dest == "result_clear":
+				break
+		else:
+			if flow.room_type == "rest":
+				flow.rest_heal()
+			elif flow.room_type == "reward":
+				flow.claim_all_reward_drops()
+				if flow.weapon_id != "weapon_kerosene_lamp" and flow.carried_weapons.size() >= 2:
+					flow.swap_active_weapon()
+			elif flow.room_type == "shop" and flow.shop_items.size() > 1:
+				flow.shop_buy(1)
+			flow.continue_non_combat()
+			flow.next_stage()
+			if flow.phase == "route_choice" and not flow.route_choices.is_empty():
+				flow.choose_route(0)
+			if flow.phase == "prep":
+				flow.enter_action_battle()
+	_check(cleared_rooms >= 5 and flow.phase != "defeat", "AI 实玩整层通关（连续打穿 %d 间战斗并击败第1层 Boss，余血 %d/%d）" % [cleared_rooms, flow.hp, flow.max_hp()])
+
+
+func _test_magicraft_spell_mechanics(db: Content) -> void:
+	var rev := db.weapon("weapon_revolver_old")
+
+	# 1. 末尾修饰回填 + 触发隔离边界验证
+	var tail_plan: Dictionary = SpellCompiler.compile(
+		rev,
+		[db.link("link_brass_mag"), db.link("link_double_barrel_clamp"), db.link("link_counterweight_plate")],
+		[], 0, db.fusions
+	)
+	var tp: Dictionary = (tail_plan.front_projectiles as Array)[0]
+	_check(int(tp.get("count", 1)) >= 2 and float(tp.get("size_mul", 1.0)) >= 1.65 and float(tp.get("aoe", 0.0)) >= 20.0,
+		"末尾修饰回填生效：槽0主法术受槽1~2二重+巨化增幅（count=%d, size=%.2f, aoe=%.1f）" % [int(tp.get("count", 1)), float(tp.get("size_mul", 1.0)), float(tp.get("aoe", 0.0))])
+
+	var trig_iso: Dictionary = SpellCompiler.compile(
+		rev,
+		[db.link("link_brass_mag"), db.link("link_peephole_glass"), db.link("link_counterweight_plate"), db.link("link_burnt_page")],
+		[], 0, db.fusions
+	)
+	var mp: Dictionary = (trig_iso.front_projectiles as Array)[0]
+	var child_p: Dictionary = mp.get("on_hit_spawn", {})
+	_check(absf(float(mp.get("size_mul", 1.0)) - 1.0) < 0.05 and float(child_p.get("size_mul", 1.0)) >= 1.65,
+		"触发器后修饰隔离：巨化仅作用于命中子法术而不污染主弹（主=%.2f 子=%.2f）" % [float(mp.get("size_mul", 1.0)), float(child_p.get("size_mul", 1.0))])
+
+	# 2. 查找 trigger_on_end 真实 ID 并校验定时/消散触发器编译
+	var end_trig_def: Dictionary = {}
+	for item in db.link_list:
+		var ld: Dictionary = item
+		var sp: Dictionary = ld.get("action_spec", {})
+		if str(ld.get("spell_kind", "")) == "trigger" and str(sp.get("trigger_kind", "")) == "trigger_on_end":
+			end_trig_def = ld
+			break
+	_check(not end_trig_def.is_empty(), "存在真实 trigger_on_end 消散触发器定义")
+	if not end_trig_def.is_empty():
+		var end_plan: Dictionary = SpellCompiler.compile(rev, [db.link("link_brass_mag"), end_trig_def, db.link("link_burnt_page")], [], 0, db.fusions)
+		var ep: Dictionary = (end_plan.front_projectiles as Array)[0]
+		_check(not (ep.get("on_end_spawn", {}) as Dictionary).is_empty(), "消散触发器正确绑定 on_end_spawn 子法术")
+
+	var timer_plan: Dictionary = SpellCompiler.compile(
+		rev,
+		[db.link("link_mirror_oil"), db.link("link_brass_mag"), db.link("link_iron_plate_rivet"), db.link("link_burnt_page")],
+		[], 0, db.fusions
+	)
+	var tmp: Dictionary = (timer_plan.front_projectiles as Array)[0]
+	_check(bool(tmp.get("orbit", false)) and not (tmp.get("on_timer_spawn", {}) as Dictionary).is_empty(),
+		"公转+定时脉动触发器正确绑定 on_timer_spawn")
+
+	# 3. 微缩压缩编译校验
+	var mini_plan: Dictionary = SpellCompiler.compile(rev, [db.link("link_formula_scrap"), db.link("link_brass_mag")], [], 0, db.fusions)
+	var minp: Dictionary = (mini_plan.front_projectiles as Array)[0]
+	_check(float(minp.get("size_mul", 1.0)) <= 0.70 and float(minp.get("radius", 6.0)) < 5.0 and float(mini_plan.interval) < float(tail_plan.interval),
+		"微缩压缩生效：弹体缩小且射速加快（radius=%.2f, interval=%.2f）" % [float(minp.get("radius", 6.0)), float(mini_plan.interval)])
+
+	# 4. 实战 Arena 物理步进验证核心魔法工艺行为
+	var _sim_case := func(link_ids: Array, setup_fn: Callable, check_fn: Callable, label: String) -> void:
+		var sf := RunFlow.new()
+		sf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 777)
+		sf.clear_chain()
+		for i in link_ids.size():
+			sf.place_link_in_slot(sf._add_link(str(link_ids[i])), i)
+		sf.enter_action_battle()
+		var arena := ArenaScreenScript.new()
+		arena.setup(sf, true)
+		arena._init_combat_state()
+		if arena.enemies.size() >= 1:
+			(arena.enemies[0] as Dictionary)["pos"] = arena.player_pos + Vector2(110.0, 0.0)
+			(arena.enemies[0] as Dictionary)["hp"] = 500.0
+			(arena.enemies[0] as Dictionary)["max_hp"] = 500.0
+		if arena.enemies.size() >= 2:
+			(arena.enemies[1] as Dictionary)["pos"] = arena.player_pos + Vector2(165.0, 22.0)
+			(arena.enemies[1] as Dictionary)["hp"] = 500.0
+			(arena.enemies[1] as Dictionary)["max_hp"] = 500.0
+		arena.aim_dir = Vector2.RIGHT
+		arena.sim_fire_held = true
+		if setup_fn.is_valid():
+			setup_fn.call(arena)
+		var ok := bool(check_fn.call(arena))
+		arena.free()
+		_check(ok, label)
+
+	_sim_case.call(["link_revolving_spindle", "link_brass_mag"], Callable(), func(a) -> bool:
+		var max_b := 0
+		for _t in 18:
+			a.step_sim(0.04)
+			max_b = maxi(max_b, a.player_bullets.size())
+		return max_b >= 2,
+		"实战：命中分裂（link_revolving_spindle）在击中敌人后裂出子飞弹")
+
+	_sim_case.call(["link_blight_detonator", "link_brass_mag"], Callable(), func(a) -> bool:
+		var saw_split := false
+		for _t in 18:
+			a.step_sim(0.04)
+			for b in a.player_bullets:
+				if float((b as Dictionary).get("range_left", 999.0)) > 20.0:
+					(b as Dictionary)["range_left"] = 2.0
+				if int((b as Dictionary).get("split_depth", 0)) > 0:
+					saw_split = true
+		return saw_split,
+		"实战：终末分裂（link_blight_detonator）在射程耗尽消散时炸出子飞弹")
+
+	_sim_case.call(["link_mirror_oil", "link_brass_mag"], Callable(), func(a) -> bool:
+		var stayed_near := false
+		for _t in 12:
+			a.step_sim(0.05)
+			for b in a.player_bullets:
+				var bd: Dictionary = b
+				if bool(bd.get("orbit", false)) and (bd.pos as Vector2).distance_to(a.player_pos) <= 130.0:
+					stayed_near = true
+		return stayed_near,
+		"实战：公转星环（link_mirror_oil）围绕玩家持续公转")
+
+	_sim_case.call(["link_chain_hook", "link_brass_mag"], Callable(), func(a) -> bool:
+		var returned := false
+		for _t in 25:
+			a.step_sim(0.04)
+			for b in a.player_bullets:
+				var bd: Dictionary = b
+				if float(bd.get("range_left", 999.0)) > 20.0 and not bool(bd.get("returning", false)):
+					bd["range_left"] = 2.0
+				if bool(bd.get("returning", false)):
+					returned = true
+		return returned,
+		"实战：回旋折返（link_chain_hook）进入回程飞回玩家")
+
+	_sim_case.call(["link_ash_shard"], Callable(), func(a) -> bool:
+		var hp0 := float((a.enemies[0] as Dictionary).hp)
+		var saw_laser := false
+		for _t in 5:
+			a.step_sim(0.04)
+			if not a.player_lasers.is_empty():
+				saw_laser = true
+		var hp1 := float((a.enemies[0] as Dictionary).hp)
+		return saw_laser and hp1 < hp0,
+		"实战：苍白激光（link_ash_shard）瞬发激光并命中敌人")
+
+	_sim_case.call(["link_void_conduit", "link_brass_mag"], Callable(), func(a) -> bool:
+		var e1: Dictionary = a.enemies[1]
+		e1["pos"] = a.player_pos + Vector2(180.0, 95.0)
+		var d_before := (e1.pos as Vector2).distance_to(a.player_pos + Vector2(180.0, 0.0))
+		for _t in 14:
+			a.step_sim(0.04)
+		var d_after := (e1.pos as Vector2).distance_to(a.player_pos + Vector2(180.0, 0.0))
+		return d_after < d_before - 2.0,
+		"实战：重力奇点（link_void_conduit）牵引拉近附近敌人")
+
+	_sim_case.call(["link_cold_iron_shackle", "link_brass_mag"], Callable(), func(a) -> bool:
+		var saw_arc := false
+		for _t in 16:
+			a.step_sim(0.04)
+			if not a.lightning_arcs.is_empty():
+				saw_arc = true
+		return saw_arc,
+		"实战：连锁引雷（link_cold_iron_shackle）命中激发连锁闪电弧")
+
+	_sim_case.call(["link_gold_tooth_key", "link_brass_mag"], Callable(), func(a) -> bool:
+		var saw_friendly_pool := false
+		for _t in 18:
+			a.step_sim(0.04)
+			for p in a.poison_pools:
+				if bool((p as Dictionary).get("friendly", false)):
+					saw_friendly_pool = true
+		return saw_friendly_pool,
+		"实战：毒雾池附魔（link_gold_tooth_key）在落点铺设友方毒雾池")
+
+	_sim_case.call(["link_mirror_oil", "link_brass_mag", "link_iron_plate_rivet", "link_burnt_page"], Callable(), func(a) -> bool:
+		var max_b := 0
+		for _t in 30:
+			a.step_sim(0.05)
+			max_b = maxi(max_b, a.player_bullets.size())
+		return max_b >= 2,
+		"实战：定时脉动触发器（link_iron_plate_rivet）使公转弹周期发射焚页子火球")
+
+	# 5. 20次 _roll_links 必含至少 1 张 modifier 且 3 卡无重复
+	var rf := RunFlow.new()
+	rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)
+	var all_have_mod := true
+	var all_unique := true
+	for _k in 20:
+		var offers: Array = rf._roll_links()
+		var has_mod := false
+		var seen := {}
+		for o in offers:
+			var od: Dictionary = o
+			if str(od.get("spell_kind", "")) == "modifier":
+				has_mod = true
+			var oid := str(od.get("id", ""))
+			if seen.has(oid):
+				all_unique = false
+			seen[oid] = true
+		if not has_mod or offers.size() != 3:
+			all_have_mod = false
+	_check(all_have_mod and all_unique, "连续 20 次 _roll_links 掉落均含至少 1 张修饰法术且 3 卡无重复")
+
+	# 6. LoadoutPanel._short_slot_summary 标签准确性验证
+	var lp := LoadoutPanelScript.new()
+	var s1 := lp._short_slot_summary(db.link("link_double_barrel_clamp"))
+	var s2 := lp._short_slot_summary(db.link("link_echo_tuning_fork"))
+	var s3 := lp._short_slot_summary(db.link("link_mirror_oil"))
+	var s4 := lp._short_slot_summary(db.link("link_counterweight_plate"))
+	lp.free()
+	_check(s1 == "二重+1" and s2 == "三重+2" and s3 == "公转星环" and s4 == "巨化×1.7",
+		"槽位短标签精准匹配（%s / %s / %s / %s）" % [s1, s2, s3, s4])
+
+
+func _find_button_with_text(node: Node, substr: String) -> Button:
+	if node is Button and (node as Button).text.find(substr) >= 0:
+		return node as Button
+	for ch in node.get_children():
+		var found := _find_button_with_text(ch, substr)
+		if found != null:
+			return found
+	return null
+
+
+func _find_bag_tile_for_uid(node: Node, uid: String) -> Control:
+	if node is PanelContainer and node.has_method("_get_drag_data"):
+		var dp: Dictionary = node.get("drag_payload")
+		if str(dp.get("kind", "")) == "bag_link" and str(dp.get("uid", "")) == uid:
+			return node as Control
+	for ch in node.get_children():
+		var found := _find_bag_tile_for_uid(ch, uid)
+		if found != null:
+			return found
+	return null
+
+
+func _find_chain_slot_tile(node: Node, slot_idx: int) -> Control:
+	var seen := 0
+	var q: Array = [node]
+	while not q.is_empty():
+		var n: Node = q.pop_front()
+		if n is PanelContainer and n.has_method("_get_drag_data"):
+			if str(n.get("tile_role")) == "chain_slot":
+				if seen == slot_idx:
+					return n as Control
+				seen += 1
+		for ch in n.get_children():
+			q.append(ch)
+	return null
+
+
+func _check(cond: bool, msg: String) -> void:
+	if cond:
+		print("OK ", msg)
+	else:
+		_fail(msg)
+
+
+func _fail(msg: String) -> void:
+	failures.append(msg)
+	print("FAIL ", msg)

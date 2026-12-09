@@ -221,7 +221,7 @@ func _route_card(index: int, kind: String) -> Control:
 			desc = "安全火盆旁。可回血 35%、锻打武器加伤、凿开新连携槽或拆解旧物。"
 			border_rarity = "green"
 		"reward":
-			desc = "无战事藏品室。自选流派武器匣、秘物连携箱或一袋旧铜币。"
+			desc = "秘宝祭坛。进房直接随机掉落两样物品（载匣/术式/遗物/金币）。"
 			border_rarity = "purple"
 		"shop":
 			desc = "异界商贩。用旧铜币选购武器、连携、被动、药水，或典当多余物件。"

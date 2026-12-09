@@ -1,5 +1,5 @@
 {
-  "_note": "1-3层完整10深度选路骨架：第1层即开放五种房型与二选一选路。",
+  "_note": "1-3层完整各10深度选路骨架：每层约5~6战斗（含Boss）、1~2精英、非战斗（奖励/商店/休息各最多1~2、单层非战斗上限3且不连续）。",
   "floors": {
     "1": {
       "depths": [
@@ -9,12 +9,17 @@
         { "depth": 4, "allowed": ["fight", "reward"] },
         { "depth": 5, "allowed": ["fight", "elite", "rest"] },
         { "depth": 6, "allowed": ["fight", "elite", "shop"] },
-        { "depth": 7, "allowed": ["fight", "reward", "rest"] },
-        { "depth": 8, "allowed": ["fight", "rest"] },
+        { "depth": 7, "allowed": ["fight", "elite", "rest"] },
+        { "depth": 8, "allowed": ["fight", "shop", "reward"] },
         { "depth": 9, "allowed": ["fight", "elite", "rest"] },
         { "depth": 10, "allowed": ["boss"] }
       ],
       "elite_per_path_max": 2,
+      "reward_per_path_max": 2,
+      "shop_per_path_max": 2,
+      "rest_per_path_max": 2,
+      "non_combat_per_floor_max": 3,
+      "no_consecutive_non_combat": true,
       "no_consecutive_rest": true
     },
     "2": {
@@ -31,6 +36,11 @@
         { "depth": 10, "allowed": ["boss"] }
       ],
       "elite_per_path_max": 2,
+      "reward_per_path_max": 2,
+      "shop_per_path_max": 2,
+      "rest_per_path_max": 2,
+      "non_combat_per_floor_max": 3,
+      "no_consecutive_non_combat": true,
       "no_consecutive_rest": true
     },
     "3": {
@@ -47,6 +57,11 @@
         { "depth": 10, "allowed": ["boss"] }
       ],
       "elite_per_path_max": 2,
+      "reward_per_path_max": 2,
+      "shop_per_path_max": 2,
+      "rest_per_path_max": 2,
+      "non_combat_per_floor_max": 3,
+      "no_consecutive_non_combat": true,
       "no_consecutive_rest": true
     }
   }

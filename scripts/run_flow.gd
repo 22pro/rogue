@@ -35,6 +35,7 @@ var rest_used := false
 var rest_note := ""
 var reward_room_mode := ""
 var reward_room_note := ""
+var reward_drops: Array = []
 var shop_items: Array = []
 var shop_refresh_cost := 15
 var shop_note := ""
@@ -103,6 +104,7 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	rest_note = ""
 	reward_room_mode = ""
 	reward_room_note = ""
+	reward_drops = []
 	shop_items = []
 	elites_defeated = 0
 	outer_god_id = ""
@@ -466,8 +468,12 @@ func preview() -> Dictionary:
 	)
 
 
+func can_edit_loadout() -> bool:
+	return phase != "defeat"
+
+
 func equip_link(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	if chain.has(uid):
 		return
@@ -481,7 +487,7 @@ func equip_link(uid: String) -> void:
 
 
 func unequip_chain(index: int) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	if index < 0 or index >= chain.size():
 		return
@@ -489,7 +495,7 @@ func unequip_chain(index: int) -> void:
 
 
 func move_chain(index: int, direction: int) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	var other := index + direction
 	if index < 0 or other < 0 or index >= chain.size() or other >= chain.size():
@@ -500,7 +506,7 @@ func move_chain(index: int, direction: int) -> void:
 
 
 func swap_chain_slots(a: int, b: int) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	if a < 0 or b < 0 or a >= chain.size() or b >= chain.size() or a == b:
 		return
@@ -510,7 +516,7 @@ func swap_chain_slots(a: int, b: int) -> void:
 
 
 func unequip_link_uid(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	var idx := chain.find(uid)
 	if idx >= 0:
@@ -518,7 +524,7 @@ func unequip_link_uid(uid: String) -> void:
 
 
 func place_link_in_slot(uid: String, slot_index: int) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	if _find_link(uid).is_empty():
 		return
@@ -534,7 +540,7 @@ func place_link_in_slot(uid: String, slot_index: int) -> void:
 
 
 func toggle_passive(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
+	if not can_edit_loadout():
 		return
 	var index := equipped_passives.find(uid)
 	if index >= 0:
@@ -940,6 +946,88 @@ func reward_room_coins() -> int:
 	return 45
 
 
+func _generate_reward_drops() -> void:
+	reward_drops.clear()
+	var min_r := reward_room_min_rarity()
+	var categories := ["weapon", "link", "passive", "coins"]
+	# Shuffle categories and pick 2 distinct random drops
+	for i in range(categories.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = categories[i]
+		categories[i] = categories[j]
+		categories[j] = tmp
+	var picked_cats: Array = [categories[0], categories[1]]
+	for cat in picked_cats:
+		match str(cat):
+			"weapon":
+				var ws := _roll_weapons(1, min_r)
+				if not ws.is_empty():
+					reward_drops.append({"kind": "weapon", "item": ws[0], "coins": 0, "claimed": false})
+				else:
+					var ls_fb := _roll_links(min_r)
+					if not ls_fb.is_empty():
+						reward_drops.append({"kind": "link", "item": ls_fb[0], "coins": 0, "claimed": false})
+			"link":
+				var ls := _roll_links(min_r)
+				if not ls.is_empty():
+					reward_drops.append({"kind": "link", "item": ls[0], "coins": 0, "claimed": false})
+			"passive":
+				var ps := _roll_passives(min_r)
+				if not ps.is_empty():
+					reward_drops.append({"kind": "passive", "item": ps[0], "coins": 0, "claimed": false})
+			"coins":
+				var c_base := reward_room_coins()
+				var c_amt := rng.randi_range(maxi(int(round(float(c_base) * 0.78)), 25), int(round(float(c_base) * 1.35)))
+				reward_drops.append({"kind": "coins", "item": {}, "coins": c_amt, "claimed": false})
+
+
+func claim_reward_drop(index: int, salvage_weapon := false) -> String:
+	if phase != "non_combat" or room_type != "reward":
+		return ""
+	if index < 0 or index >= reward_drops.size():
+		return ""
+	var entry: Dictionary = reward_drops[index]
+	if bool(entry.get("claimed", false)):
+		return ""
+	entry["claimed"] = true
+	reward_drops[index] = entry
+	var kind := str(entry.get("kind", ""))
+	var item: Dictionary = entry.get("item", {})
+	match kind:
+		"weapon":
+			if salvage_weapon:
+				coins += 15
+				reward_room_note = "将多余载匣折换为 +15 旧铜币。"
+			else:
+				equip_new_weapon(str(item.get("id", "")))
+				reward_room_note = "已收下新载匣：%s（副载匣保留，可按 Q 切换）。" % str(item.get("name", ""))
+		"link":
+			_try_equip_link(_add_link(str(item.get("id", ""))))
+			reward_room_note = "已拾取术式：%s。" % str(item.get("name", ""))
+		"passive":
+			var pid := str(item.get("id", ""))
+			var p_uid := _add_passive(pid)
+			if not _try_equip_passive(p_uid) and pid == "pas_outer_god_flesh":
+				fallen_god_mode = true
+			reward_room_note = "已拾取遗物：%s。" % str(item.get("name", ""))
+		"coins":
+			var amt := int(entry.get("coins", 0))
+			coins += amt
+			reward_room_note = "拾取秘宝铜币 +%d 枚。" % amt
+	return reward_room_note
+
+
+func claim_all_reward_drops() -> String:
+	var count := 0
+	for idx in reward_drops.size():
+		if not bool((reward_drops[idx] as Dictionary).get("claimed", false)):
+			claim_reward_drop(idx, false)
+			count += 1
+	if count > 0:
+		reward_room_note = "已收下全部 %d 件祭坛战利品。" % count
+	return reward_room_note
+
+
 # === 奖励房交互 ===
 func choose_reward_room_option(option: String) -> bool:
 	if phase != "non_combat" or room_type != "reward" or reward_room_mode != "":
@@ -1068,8 +1156,8 @@ func synthesizable_groups(kind: String) -> Array:
 
 
 func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
-	if phase != "prep" and phase != "non_combat" and phase != "battle":
-		return {"ok": false, "message": "当前阶段不可合成。"}
+	if not can_edit_loadout():
+		return {"ok": false, "message": "已战败不可合成。"}
 	var nxt := next_rarity(rarity)
 	if nxt == "":
 		return {"ok": false, "message": "已达最高阶，无法继续合成。"}
@@ -1278,12 +1366,15 @@ func _enter_room(kind: String) -> void:
 	rest_note = ""
 	reward_room_mode = ""
 	reward_room_note = ""
+	reward_drops = []
 	link_choices = []
 	passive_choices = []
 	weapon_choices = []
 	active_enemy_id = ""
 	if kind == "fight":
 		_roll_room_aberration()
+	if kind == "reward":
+		_generate_reward_drops()
 	if kind == "shop":
 		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 15))
 		_generate_shop()
@@ -1313,19 +1404,48 @@ func _build_route_choices(depth: int) -> Array:
 	var allowed: Array = []
 	for kind in db.allowed_room_types(floor, depth):
 		allowed.append(str(kind))
-	if bool(rule.get("no_consecutive_rest", false)) and not path_types.is_empty() and str(path_types[-1]) == "rest":
+	var prev_type := str(path_types[-1]) if not path_types.is_empty() else ""
+	var nc_cnt := path_types.count("reward") + path_types.count("shop") + path_types.count("rest")
+	var nc_max := int(rule.get("non_combat_per_floor_max", 3))
+	var no_consec_nc := bool(rule.get("no_consecutive_non_combat", true))
+	var prev_was_nc := prev_type in ["reward", "shop", "rest"]
+
+	if (bool(rule.get("no_consecutive_rest", false)) and prev_type == "rest") or (no_consec_nc and prev_was_nc):
 		allowed.erase("rest")
-	var elite_max := int(rule.get("elite_per_path_max", 99))
-	if path_types.count("elite") >= elite_max:
+	if no_consec_nc and prev_was_nc:
+		allowed.erase("reward")
+		allowed.erase("shop")
+	if nc_cnt >= nc_max:
+		allowed.erase("reward")
+		allowed.erase("shop")
+		allowed.erase("rest")
+
+	if path_types.count("elite") >= int(rule.get("elite_per_path_max", 2)):
 		allowed.erase("elite")
+	if path_types.count("reward") >= int(rule.get("reward_per_path_max", 2)):
+		allowed.erase("reward")
+	if path_types.count("shop") >= int(rule.get("shop_per_path_max", 2)):
+		allowed.erase("shop")
+	if path_types.count("rest") >= int(rule.get("rest_per_path_max", 2)):
+		allowed.erase("rest")
+
 	if allowed.size() < 2:
 		return []
-	var pool := allowed.duplicate()
 	var choices: Array = []
+	var pool := allowed.duplicate()
+	# Always guarantee one fight door when available so combat rooms stay plentiful (5-6+/floor)
+	if pool.has("fight"):
+		choices.append("fight")
+		pool.erase("fight")
 	while choices.size() < 2 and not pool.is_empty():
 		var index := rng.randi_range(0, pool.size() - 1)
 		choices.append(pool[index])
 		pool.remove_at(index)
+	# Shuffle 2 doors visually so fight isn't always top/first door
+	if choices.size() == 2 and rng.randi_range(0, 1) == 1:
+		var tmp = choices[0]
+		choices[0] = choices[1]
+		choices[1] = tmp
 	return choices
 
 
@@ -1347,14 +1467,66 @@ func _owned_id_set(kind: String) -> Dictionary:
 
 func _roll_links(min_rarity_override := "") -> Array:
 	var min_r := min_rarity_override if min_rarity_override != "" else db.min_rarity_for(floor, room_type)
-	return LootSystem.roll_item_offer(
-		db.link_list,
-		db.weights_for(floor, stage, room_type, equipped_passive_defs()),
-		rng,
-		3,
-		min_r,
-		_owned_id_set("link")
-	)
+	var weights: Dictionary = db.weights_for(floor, stage, room_type, equipped_passive_defs())
+	var owned: Dictionary = _owned_id_set("link")
+	var used: Dictionary = owned.duplicate()
+	var picks: Array = []
+
+	var mod_pool: Array = []
+	var support_pool: Array = []
+	for item in db.link_list:
+		var d: Dictionary = item
+		var kind := str(d.get("spell_kind", ""))
+		if kind == "modifier":
+			mod_pool.append(d)
+			support_pool.append(d)
+		elif kind == "trigger":
+			support_pool.append(d)
+
+	var first := LootSystem.roll_item_offer(mod_pool, weights, rng, 1, min_r, used)
+	if first.is_empty() and not mod_pool.is_empty():
+		first = LootSystem.roll_item_offer(mod_pool, weights, rng, 1, min_r, {})
+	for p in first:
+		var pd: Dictionary = p
+		picks.append(pd)
+		used[str(pd.get("id", ""))] = true
+
+	var second := LootSystem.roll_item_offer(support_pool, weights, rng, 1, min_r, used)
+	if second.is_empty() and not support_pool.is_empty():
+		second = LootSystem.roll_item_offer(support_pool, weights, rng, 1, min_r, owned)
+	for p in second:
+		var pd: Dictionary = p
+		var pid := str(pd.get("id", ""))
+		if not _picks_has_id(picks, pid):
+			picks.append(pd)
+			used[pid] = true
+
+	var rem := 3 - picks.size()
+	if rem > 0:
+		var third := LootSystem.roll_item_offer(db.link_list, weights, rng, rem, min_r, used)
+		for p in third:
+			var pd: Dictionary = p
+			var pid := str(pd.get("id", ""))
+			if not _picks_has_id(picks, pid):
+				picks.append(pd)
+				used[pid] = true
+	if picks.size() < 3:
+		var fill := LootSystem.roll_item_offer(db.link_list, weights, rng, 3 - picks.size(), min_r, {})
+		for p in fill:
+			var pd: Dictionary = p
+			var pid := str(pd.get("id", ""))
+			if not _picks_has_id(picks, pid):
+				picks.append(pd)
+				if picks.size() >= 3:
+					break
+	return picks
+
+
+func _picks_has_id(picks: Array, pid: String) -> bool:
+	for p in picks:
+		if str((p as Dictionary).get("id", "")) == pid:
+			return true
+	return false
 
 
 func _roll_passives(min_rarity_override := "") -> Array:

@@ -153,9 +153,12 @@ func tick(dt: float, in_combat: bool, room_cleared: bool) -> Dictionary:
 		return ev
 
 	idle_timer += dt
-	if in_combat and not room_cleared and idle_timer >= 1.2:
+	if room_cleared and not fallen_god:
+		value = maxf(min_floor, value - 24.0 * dt)
+		return ev
+	if in_combat and idle_timer >= 0.65:
 		var t := tier()
-		var decay_rate := 4.8 if t <= 1 else 2.2
+		var decay_rate := 11.0 if t <= 1 else 7.5
 		value = maxf(min_floor, value - decay_rate * dt)
 	return ev
 
@@ -180,7 +183,7 @@ func on_room_clear() -> Dictionary:
 		res["eyes_left"] = sanity_eyes
 		res["penalty_added"] = add_pen
 	else:
-		value = maxf(min_floor, value - 20.0)
+		value = maxf(min_floor, value - 35.0)
 	return res
 
 

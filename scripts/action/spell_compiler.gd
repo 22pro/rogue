@@ -303,12 +303,26 @@ static func _extract_mirror_refraction(side_items: Array) -> Dictionary:
 		out["dmg_mul"] = 1.0 + (float(sp.dmg_mul) - 1.0) * 0.75
 	if int(sp.get("split", 0)) > 0:
 		out["split"] = maxi(int(round(float(sp.split) * 0.75)), 1)
+	if int(sp.get("multicast", 0)) > 0:
+		out["multicast"] = maxi(int(round(float(sp.multicast) * 0.75)), 1)
+	if int(sp.get("split_on_hit", 0)) > 0:
+		out["split_on_hit"] = maxi(int(round(float(sp.split_on_hit) * 0.75)), 1)
+	if float(sp.get("size_mul", 1.0)) != 1.0:
+		out["size_mul"] = 1.0 + (float(sp.size_mul) - 1.0) * 0.75
+	if float(sp.get("range_mul", 1.0)) != 1.0:
+		out["range_mul"] = 1.0 + (float(sp.range_mul) - 1.0) * 0.75
 	if int(sp.get("pierce", 0)) > 0:
 		out["pierce"] = 1
 	if int(sp.get("bounce", 0)) > 0:
 		out["bounce"] = 1
 	if float(sp.get("homing", 0.0)) > 0.0:
 		out["homing"] = float(sp.homing) * 0.75
+	if int(sp.get("chain_lightning", 0)) > 0:
+		out["chain_lightning"] = 1
+	if bool(sp.get("orbit", false)):
+		out["orbit"] = true
+	if bool(sp.get("boomerang", false)):
+		out["boomerang"] = true
 	if bool(sp.get("glow", false)):
 		out["glow"] = true
 		out["light_radius"] = float(sp.get("light_radius", 65.0)) * 0.75
@@ -321,7 +335,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var interval_mul := 1.0
 	var crit_add := float(gctx.base_crit) + float(gctx.pas_crit_add)
 	var crit_mult := float(gctx.base_crit_mult) + float(gctx.pas_crit_mult)
-	var extra_split := 0
+	var extra_split := int(refracted_mod.get("split", 0)) + int(refracted_mod.get("multicast", 0))
 	var extra_pierce := int(refracted_mod.get("pierce", 0))
 	var extra_bounce := int(refracted_mod.get("bounce", 0))
 	var extra_homing := float(refracted_mod.get("homing", 0.0))
@@ -338,8 +352,29 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var coins_on_kill := 0
 	var lifesteal := float(gctx.lifesteal_bonus)
 
+	# Magicraft spell programming properties
+	var spread_deg_add := 0.0
+	var spread_mul := 1.0
+	var ring_360 := false
+	var size_mul := float(refracted_mod.get("size_mul", 1.0))
+	var aoe_mul := 1.0
+	var extra_aoe := 0.0
+	var range_mul := float(refracted_mod.get("range_mul", 1.0))
+	var split_on_hit := int(refracted_mod.get("split_on_hit", 0))
+	var split_on_end := 0
+	var orbit := bool(refracted_mod.get("orbit", false))
+	var orbit_radius := 76.0
+	var orbit_duration := 4.2
+	var boomerang := bool(refracted_mod.get("boomerang", false))
+	var wave_amp := 0.0
+	var chain_lightning := int(refracted_mod.get("chain_lightning", 0))
+	var pull_radius := 0.0
+	var pull_strength := 0.0
+	var poison_pool := false
+	var extra_dot_dps := 0.0
+	var extra_corrupt := 0
+
 	dmg_mul *= float(refracted_mod.get("dmg_mul", 1.0))
-	extra_split += int(refracted_mod.get("split", 0))
 
 	var projectiles: Array = []
 	var summons: Array = []
@@ -349,9 +384,12 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var amp_next := 1.0
 	var split_next := 0
 	var waiting_hit_trigger := false
+	var waiting_end_trigger := false
 	var waiting_kill_trigger := false
+	var waiting_timer_trigger := false
 	var prev_item: Dictionary = {}
 	var expanded: Array = []
+	var tail_mods: Array = []
 
 	# Pass 1: expand echo_prev into explicit duplicate item entries
 	for raw in items:
@@ -373,6 +411,8 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		if sk == "modifier":
 			var a := amp_next
 			amp_next = 1.0
+			if (not projectiles.is_empty() or not summons.is_empty()) and not waiting_hit_trigger and not waiting_end_trigger and not waiting_kill_trigger and not waiting_timer_trigger:
+				tail_mods.append({"sp": sp, "amp": a})
 			extra_split += split_next
 			split_next = 0
 			dmg_add += float(sp.get("add_damage", 0.0)) * a
@@ -383,7 +423,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			if sp.has("speed_mul"):
 				speed_mul *= float(sp.speed_mul)
 			crit_add += float(sp.get("crit_bonus", 0.0)) * a
-			extra_split += int(sp.get("split", 0))
+			extra_split += int(sp.get("split", 0)) + int(sp.get("multicast", 0))
 			extra_pierce += int(sp.get("pierce", 0))
 			extra_bounce += int(sp.get("bounce", 0))
 			extra_homing += float(sp.get("homing", 0.0))
@@ -392,6 +432,38 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			coins_on_kill += int(sp.get("coins_on_kill", 0))
 			hp_cost += int(sp.get("hp_cost", 0))
 			lifesteal += float(sp.get("lifesteal", 0.0))
+
+			# Magicraft modifiers
+			spread_deg_add += float(sp.get("spread_deg", 0.0))
+			if sp.has("spread_mul"):
+				spread_mul *= float(sp.get("spread_mul", 1.0))
+			if bool(sp.get("ring_360", false)):
+				ring_360 = true
+			if sp.has("size_mul"):
+				size_mul = clampf(size_mul * float(sp.get("size_mul", 1.0)), 0.45, 3.2)
+			if sp.has("aoe_mul"):
+				aoe_mul = clampf(aoe_mul * float(sp.get("aoe_mul", 1.0)), 0.5, 3.0)
+			extra_aoe += float(sp.get("extra_aoe", 0.0)) * a
+			if sp.has("range_mul"):
+				range_mul = clampf(range_mul * float(sp.get("range_mul", 1.0)), 0.45, 2.5)
+			split_on_hit = mini(split_on_hit + int(sp.get("split_on_hit", 0)), 6)
+			split_on_end = mini(split_on_end + int(sp.get("split_on_end", 0)), 6)
+			if bool(sp.get("orbit", false)):
+				orbit = true
+				orbit_radius = maxf(orbit_radius, float(sp.get("orbit_radius", 78.0)))
+				orbit_duration = maxf(orbit_duration, float(sp.get("orbit_duration", 4.2)))
+			if bool(sp.get("boomerang", false)):
+				boomerang = true
+			wave_amp = maxf(wave_amp, float(sp.get("wave_amp", 0.0)))
+			chain_lightning = mini(chain_lightning + int(sp.get("chain_lightning", 0)), 6)
+			if float(sp.get("pull_radius", 0.0)) > 0.0:
+				pull_radius = maxf(pull_radius, float(sp.get("pull_radius", 0.0)))
+				pull_strength = maxf(pull_strength, float(sp.get("pull_strength", 160.0)))
+			if bool(sp.get("poison_pool", false)):
+				poison_pool = true
+			extra_dot_dps += float(sp.get("dot_dps", 0.0)) * a
+			extra_corrupt += int(sp.get("corrupt", 0))
+
 			if bool(sp.get("glow", false)):
 				extra_glow = true
 				light_radius = maxf(light_radius, float(sp.get("light_radius", 70.0)))
@@ -412,6 +484,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			continue
 
 		if sk == "trigger":
+			tail_mods.clear()
 			var tk := str(sp.get("trigger_kind", ""))
 			vent_per_cast += float(sp.get("vent_aberration", 0.0))
 			vent_on_kill += float(sp.get("vent_on_kill", 0.0))
@@ -430,37 +503,48 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				dmg_mul *= float(sp.dmg_mul)
 			if tk == "on_dash_trigger":
 				dash_triggers.append(sp.duplicate(true))
-			elif tk in ["trigger_on_crit_or_exposed", "trigger_on_hit_high_ab"]:
+			elif tk in ["trigger_on_hit", "trigger_on_crit_or_exposed", "trigger_on_hit_high_ab"]:
 				waiting_hit_trigger = true
+			elif tk == "trigger_on_end":
+				waiting_end_trigger = true
 			elif tk == "trigger_on_kill":
 				waiting_kill_trigger = true
+			elif tk == "trigger_on_timer":
+				waiting_timer_trigger = true
 			amp_next = 1.0
 			split_next = 0
 			continue
 
 		if sk == "projectile":
+			tail_mods.clear()
 			var a_p := amp_next
 			var total_split := extra_split + split_next
 			amp_next = 1.0
 			split_next = 0
 			var final_dmg := (float(gctx.base_damage) * 0.45 + float(sp.get("damage", 14)) + dmg_add) * dmg_mul * float(gctx.pas_dmg_mul) * a_p
+			var base_aoe := float(sp.get("aoe", 0.0)) + extra_aoe
+			if base_aoe > 0.0:
+				base_aoe *= aoe_mul * clampf(size_mul, 0.75, 2.2)
+			var base_spread := (minf(10.0 * float(total_split), 48.0) + spread_deg_add) * spread_mul
 			var proj_entry := {
 				"id": str(item.get("id", "")),
 				"name": str(item.get("name", "")),
 				"style": str(sp.get("style", "bullet")),
+				"is_laser": bool(sp.get("is_laser", false)) or str(sp.get("style", "")) == "laser",
 				"damage": maxf(final_dmg, 4.0),
 				"speed": float(sp.get("speed", 560.0)) * speed_mul,
-				"range": float(sp.get("range", 500.0)),
-				"radius": float(sp.get("radius", 6.0)),
+				"range": float(sp.get("range", 500.0)) * range_mul,
+				"radius": clampf(float(sp.get("radius", 6.0)) * size_mul, 3.0, 26.0),
+				"size_mul": size_mul,
 				"color": str(sp.get("color", "f2d08b")),
 				"glow": bool(sp.get("glow", false)) or extra_glow,
 				"light_radius": maxf(float(sp.get("light_radius", 68.0)) if bool(sp.get("glow", false)) else 0.0, light_radius),
 				"pierce": int(sp.get("pierce", 0)) + extra_pierce,
 				"bounce": int(sp.get("bounce", 0)) + extra_bounce,
-				"homing": clampf(extra_homing, 0.0, 1.0),
-				"aoe": float(sp.get("aoe", 0.0)),
-				"dot_dps": float(sp.get("dot_dps", 0.0)),
-				"corrupt": int(sp.get("corrupt", 0)),
+				"homing": clampf(extra_homing + float(sp.get("homing", 0.0)), 0.0, 1.0),
+				"aoe": base_aoe,
+				"dot_dps": float(sp.get("dot_dps", 0.0)) + extra_dot_dps,
+				"corrupt": int(sp.get("corrupt", 0)) + extra_corrupt,
 				"shred": int(sp.get("shred", 0)),
 				"slow": maxf(float(sp.get("slow", 0.0)), slow_val),
 				"lifesteal": float(sp.get("lifesteal", 0.0)) + lifesteal,
@@ -469,30 +553,55 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"crit_mult": crit_mult,
 				"vs_exposed_mul": vs_exposed_mul,
 				"execute_ratio": execute_ratio,
-				"count": 1 + total_split,
-				"spread_deg": minf(8.0 * float(total_split), 36.0),
+				"count": mini(1 + total_split, 12),
+				"spread_deg": clampf(base_spread, 0.0, 360.0),
+				"ring_360": ring_360 or bool(sp.get("ring_360", false)),
+				"split_on_hit": mini(split_on_hit + int(sp.get("split_on_hit", 0)), 6),
+				"split_on_end": mini(split_on_end + int(sp.get("split_on_end", 0)), 6),
+				"orbit": orbit or bool(sp.get("orbit", false)),
+				"orbit_radius": orbit_radius,
+				"orbit_duration": orbit_duration,
+				"boomerang": boomerang or bool(sp.get("boomerang", false)),
+				"wave_amp": maxf(wave_amp, float(sp.get("wave_amp", 0.0))),
+				"chain_lightning": mini(chain_lightning + int(sp.get("chain_lightning", 0)), 6),
+				"pull_radius": maxf(pull_radius, float(sp.get("pull_radius", 0.0))) * clampf(size_mul, 0.7, 2.0),
+				"pull_strength": maxf(pull_strength, float(sp.get("pull_strength", 0.0))),
+				"poison_pool": poison_pool or bool(sp.get("poison_pool", false)),
 				"on_hit_spawn": {},
+				"on_end_spawn": {},
 				"on_kill_spawn": {},
+				"on_timer_spawn": {},
 			}
 			if waiting_hit_trigger and not projectiles.is_empty():
 				projectiles[-1]["on_hit_spawn"] = proj_entry
 				waiting_hit_trigger = false
+			elif waiting_end_trigger and not projectiles.is_empty():
+				projectiles[-1]["on_end_spawn"] = proj_entry
+				waiting_end_trigger = false
 			elif waiting_kill_trigger and not projectiles.is_empty():
 				projectiles[-1]["on_kill_spawn"] = proj_entry
 				waiting_kill_trigger = false
+			elif waiting_timer_trigger and not projectiles.is_empty():
+				projectiles[-1]["on_timer_spawn"] = proj_entry
+				waiting_timer_trigger = false
 			else:
+				waiting_hit_trigger = false
+				waiting_end_trigger = false
+				waiting_kill_trigger = false
+				waiting_timer_trigger = false
 				projectiles.append(proj_entry)
 			continue
 
 		if sk == "summon":
+			tail_mods.clear()
 			var a_s := amp_next
 			amp_next = 1.0
 			split_next = 0
 			var sum_entry := {
 				"summon_id": str(sp.get("summon_id", "tentacle")),
 				"name": str(sp.get("name", item.get("name", "造物"))),
-				"hp": float(sp.get("hp", 50.0)) * a_s,
-				"attack_interval": maxf(float(sp.get("attack_interval", 1.25)), 0.65),
+				"hp": float(sp.get("hp", 50.0)) * a_s * clampf(size_mul, 0.8, 1.8),
+				"attack_interval": maxf(float(sp.get("attack_interval", 1.25)) * interval_mul, 0.55),
 				"damage": (float(sp.get("damage", 14.0)) + dmg_add * 0.4) * dmg_mul * float(gctx.pas_dmg_mul) * a_s,
 				"duration": float(sp.get("duration", 16.0)),
 				"max_cap": int(sp.get("max_cap", 8)),
@@ -500,9 +609,10 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"light_radius": maxf(float(sp.get("light_radius", 0.0)), light_radius),
 				"color": str(sp.get("color", "9cc4ff")),
 				"speed": float(sp.get("speed", 100.0)),
-				"range": float(sp.get("range", 260.0)),
+				"range": float(sp.get("range", 260.0)) * range_mul,
+				"orbit_mode": orbit,
 			}
-			if waiting_hit_trigger or waiting_kill_trigger:
+			if waiting_hit_trigger or waiting_kill_trigger or waiting_end_trigger:
 				# On-hit / on-kill disposable proc summon (allowed on Revolver too, short-lived, cap 3)
 				var proc := sum_entry.duplicate(true)
 				proc["duration"] = 3.5
@@ -517,8 +627,14 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				proc_summons.append(proc)
 				waiting_hit_trigger = false
 				waiting_kill_trigger = false
+				waiting_end_trigger = false
+				waiting_timer_trigger = false
 			elif not revolver_mode:
 				summons.append(sum_entry)
+
+	# Pass 3: Tail-modifier backfill (modifiers placed after the last top-level spell still enhance it)
+	if not tail_mods.is_empty():
+		_apply_tail_modifiers(projectiles, summons, tail_mods, dmg_mul, gctx)
 
 	return {
 		"projectiles": projectiles,
@@ -548,6 +664,156 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		"on_fire_armor": on_fire_armor,
 		"hp_cost": hp_cost,
 	}
+
+
+static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods: Array, total_dmg_mul: float, gctx: Dictionary) -> void:
+	var t_dmg_add := 0.0
+	var t_dmg_mul := 1.0
+	var t_crit := 0.0
+	var t_split := 0
+	var t_pierce := 0
+	var t_bounce := 0
+	var t_homing := 0.0
+	var t_slow := 0.0
+	var t_lifesteal := 0.0
+	var t_coins := 0
+	var t_spread_add := 0.0
+	var t_spread_mul := 1.0
+	var t_ring_360 := false
+	var t_size_mul := 1.0
+	var t_aoe_mul := 1.0
+	var t_extra_aoe := 0.0
+	var t_range_mul := 1.0
+	var t_speed_mul := 1.0
+	var t_split_on_hit := 0
+	var t_split_on_end := 0
+	var t_orbit := false
+	var t_orbit_radius := 76.0
+	var t_orbit_duration := 4.2
+	var t_boomerang := false
+	var t_wave_amp := 0.0
+	var t_chain_lightning := 0
+	var t_pull_radius := 0.0
+	var t_pull_strength := 0.0
+	var t_poison_pool := false
+	var t_dot_dps := 0.0
+	var t_corrupt := 0
+	var t_glow := false
+	var t_light_radius := 0.0
+
+	for raw_tm in tail_mods:
+		var tm: Dictionary = raw_tm
+		var sp: Dictionary = tm.get("sp", {})
+		var a := float(tm.get("amp", 1.0))
+		t_dmg_add += float(sp.get("add_damage", 0.0)) * a
+		if sp.has("dmg_mul"):
+			t_dmg_mul *= (1.0 + (float(sp.get("dmg_mul", 1.0)) - 1.0) * a)
+		if sp.has("per_fusion_dmg"):
+			t_dmg_mul *= (1.0 + float(gctx.get("fusion_count", 0)) * float(sp.get("per_fusion_dmg", 0.0)) * a)
+		if sp.has("speed_mul"):
+			t_speed_mul *= float(sp.get("speed_mul", 1.0))
+		t_crit += float(sp.get("crit_bonus", 0.0)) * a
+		t_split += int(sp.get("split", 0)) + int(sp.get("multicast", 0)) + int(sp.get("split_next", 0))
+		t_pierce += int(sp.get("pierce", 0))
+		t_bounce += int(sp.get("bounce", 0))
+		t_homing += float(sp.get("homing", 0.0))
+		t_slow = maxf(t_slow, float(sp.get("slow", 0.0)))
+		t_coins += int(sp.get("coins_on_kill", 0))
+		t_lifesteal += float(sp.get("lifesteal", 0.0))
+		t_spread_add += float(sp.get("spread_deg", 0.0))
+		if sp.has("spread_mul"):
+			t_spread_mul *= float(sp.get("spread_mul", 1.0))
+		if bool(sp.get("ring_360", false)):
+			t_ring_360 = true
+		if sp.has("size_mul"):
+			t_size_mul = clampf(t_size_mul * float(sp.get("size_mul", 1.0)), 0.45, 3.2)
+		if sp.has("aoe_mul"):
+			t_aoe_mul = clampf(t_aoe_mul * float(sp.get("aoe_mul", 1.0)), 0.5, 3.0)
+		t_extra_aoe += float(sp.get("extra_aoe", 0.0)) * a
+		if sp.has("range_mul"):
+			t_range_mul = clampf(t_range_mul * float(sp.get("range_mul", 1.0)), 0.45, 2.5)
+		t_split_on_hit = mini(t_split_on_hit + int(sp.get("split_on_hit", 0)), 6)
+		t_split_on_end = mini(t_split_on_end + int(sp.get("split_on_end", 0)), 6)
+		if bool(sp.get("orbit", false)):
+			t_orbit = true
+			t_orbit_radius = maxf(t_orbit_radius, float(sp.get("orbit_radius", 78.0)))
+			t_orbit_duration = maxf(t_orbit_duration, float(sp.get("orbit_duration", 4.2)))
+		if bool(sp.get("boomerang", false)):
+			t_boomerang = true
+		t_wave_amp = maxf(t_wave_amp, float(sp.get("wave_amp", 0.0)))
+		t_chain_lightning = mini(t_chain_lightning + int(sp.get("chain_lightning", 0)), 6)
+		if float(sp.get("pull_radius", 0.0)) > 0.0:
+			t_pull_radius = maxf(t_pull_radius, float(sp.get("pull_radius", 0.0)))
+			t_pull_strength = maxf(t_pull_strength, float(sp.get("pull_strength", 160.0)))
+		if bool(sp.get("poison_pool", false)):
+			t_poison_pool = true
+		t_dot_dps += float(sp.get("dot_dps", 0.0)) * a
+		t_corrupt += int(sp.get("corrupt", 0))
+		if bool(sp.get("glow", false)):
+			t_glow = true
+			t_light_radius = maxf(t_light_radius, float(sp.get("light_radius", 70.0)))
+
+	var pas_dmg_mul := float(gctx.get("pas_dmg_mul", 1.0))
+	for raw_p in projectiles:
+		var p: Dictionary = raw_p
+		var prev_cnt := int(p.get("count", 1))
+		var new_cnt := mini(prev_cnt + t_split, 12)
+		var added_spread := (minf(10.0 * float(new_cnt - 1), 48.0) - minf(10.0 * float(prev_cnt - 1), 48.0)) + t_spread_add
+		p["count"] = new_cnt
+		p["spread_deg"] = clampf((float(p.get("spread_deg", 0.0)) + added_spread) * t_spread_mul, 0.0, 360.0)
+		p["ring_360"] = bool(p.get("ring_360", false)) or t_ring_360
+		p["damage"] = maxf(float(p.get("damage", 12.0)) * t_dmg_mul + t_dmg_add * pas_dmg_mul * total_dmg_mul, 4.0)
+		p["speed"] = float(p.get("speed", 560.0)) * t_speed_mul
+		p["range"] = float(p.get("range", 500.0)) * t_range_mul
+		var new_sz := clampf(float(p.get("size_mul", 1.0)) * t_size_mul, 0.45, 3.2)
+		p["size_mul"] = new_sz
+		p["radius"] = clampf(float(p.get("radius", 6.0)) * t_size_mul, 3.0, 26.0)
+		var prev_aoe := float(p.get("aoe", 0.0))
+		var p_aoe := prev_aoe + t_extra_aoe
+		if p_aoe > 0.0:
+			var aoe_scale := t_aoe_mul * (clampf(new_sz, 0.75, 2.2) if prev_aoe <= 0.0 else clampf(t_size_mul, 0.75, 2.2))
+			p_aoe *= aoe_scale
+		p["aoe"] = p_aoe
+		p["crit_chance"] = clampf(float(p.get("crit_chance", 0.0)) + t_crit, 0.0, 1.0)
+		p["pierce"] = int(p.get("pierce", 0)) + t_pierce
+		p["bounce"] = int(p.get("bounce", 0)) + t_bounce
+		p["homing"] = clampf(float(p.get("homing", 0.0)) + t_homing, 0.0, 1.0)
+		p["slow"] = maxf(float(p.get("slow", 0.0)), t_slow)
+		p["lifesteal"] = float(p.get("lifesteal", 0.0)) + t_lifesteal
+		p["coins_on_kill"] = int(p.get("coins_on_kill", 0)) + t_coins
+		p["split_on_hit"] = mini(int(p.get("split_on_hit", 0)) + t_split_on_hit, 6)
+		p["split_on_end"] = mini(int(p.get("split_on_end", 0)) + t_split_on_end, 6)
+		if t_orbit:
+			p["orbit"] = true
+			p["orbit_radius"] = maxf(float(p.get("orbit_radius", 76.0)), t_orbit_radius)
+			p["orbit_duration"] = maxf(float(p.get("orbit_duration", 4.2)), t_orbit_duration)
+		if t_boomerang:
+			p["boomerang"] = true
+		p["wave_amp"] = maxf(float(p.get("wave_amp", 0.0)), t_wave_amp)
+		p["chain_lightning"] = mini(int(p.get("chain_lightning", 0)) + t_chain_lightning, 6)
+		var prev_pull := float(p.get("pull_radius", 0.0))
+		if prev_pull > 0.0 or t_pull_radius > 0.0:
+			var base_pull := maxf(prev_pull, t_pull_radius)
+			p["pull_radius"] = base_pull * (clampf(new_sz, 0.7, 2.0) if prev_pull <= 0.0 else clampf(t_size_mul, 0.7, 2.0))
+			p["pull_strength"] = maxf(float(p.get("pull_strength", 0.0)), t_pull_strength)
+		if t_poison_pool:
+			p["poison_pool"] = true
+		p["dot_dps"] = float(p.get("dot_dps", 0.0)) + t_dot_dps
+		p["corrupt"] = int(p.get("corrupt", 0)) + t_corrupt
+		if t_glow:
+			p["glow"] = true
+			p["light_radius"] = maxf(float(p.get("light_radius", 0.0)), t_light_radius)
+
+	for raw_s in summons:
+		var s: Dictionary = raw_s
+		s["hp"] = float(s.get("hp", 50.0)) * clampf(t_size_mul, 0.8, 1.8)
+		s["damage"] = (float(s.get("damage", 14.0)) + t_dmg_add * 0.4 * pas_dmg_mul * total_dmg_mul) * t_dmg_mul
+		s["range"] = float(s.get("range", 260.0)) * t_range_mul
+		if t_glow:
+			s["glow"] = true
+			s["light_radius"] = maxf(float(s.get("light_radius", 0.0)), t_light_radius)
+		if t_orbit:
+			s["orbit_mode"] = true
 
 
 static func _merge_stream_globals(plan: Dictionary, stream: Dictionary, secondary := false) -> void:

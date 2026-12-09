@@ -45,6 +45,8 @@ var summons: Array = []
 var player_bullets: Array = []
 var enemy_bullets: Array = []
 var laser_beams: Array = []
+var player_lasers: Array = []
+var lightning_arcs: Array = []
 var poison_pools: Array = []
 var pending_spawns: Array = []
 var pickups: Array = []
@@ -228,6 +230,8 @@ func _init_combat_state() -> void:
 	player_bullets.clear()
 	enemy_bullets.clear()
 	laser_beams.clear()
+	player_lasers.clear()
+	lightning_arcs.clear()
 	poison_pools.clear()
 	pending_spawns.clear()
 	pickups.clear()
@@ -473,7 +477,7 @@ func spawn_enemy_bullet(pos: Vector2, dir: Vector2, speed: float, dmg: int, colo
 	})
 
 
-func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false) -> void:
+func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false, friendly := false) -> void:
 	poison_pools.append({
 		"pos": _clamp_to_floor(pos, radius * 0.5),
 		"radius": radius,
@@ -481,6 +485,7 @@ func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false)
 		"timer": 4.5,
 		"tick_cd": 0.4,
 		"hurt_all": hurt_all,
+		"friendly": friendly,
 	})
 
 
@@ -531,6 +536,9 @@ func _process(delta: float) -> void:
 		return
 
 	if room_cleared:
+		screen_shake = 0.0
+		hitstop_timer = 0.0
+		aberration.tick(dt, false, true)
 		canvas_mod.color = canvas_mod.color.lerp(Color.WHITE, minf(dt * 4.0, 1.0))
 		_read_live_input()
 		player_vel = sim_move_input * (238.0 * aberration.speed_mul())
@@ -1013,23 +1021,33 @@ func _spawn_projectile_salvo(
 	forced_crit: bool,
 	clip_cone: bool,
 	cone_spec: Dictionary,
-	cone_dir: Vector2
+	cone_dir: Vector2,
+	split_depth := 0
 ) -> void:
 	var cnt := maxi(int(p_def.get("count", 1)), 1)
+	var ring := bool(p_def.get("ring_360", false))
 	var spread_rad := deg_to_rad(float(p_def.get("spread_deg", 0.0)))
 	var base_a := dir.angle()
+	var is_laser := bool(p_def.get("is_laser", false))
+	var sz_mul := float(p_def.get("size_mul", 1.0))
+
 	for i in cnt:
 		var frac := 0.0 if cnt == 1 else ((float(i) / float(cnt - 1)) - 0.5)
 		var jitter := deg_to_rad(rng.randf_range(-wobble_deg, wobble_deg)) if wobble_deg > 0.0 else 0.0
-		var angle := base_a + frac * spread_rad + jitter
+		var angle := (base_a + TAU * (float(i) / float(cnt)) + jitter) if ring else (base_a + frac * spread_rad + jitter)
+		var fdir := Vector2.RIGHT.rotated(angle)
+		var perp := Vector2(-fdir.y, fdir.x)
+		var lateral := perp * (frac * 14.0) if (spread_rad < 0.02 and cnt > 1 and not ring) else Vector2.ZERO
 		var dmg := float(p_def.get("damage", 12.0)) * dmg_mul * (1.40 if forced_crit else 1.0)
 		var crit_c := 1.0 if forced_crit else float(p_def.get("crit_chance", 0.05))
-		player_bullets.append({
-			"pos": origin + Vector2.RIGHT.rotated(angle) * 14.0,
-			"dir": Vector2.RIGHT.rotated(angle),
+		var b_entry := {
+			"pos": origin + fdir * 14.0 + lateral,
+			"dir": fdir,
+			"style": str(p_def.get("style", "bullet")),
 			"speed": float(p_def.get("speed", 560.0)),
 			"range_left": float(p_def.get("range", 500.0)),
 			"radius": float(p_def.get("radius", 6.0)),
+			"size_mul": sz_mul,
 			"color": Color(str(p_def.get("color", "f2d08b"))),
 			"glow": bool(p_def.get("glow", false)),
 			"light_radius": float(p_def.get("light_radius", 65.0)),
@@ -1052,12 +1070,78 @@ func _spawn_projectile_salvo(
 			"cone_dir": cone_dir,
 			"cone_angle_deg": float(cone_spec.get("angle_deg", 60.0)),
 			"cone_range": float(cone_spec.get("range", 360.0)),
+			"orbit": bool(p_def.get("orbit", false)) and split_depth == 0,
+			"orbit_angle": angle + float(i) * (TAU / maxf(float(cnt), 1.0)),
+			"orbit_radius": float(p_def.get("orbit_radius", 78.0)),
+			"orbit_timer": float(p_def.get("orbit_duration", 4.2)),
+			"orbit_hit_cd": 0.0,
+			"boomerang": bool(p_def.get("boomerang", false)) and split_depth == 0,
+			"returning": false,
+			"wave_amp": float(p_def.get("wave_amp", 0.0)),
+			"age": 0.0,
+			"split_on_hit": int(p_def.get("split_on_hit", 0)) if split_depth == 0 else 0,
+			"split_on_end": int(p_def.get("split_on_end", 0)) if split_depth == 0 else 0,
+			"split_depth": split_depth,
+			"chain_lightning": int(p_def.get("chain_lightning", 0)) if split_depth == 0 else 0,
+			"pull_radius": float(p_def.get("pull_radius", 0.0)),
+			"pull_strength": float(p_def.get("pull_strength", 0.0)),
+			"pull_tick_cd": 0.25,
+			"poison_pool": bool(p_def.get("poison_pool", false)),
 			"on_hit_spawn": p_def.get("on_hit_spawn", {}),
+			"on_end_spawn": p_def.get("on_end_spawn", {}),
 			"on_kill_spawn": p_def.get("on_kill_spawn", {}),
+			"on_timer_spawn": p_def.get("on_timer_spawn", {}),
+			"pulse_cd": 0.65,
 			"on_hit_summon": p_def.get("on_hit_summon", {}),
 			"on_kill_summon": p_def.get("on_kill_summon", {}),
 			"hit_ids": {},
-		})
+		}
+		if is_laser and split_depth == 0 and not bool(b_entry.orbit):
+			_fire_player_laser(origin + fdir * 12.0, fdir, b_entry)
+		else:
+			player_bullets.append(b_entry)
+
+
+func _fire_player_laser(origin: Vector2, dir: Vector2, b: Dictionary) -> void:
+	var beam_len := clampf(float(b.range_left) * 1.15, 220.0, 960.0)
+	if bool(b.get("clip_to_cone", false)):
+		beam_len = minf(beam_len, float(b.get("cone_range", 360.0)))
+	var end_pt := origin + dir * beam_len
+	for step_k in range(1, 32):
+		var probe := origin + dir * (beam_len * float(step_k) / 32.0)
+		if not FLOOR_RECT.has_point(probe):
+			end_pt = probe
+			break
+		var blocked := false
+		for rect in pillars:
+			if (rect as Rect2).has_point(probe):
+				end_pt = probe
+				blocked = true
+				break
+		if blocked:
+			break
+	player_lasers.append({
+		"from": origin,
+		"to": end_pt,
+		"color": b.color,
+		"width": clampf(float(b.radius) * 1.6, 5.0, 22.0),
+		"timer": 0.20,
+		"max_timer": 0.20,
+	})
+	var ab := end_pt - origin
+	var denom := maxf(ab.length_squared(), 0.001)
+	var hit_rad := clampf(float(b.radius) + 8.0, 12.0, 28.0)
+	for e in enemies:
+		if float(e.hp) <= 0.0:
+			continue
+		var ep := e.pos as Vector2
+		var t := clampf((ep - origin).dot(ab) / denom, 0.0, 1.0)
+		var closest := origin + ab * t
+		if closest.distance_to(ep) <= float(e.radius) + hit_rad:
+			b["pos"] = ep
+			_resolve_bullet_hit(b, e)
+	if int(b.get("split_on_end", 0)) > 0:
+		_spawn_split_ring(end_pt, b, int(b.split_on_end))
 
 
 func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
@@ -1120,7 +1204,12 @@ func _step_summons(dt: float) -> void:
 		var sp := s.pos as Vector2
 		var target := _nearest_enemy(sp)
 		var move_spd := float(s.speed)
-		if move_spd > 0.0:
+		if bool(s.get("orbit_mode", false)):
+			var orb_a := float(s.get("orbit_angle", float(s.uid) * 1.4)) + 3.2 * dt
+			s["orbit_angle"] = orb_a
+			sp = _clamp_to_floor(player_pos + Vector2.RIGHT.rotated(orb_a) * 68.0, 12.0)
+			s["pos"] = sp
+		elif move_spd > 0.0:
 			var goal := sp
 			if not target.is_empty():
 				var ep := target.pos as Vector2
@@ -1185,58 +1274,128 @@ func _step_summons(dt: float) -> void:
 func _step_player_bullets(dt: float) -> void:
 	for i in range(player_bullets.size() - 1, -1, -1):
 		var b: Dictionary = player_bullets[i]
+		b["age"] = float(b.get("age", 0.0)) + dt
 		var dir := b.dir as Vector2
-		if float(b.homing) > 0.0:
-			var t := _nearest_enemy(b.pos as Vector2)
-			if not t.is_empty():
-				var want := ((t.pos as Vector2) - (b.pos as Vector2)).normalized()
-				var max_turn := 4.5 * float(b.homing) * dt
-				dir = dir.rotated(clampf(dir.angle_to(want), -max_turn, max_turn))
-				b["dir"] = dir
-
-		var step_dist := float(b.speed) * dt
-		var next_pos := (b.pos as Vector2) + dir * step_dist
-		b["range_left"] = float(b.range_left) - step_dist
-
-		# Lantern hard cone clip rule!
-		if bool(b.get("clip_to_cone", false)):
-			if not _is_point_in_cone(next_pos, b.cone_dir as Vector2, float(b.cone_angle_deg), float(b.cone_range)):
-				player_bullets.remove_at(i)
-				continue
-
-		# Wall / pillar bounce
+		var next_pos := b.pos as Vector2
 		var hit_wall := false
-		if next_pos.x <= FLOOR_RECT.position.x or next_pos.x >= FLOOR_RECT.end.x:
-			if int(b.bounce) > 0:
-				dir.x = -dir.x
-				b["dir"] = dir
-				b["bounce"] = int(b.bounce) - 1
-				next_pos.x = clampf(next_pos.x, FLOOR_RECT.position.x + 2.0, FLOOR_RECT.end.x - 2.0)
-			else:
-				hit_wall = true
-		elif next_pos.y <= FLOOR_RECT.position.y or next_pos.y >= FLOOR_RECT.end.y:
-			if int(b.bounce) > 0:
-				dir.y = -dir.y
-				b["dir"] = dir
-				b["bounce"] = int(b.bounce) - 1
-				next_pos.y = clampf(next_pos.y, FLOOR_RECT.position.y + 2.0, FLOOR_RECT.end.y - 2.0)
-			else:
-				hit_wall = true
+		var expired := false
 
-		if not hit_wall:
-			for rect in pillars:
-				if (rect as Rect2).grow(float(b.radius)).has_point(next_pos):
-					if int(b.bounce) > 0:
-						dir = -dir
-						b["dir"] = dir
-						b["bounce"] = int(b.bounce) - 1
-						next_pos = b.pos as Vector2
-					else:
-						hit_wall = true
-					break
+		# Black hole gravity pull + periodic collapse damage
+		var pr := float(b.get("pull_radius", 0.0))
+		if pr > 0.0:
+			var pstr := float(b.get("pull_strength", 160.0))
+			b["pull_tick_cd"] = float(b.get("pull_tick_cd", 0.25)) - dt
+			var do_tick := float(b.pull_tick_cd) <= 0.0
+			if do_tick:
+				b["pull_tick_cd"] = 0.35
+			for e in enemies:
+				if float(e.hp) <= 0.0:
+					continue
+				var delta_e := (b.pos as Vector2) - (e.pos as Vector2)
+				var edist := delta_e.length()
+				if edist <= pr and edist > 10.0:
+					var pull_mul := 0.28 if bool(e.is_boss) else 1.0
+					e["pos"] = _resolve_circle_pillars(_clamp_to_floor((e.pos as Vector2) + (delta_e / edist) * pstr * pull_mul * dt, float(e.radius)), float(e.radius))
+					if do_tick:
+						_damage_enemy(e, float(b.damage) * 0.24, Vector2.ZERO, false, false)
+
+		# Periodic timer nested cast (on_timer_spawn)
+		var on_timer: Dictionary = b.get("on_timer_spawn", {})
+		if not on_timer.is_empty():
+			b["pulse_cd"] = float(b.get("pulse_cd", 0.65)) - dt
+			if float(b.pulse_cd) <= 0.0:
+				b["pulse_cd"] = 0.65
+				var nt := _nearest_enemy(b.pos as Vector2)
+				var pdir := ((nt.pos as Vector2) - (b.pos as Vector2)).normalized() if not nt.is_empty() else dir
+				_spawn_projectile_salvo(b.pos as Vector2, pdir, on_timer, 0.72, aberration.wobble_deg(), false, false, {}, pdir, 1)
+
+		if bool(b.get("orbit", false)):
+			var oa := float(b.get("orbit_angle", 0.0)) + 4.4 * dt
+			b["orbit_angle"] = oa
+			b["orbit_timer"] = float(b.get("orbit_timer", 4.0)) - dt
+			b["orbit_hit_cd"] = float(b.get("orbit_hit_cd", 0.0)) - dt
+			if float(b.orbit_hit_cd) <= 0.0:
+				b["orbit_hit_cd"] = 0.32
+				(b.hit_ids as Dictionary).clear()
+			var orad := float(b.get("orbit_radius", 78.0))
+			next_pos = _clamp_to_floor(player_pos + Vector2.RIGHT.rotated(oa) * orad, 8.0)
+			dir = Vector2.RIGHT.rotated(oa + PI * 0.5)
+			b["dir"] = dir
+			if float(b.orbit_timer) <= 0.0:
+				expired = true
+		else:
+			if bool(b.get("returning", false)):
+				var back_vec := player_pos - (b.pos as Vector2)
+				if back_vec.length() <= 26.0:
+					expired = true
+				else:
+					dir = back_vec.normalized()
+					b["dir"] = dir
+			elif float(b.homing) > 0.0:
+				var t := _nearest_enemy(b.pos as Vector2)
+				if not t.is_empty():
+					var want := ((t.pos as Vector2) - (b.pos as Vector2)).normalized()
+					var max_turn := 4.8 * float(b.homing) * dt
+					dir = dir.rotated(clampf(dir.angle_to(want), -max_turn, max_turn))
+					b["dir"] = dir
+
+			var move_dir := dir
+			var wamp := float(b.get("wave_amp", 0.0))
+			if wamp > 0.0 and not bool(b.get("returning", false)):
+				var perp := Vector2(-dir.y, dir.x)
+				move_dir = (dir + perp * cos(float(b.age) * 14.0) * (wamp / 45.0)).normalized()
+
+			var step_dist := float(b.speed) * dt
+			next_pos = (b.pos as Vector2) + move_dir * step_dist
+			b["range_left"] = float(b.range_left) - step_dist
+
+			# Lantern hard cone clip rule (non-orbiting)!
+			if bool(b.get("clip_to_cone", false)):
+				if not _is_point_in_cone(next_pos, b.cone_dir as Vector2, float(b.cone_angle_deg), float(b.cone_range)):
+					player_bullets.remove_at(i)
+					continue
+
+			# Wall / pillar bounce
+			if next_pos.x <= FLOOR_RECT.position.x or next_pos.x >= FLOOR_RECT.end.x:
+				if int(b.bounce) > 0:
+					dir.x = -dir.x
+					b["dir"] = dir
+					b["bounce"] = int(b.bounce) - 1
+					next_pos.x = clampf(next_pos.x, FLOOR_RECT.position.x + 2.0, FLOOR_RECT.end.x - 2.0)
+				else:
+					hit_wall = true
+			elif next_pos.y <= FLOOR_RECT.position.y or next_pos.y >= FLOOR_RECT.end.y:
+				if int(b.bounce) > 0:
+					dir.y = -dir.y
+					b["dir"] = dir
+					b["bounce"] = int(b.bounce) - 1
+					next_pos.y = clampf(next_pos.y, FLOOR_RECT.position.y + 2.0, FLOOR_RECT.end.y - 2.0)
+				else:
+					hit_wall = true
+
+			if not hit_wall:
+				for rect in pillars:
+					if (rect as Rect2).grow(float(b.radius)).has_point(next_pos):
+						if int(b.bounce) > 0:
+							dir = -dir
+							b["dir"] = dir
+							b["bounce"] = int(b.bounce) - 1
+							next_pos = b.pos as Vector2
+						else:
+							hit_wall = true
+						break
+
+			if (hit_wall or float(b.range_left) <= 0.0) and bool(b.get("boomerang", false)) and not bool(b.get("returning", false)):
+				b["returning"] = true
+				hit_wall = false
+				b["range_left"] = 900.0
+				(b.hit_ids as Dictionary).clear()
+			elif hit_wall or float(b.range_left) <= 0.0:
+				expired = true
 
 		b["pos"] = next_pos
-		if hit_wall or float(b.range_left) <= 0.0:
+		if expired:
+			_on_bullet_expired(b)
 			player_bullets.remove_at(i)
 			continue
 
@@ -1248,7 +1407,8 @@ func _step_player_bullets(dt: float) -> void:
 				_damage_crate(ci, float(b.damage))
 				hit_crate = true
 				break
-		if hit_crate:
+		if hit_crate and not bool(b.get("orbit", false)):
+			_on_bullet_expired(b)
 			player_bullets.remove_at(i)
 			continue
 
@@ -1264,13 +1424,62 @@ func _step_player_bullets(dt: float) -> void:
 			if (e.pos as Vector2).distance_to(next_pos) <= float(e.radius) + float(b.radius):
 				hit_map[euid] = true
 				_resolve_bullet_hit(b, e)
+				if bool(b.get("orbit", false)) or bool(b.get("boomerang", false)):
+					continue
 				if int(b.pierce) > 0:
 					b["pierce"] = int(b.pierce) - 1
 				else:
 					remove_b = true
 					break
 		if remove_b:
+			_on_bullet_expired(b)
 			player_bullets.remove_at(i)
+
+
+func _on_bullet_expired(b: Dictionary) -> void:
+	var bpos := b.pos as Vector2
+	var sp_end := int(b.get("split_on_end", 0))
+	if sp_end > 0 and int(b.get("split_depth", 0)) == 0:
+		_spawn_split_ring(bpos, b, sp_end)
+	if bool(b.get("poison_pool", false)):
+		spawn_poison_pool(bpos, 46.0 * clampf(float(b.get("size_mul", 1.0)), 0.7, 1.8), maxi(int(round(float(b.damage) * 0.25)), 5), false, true)
+	var on_end: Dictionary = b.get("on_end_spawn", {})
+	if not on_end.is_empty():
+		var ndir := (b.dir as Vector2).normalized()
+		_spawn_projectile_salvo(bpos, ndir, on_end, 0.80, aberration.wobble_deg(), false, false, {}, ndir, 1)
+
+
+func _spawn_split_ring(center: Vector2, src_b: Dictionary, count: int, skip_uid := -1) -> void:
+	var n := clampi(count, 2, 6)
+	var col_hex := (src_b.color as Color).to_html(false)
+	var child_def := {
+		"style": str(src_b.get("style", "bullet")),
+		"damage": maxf(float(src_b.damage) * 0.55, 4.0),
+		"speed": maxf(float(src_b.speed) * 0.92, 420.0),
+		"range": 260.0,
+		"radius": maxf(float(src_b.radius) * 0.72, 4.0),
+		"color": col_hex,
+		"glow": bool(src_b.get("glow", false)),
+		"light_radius": float(src_b.get("light_radius", 50.0)),
+		"pierce": 0,
+		"bounce": 0,
+		"homing": float(src_b.get("homing", 0.0)),
+		"aoe": float(src_b.get("aoe", 0.0)) * 0.5,
+		"dot_dps": float(src_b.get("dot_dps", 0.0)) * 0.6,
+		"corrupt": int(src_b.get("corrupt", 0)),
+		"shred": int(src_b.get("shred", 0)),
+		"slow": float(src_b.get("slow", 0.0)),
+		"lifesteal": float(src_b.get("lifesteal", 0.0)),
+		"crit_chance": float(src_b.get("crit_chance", 0.05)),
+		"crit_mult": float(src_b.get("crit_mult", 2.0)),
+		"count": n,
+		"ring_360": true,
+	}
+	var start_idx := player_bullets.size()
+	_spawn_projectile_salvo(center, Vector2.RIGHT, child_def, 1.0, 0.0, false, false, {}, Vector2.RIGHT, 1)
+	if skip_uid >= 0:
+		for k in range(start_idx, player_bullets.size()):
+			(player_bullets[k].hit_ids as Dictionary)[skip_uid] = true
 
 
 func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
@@ -1318,7 +1527,39 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 
 	var on_hit_p: Dictionary = b.get("on_hit_spawn", {})
 	if not on_hit_p.is_empty():
-		_spawn_projectile_salvo(e.pos as Vector2, b.dir as Vector2, on_hit_p, 0.70, aberration.wobble_deg(), false, false, {}, b.dir as Vector2)
+		_spawn_projectile_salvo(e.pos as Vector2, b.dir as Vector2, on_hit_p, 0.75, aberration.wobble_deg(), false, false, {}, b.dir as Vector2, 1)
+	var sp_hit := int(b.get("split_on_hit", 0))
+	if sp_hit > 0 and int(b.get("split_depth", 0)) == 0:
+		_spawn_split_ring(e.pos as Vector2, b, sp_hit, int(e.uid))
+	var ch_cnt := int(b.get("chain_lightning", 0))
+	if ch_cnt > 0 and int(b.get("split_depth", 0)) == 0:
+		var visited := {int(e.uid): true}
+		var cur_p := e.pos as Vector2
+		for _step in ch_cnt:
+			var best_e := {}
+			var best_d := 220.0
+			for cand in enemies:
+				if float(cand.hp) <= 0.0 or visited.has(int(cand.uid)):
+					continue
+				var dist_c := cur_p.distance_to(cand.pos as Vector2)
+				if dist_c < best_d:
+					best_d = dist_c
+					best_e = cand
+			if best_e.is_empty():
+				break
+			visited[int(best_e.uid)] = true
+			var target_p := best_e.pos as Vector2
+			lightning_arcs.append({
+				"from": cur_p,
+				"to": target_p,
+				"color": Color("9ce8ff"),
+				"timer": 0.16,
+				"max_timer": 0.16,
+			})
+			_damage_enemy(best_e, dmg * 0.65, (target_p - cur_p).normalized(), false)
+			cur_p = target_p
+	if bool(b.get("poison_pool", false)):
+		spawn_poison_pool(e.pos as Vector2, 46.0 * clampf(float(b.get("size_mul", 1.0)), 0.7, 1.8), maxi(int(round(dmg * 0.22)), 4), false, true)
 	var on_hit_s: Dictionary = b.get("on_hit_summon", {})
 	if not on_hit_s.is_empty():
 		_spawn_summon_from_def(on_hit_s, e.pos as Vector2)
@@ -1372,7 +1613,7 @@ func _cleanup_dead_enemies() -> void:
 					sp_unit["death_split_done"] = true
 
 		# Kill rewards & aberration vent
-		aberration.vent(6.0 + float(compiled.get("vent_on_kill", 0.0)))
+		aberration.vent(8.5 + float(compiled.get("vent_on_kill", 0.0)))
 		if int(compiled.get("aberrant_kill_heal", 0)) > 0 and aberration.tier() >= 2:
 			hp = minf(hp + float(int(compiled.aberrant_kill_heal)), float(max_hp_val))
 		var is_ab_unit := bool(e.is_aberration) or bool(e.mutated_live)
@@ -1467,15 +1708,26 @@ func _step_poison_pools(dt: float) -> void:
 			pool["tick_cd"] = 0.55
 			var pr := float(pool.radius)
 			var ppos := pool.pos as Vector2
-			if ppos.distance_to(player_pos) <= pr + 8.0:
+			var is_friendly := bool(pool.get("friendly", false))
+			if not is_friendly and ppos.distance_to(player_pos) <= pr + 8.0:
 				_damage_player(int(pool.dmg))
-			if bool(pool.get("hurt_all", false)):
+			if is_friendly or bool(pool.get("hurt_all", false)):
 				for e in enemies:
 					if (e.pos as Vector2).distance_to(ppos) <= pr + float(e.radius):
 						_damage_enemy(e, float(int(pool.dmg)) * 1.4, Vector2.ZERO, false)
 
 
 func _step_fx(dt: float) -> void:
+	for i in range(player_lasers.size() - 1, -1, -1):
+		var pl: Dictionary = player_lasers[i]
+		pl["timer"] = float(pl.timer) - dt
+		if float(pl.timer) <= 0.0:
+			player_lasers.remove_at(i)
+	for i in range(lightning_arcs.size() - 1, -1, -1):
+		var la: Dictionary = lightning_arcs[i]
+		la["timer"] = float(la.timer) - dt
+		if float(la.timer) <= 0.0:
+			lightning_arcs.remove_at(i)
 	for i in range(slash_arcs.size() - 1, -1, -1):
 		var sa: Dictionary = slash_arcs[i]
 		sa["timer"] = float(sa.timer) - dt
@@ -1638,6 +1890,19 @@ func _on_all_waves_cleared() -> void:
 	if room_cleared or battle_over:
 		return
 	room_cleared = true
+	player_bullets.clear()
+	enemy_bullets.clear()
+	laser_beams.clear()
+	player_lasers.clear()
+	lightning_arcs.clear()
+	poison_pools.clear()
+	muzzle_flashes.clear()
+	slash_arcs.clear()
+	pending_spawns.clear()
+	screen_shake = 0.0
+	hitstop_timer = 0.0
+	if world_root != null:
+		world_root.position = Vector2.ZERO
 	var clear_res := aberration.on_room_clear()
 	if bool(clear_res.get("survived_overdrive", false)):
 		var pen := int(round(float(clear_res.get("penalty_added", 0.10)) * 100.0))
@@ -2165,15 +2430,53 @@ func _draw_world_fx(c: CanvasItem) -> void:
 	for s in summons:
 		_draw_summon_shape(c, s)
 
-	# Player bullets with motion trails
+	# Player bullets with Magicraft style visuals (orbit / black_hole / blade / lasers / lightning)
 	for b in player_bullets:
 		var bp := b.pos as Vector2
 		var bdir := (b.dir as Vector2).normalized()
 		var col := b.color as Color
-		c.draw_line(bp - bdir * 12.0, bp, Color(col.r, col.g, col.b, 0.42), float(b.radius) * 0.9)
-		if bool(b.glow):
-			c.draw_circle(bp, float(b.radius) * 2.1, Color(col.r, col.g, col.b, 0.25))
-		c.draw_circle(bp, float(b.radius), col)
+		var rad := float(b.radius)
+		var bstyle := str(b.get("style", "bullet"))
+		var pull_r := float(b.get("pull_radius", 0.0))
+		if bool(b.get("orbit", false)):
+			c.draw_arc(player_pos, float(b.get("orbit_radius", 78.0)), 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.14), 1.2)
+		if pull_r > 0.0 or bstyle == "black_hole":
+			var hole_r := maxf(pull_r, rad * 2.4)
+			c.draw_circle(bp, hole_r, Color(0.32, 0.12, 0.52, 0.16))
+			c.draw_arc(bp, hole_r, 0.0, TAU, 24, Color("c384ff"), 1.6)
+			c.draw_circle(bp, rad, Color("140a24"))
+			c.draw_arc(bp, rad, 0.0, TAU, 16, col.lightened(0.35), 2.0)
+		elif bstyle == "blade" or bool(b.get("boomerang", false)):
+			var rot := sim_elapsed * 18.0
+			for k in 2:
+				var d := Vector2.RIGHT.rotated(rot + float(k) * PI * 0.5) * (rad * 1.35)
+				c.draw_line(bp - d, bp + d, col.lightened(0.25), 2.8)
+			c.draw_circle(bp, rad * 0.45, Color.WHITE)
+		else:
+			c.draw_line(bp - bdir * (rad * 2.0), bp, Color(col.r, col.g, col.b, 0.42), rad * 0.9)
+			if bool(b.glow):
+				c.draw_circle(bp, rad * 2.1, Color(col.r, col.g, col.b, 0.25))
+			c.draw_circle(bp, rad, col)
+
+	# Player lasers & Chain lightning arcs
+	for pl in player_lasers:
+		var plu := clampf(float(pl.timer) / maxf(float(pl.max_timer), 0.01), 0.0, 1.0)
+		var pcol := pl.color as Color
+		pcol.a = plu * 0.85
+		var w := float(pl.get("width", 10.0)) * plu
+		c.draw_line(pl.from as Vector2, pl.to as Vector2, pcol, w)
+		c.draw_line(pl.from as Vector2, pl.to as Vector2, Color(1, 1, 1, plu), maxf(w * 0.35, 2.0))
+	for la in lightning_arcs:
+		var lau := clampf(float(la.timer) / maxf(float(la.max_timer), 0.01), 0.0, 1.0)
+		var lcol := la.color as Color
+		lcol.a = lau
+		var p0 := la.from as Vector2
+		var p1 := la.to as Vector2
+		var mid := p0.lerp(p1, 0.5) + Vector2(-(p1.y - p0.y), p1.x - p0.x).normalized() * 14.0
+		c.draw_line(p0, mid, lcol, 3.2 * lau)
+		c.draw_line(mid, p1, lcol, 3.2 * lau)
+		c.draw_line(p0, mid, Color(1, 1, 1, lau), 1.4 * lau)
+		c.draw_line(mid, p1, Color(1, 1, 1, lau), 1.4 * lau)
 
 	# Laser beams & Muzzle flashes & Impact particles
 	for lb in laser_beams:
@@ -2629,9 +2932,14 @@ func _refresh_reward_modal() -> void:
 
 	var head := Kit.row(10)
 	var t_col := Kit.column(2)
+	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_col.add_child(Kit.label(title, 22, Color("f0e2c4")))
 	t_col.add_child(Kit.label(sub, 14, Color("b7ad9e")))
 	head.add_child(t_col)
+	var defer_btn := Kit.button("稍后再选 (ESC)", 34)
+	defer_btn.custom_minimum_size = Vector2(130, 34)
+	defer_btn.pressed.connect(func(): reward_modal.visible = false)
+	head.add_child(defer_btn)
 	col.add_child(head)
 
 	var cards_row := Kit.row(12)
@@ -2728,9 +3036,6 @@ func _toggle_loadout_drawer() -> void:
 		scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var lp := LoadoutPanelScript.new()
-		var saved_phase := flow.phase
-		if flow.phase == "reward_next" or flow.phase == "clear" or flow.phase == "route_choice":
-			flow.phase = "battle"
 		lp.setup(flow, true, true)
 		lp.closed.connect(func():
 			if show_loadout_drawer:
@@ -2741,7 +3046,6 @@ func _toggle_loadout_drawer() -> void:
 		)
 		scroll.add_child(lp)
 		loadout_holder.add_child(scroll)
-		flow.phase = saved_phase
 	else:
 		_recompile_live_loadout()
 

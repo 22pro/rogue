@@ -20,9 +20,19 @@ func _ready() -> void:
 	_rebuild()
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		if ke.keycode == KEY_TAB:
+			get_viewport().set_input_as_handled()
+			show_loadout = not show_loadout
+			call_deferred("_rebuild")
+
+
 func _rebuild() -> void:
 	for child in get_children():
-		child.free()
+		remove_child(child)
+		child.queue_free()
 
 	var box := Kit.page(self)
 	var weapon := flow.current_weapon()
@@ -137,9 +147,138 @@ func _build_rest(box: VBoxContainer) -> void:
 
 
 func _build_reward(box: VBoxContainer) -> void:
+	if flow.reward_room_mode != "":
+		_build_legacy_flesh_altar_reward(box)
+		return
+
+	var min_r := flow.reward_room_min_rarity()
+	var r_name := Kit.rarity_name(min_r)
+	var header := Kit.row(10)
+	header.add_child(Kit.label("秘宝祭坛 · 本间随机散落两件战利品（第 %d 层保底 %s 起）" % [flow.floor, r_name], 16, Color("d9d0c2")))
+	var any_unclaimed := false
+	for d in flow.reward_drops:
+		if not bool((d as Dictionary).get("claimed", false)):
+			any_unclaimed = true
+			break
+	if any_unclaimed:
+		var take_all := Kit.button("一键全部拾取", 36)
+		take_all.custom_minimum_size = Vector2(150, 36)
+		take_all.pressed.connect(func():
+			status_msg = flow.claim_all_reward_drops()
+			Kit.play_sfx("reward")
+			call_deferred("_rebuild")
+		)
+		header.add_child(take_all)
+	box.add_child(header)
+
+	var drops_row := Kit.row(14)
+	drops_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for idx in flow.reward_drops.size():
+		drops_row.add_child(_reward_drop_card(idx, flow.reward_drops[idx]))
+	box.add_child(drops_row)
+
+	if flow.floor >= 2:
+		var altar_card := Kit.card(false, "red")
+		var a_row := Kit.row(12)
+		var a_col := Kit.column(3)
+		a_col.add_child(Kit.label("墙缝血肉祭坛（高危奇遇）", 17, Color("ff7875")))
+		a_col.add_child(Kit.label("永久献祭 15% 生命上限，必出【铅封理智阀】或禁忌红阶【外神之肉】抉择！", 13, Color("d9d0c2")))
+		a_row.add_child(a_col)
+		var a_btn := Kit.button("献祭并开启", 38)
+		a_btn.custom_minimum_size = Vector2(140, 38)
+		a_btn.pressed.connect(func():
+			if flow.choose_reward_room_option("flesh_altar"):
+				status_msg = flow.reward_room_note
+				call_deferred("_rebuild")
+		)
+		a_row.add_child(a_btn)
+		altar_card.add_child(a_row)
+		box.add_child(altar_card)
+
+	box.add_child(_leave_button("离开秘宝祭坛 · 继续前进"))
+
+
+func _reward_drop_card(index: int, entry: Dictionary) -> Control:
+	var kind := str(entry.get("kind", "coins"))
+	var claimed := bool(entry.get("claimed", false))
+	var item: Dictionary = entry.get("item", {})
+	var rarity := "orange" if kind == "coins" else str(item.get("rarity", "white"))
+	var panel := Kit.card(false, "" if claimed else rarity)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(360, 210)
+	var col := Kit.column(8)
+
+	if kind == "coins":
+		var amt := int(entry.get("coins", 45))
+		var head := Kit.row(8)
+		head.add_child(Kit.badge("随机金币", Color("ffd369")))
+		head.add_child(Kit.label("+%d 枚旧铜币" % amt, 22, Color("ffd369")))
+		col.add_child(head)
+		col.add_child(Kit.label("祭坛石台上散落的一捧沉甸甸旧铜币，可在异界商店购买高阶秘宝。", 14, Color("d9d0c2")))
+		var pick := Kit.button("已拾取" if claimed else "拾取 +%d 旧铜币" % amt, 38)
+		pick.disabled = claimed
+		pick.pressed.connect(func():
+			status_msg = flow.claim_reward_drop(index, false)
+			Kit.play_sfx("reward")
+			call_deferred("_rebuild")
+		)
+		col.add_child(pick)
+	else:
+		var head := Kit.row(10)
+		if kind == "weapon":
+			head.add_child(Kit.weapon_icon(item, 48))
+		elif kind == "link":
+			head.add_child(Kit.link_swatch(item, 44))
+		else:
+			head.add_child(Kit.passive_swatch(item, 44))
+		var t_col := Kit.column(2)
+		var k_txt := "载匣武器" if kind == "weapon" else ("槽内术式" if kind == "link" else "遗物被动")
+		t_col.add_child(Kit.badge("%s · %s" % [k_txt, Kit.rarity_name(rarity)], Kit.rarity_color(rarity)))
+		t_col.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
+		head.add_child(t_col)
+		col.add_child(head)
+
+		if kind == "weapon":
+			col.add_child(Kit.label("%d 槽 · 伤 %d · 间隔 %s · 暴 %s" % [
+				int(item.get("link_slots", 4)),
+				int(item.get("base_damage", 0)),
+				Kit.seconds(float(item.get("attack_interval", 1.0))),
+				Kit.percent(float(item.get("crit_chance", 0.0))),
+			], 14, Color("f3ecdf")))
+			col.add_child(GlossaryScript.weapon_trait_pills(item, Kit.db()))
+		else:
+			var desc := str(item.get("action_text", item.get("effect_text", ""))) if kind == "link" else str(item.get("effect_text", ""))
+			col.add_child(Kit.label(desc, 14, Color("f3ecdf")))
+			col.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
+		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("b7ad9e")))
+
+		var act_row := Kit.row(8)
+		var pick := Kit.button("已收下" if claimed else ("收下载匣" if kind == "weapon" else "拾取"), 38)
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.disabled = claimed
+		pick.pressed.connect(func():
+			status_msg = flow.claim_reward_drop(index, false)
+			Kit.play_sfx("reward")
+			call_deferred("_rebuild")
+		)
+		act_row.add_child(pick)
+		if kind == "weapon" and not claimed:
+			var salv := Kit.button("折换 +15 币", 38)
+			salv.pressed.connect(func():
+				status_msg = flow.claim_reward_drop(index, true)
+				call_deferred("_rebuild")
+			)
+			act_row.add_child(salv)
+		col.add_child(act_row)
+
+	panel.add_child(col)
+	return panel
+
+
+func _build_legacy_flesh_altar_reward(box: VBoxContainer) -> void:
 	if flow.reward_room_mode == "done":
 		box.add_child(Kit.label(flow.reward_room_note if flow.reward_room_note != "" else "已收下此间遗物。", 20, Color("68cc7d")))
-		box.add_child(_leave_button("离开奖励房 · 继续前进"))
+		box.add_child(_leave_button("离开秘宝祭坛 · 继续前进"))
 		return
 
 	if flow.reward_room_mode == "":

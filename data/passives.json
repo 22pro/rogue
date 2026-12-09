@@ -237,7 +237,7 @@
       "icon": "",
       "glyph": "盘",
       "flavor": "指针不指北，永远朝向刚才那声推门。",
-      "effect_text": "每次成功推迟敌人行动，自身获得 2 点护甲",
+      "effect_text": "每次成功迟滞目标行动，自身获得 2 点护甲",
       "effects": [
         {
           "type": "on_delay_armor",
@@ -887,7 +887,7 @@
         "armor"
       ],
       "flavor": "一拉就会让对面门里的东西愣一下。",
-      "effect_text": "推迟敌人时自身护甲 +4，攻击间隔 ×0.94。",
+      "effect_text": "迟滞目标时自身护甲 +4，攻击间隔 ×0.94。",
       "effects": [
         {
           "type": "on_delay_armor",
@@ -1136,7 +1136,7 @@
         "execute"
       ],
       "flavor": "刚进房门那一瞬，衣摆下藏着的枪先响。",
-      "effect_text": "每战首击伤害 ×1.85 并推迟敌人 0.45 秒。",
+      "effect_text": "每战首击伤害 ×1.85 并迟滞目标 0.45 秒。",
       "effects": [
         {
           "type": "first_shot_double",

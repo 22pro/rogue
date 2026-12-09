@@ -292,7 +292,8 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	_check(flow.rest_forge_weapon() != "" and flow.bonus_damage_for(flow.weapon_id) == 2, "休息房武器锻造加伤生效")
 
 	flow._enter_room("reward")
-	_check(flow.choose_reward_room_option("coins") and flow.coins > 40, "奖励房直接领铜币生效")
+	_check(flow.reward_drops.size() == 2, "秘宝祭坛进房自动随机生成 2 件战利品掉落")
+	_check(flow.claim_all_reward_drops() != "", "秘宝祭坛一键拾取随机双掉落生效")
 
 	flow._enter_room("shop")
 	flow.coins = 500
@@ -429,7 +430,7 @@ func _check_v2_action_systems(db: Content) -> void:
 	# 1. SpellCompiler 5 大载匣编译校验
 	var rev_plan := SpellCompiler.compile(
 		db.weapon("weapon_revolver_old"),
-		[db.link("link_burnt_page"), db.link("link_damp_detonator"), db.link("link_dark_tide_core")],
+		[db.link("link_burnt_page"), db.link("link_peephole_glass"), db.link("link_dark_tide_core")],
 		[], 0, db.fusions
 	)
 	_check(bool(rev_plan.has_playable_spell) and rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.is_empty() and not rev_plan.disposable_proc_summons.is_empty(),

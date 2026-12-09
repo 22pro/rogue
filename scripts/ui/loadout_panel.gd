@@ -19,6 +19,7 @@ class DragTile:
 	extends PanelContainer
 
 	var drag_payload: Dictionary = {}
+	var tile_role := ""
 	var accept_kinds: Array = []
 	var on_drop_cb: Callable
 	var on_right_cb: Callable
@@ -366,10 +367,34 @@ func _rebuild() -> void:
 		syn_panel.add_child(syn_col)
 		add_child(syn_panel)
 
-	# 6. Infinite backpack (bag links + bag passives)
+	# 6. Infinite backpack (bag links + bag passives + explicit unequip drop pad)
 	var bag_panel := Kit.card(false, "")
 	var bag_col := Kit.column(6)
-	bag_col.add_child(Kit.label("随身背包（无限容量 · 悬停看完整属性 · 右键快速上场 · 术式可直接拖入上方槽位）", 14, Color("d9d0c2")))
+	var bag_head := Kit.row(10)
+	bag_head.add_child(Kit.label("随身背包（无限容量 · 左键拖拽至上方槽位 / 单击或右键快速装入）", 14, Color("d9d0c2")))
+	var drop_out := DragTile.new()
+	drop_out.tile_role = "bag_drop"
+	drop_out.accept_kinds = ["chain_slot"]
+	var do_st := StyleBoxFlat.new()
+	do_st.bg_color = Color(0.18, 0.13, 0.16, 0.90)
+	do_st.border_color = Color("b06878")
+	do_st.set_border_width_all(1)
+	do_st.set_corner_radius_all(4)
+	do_st.set_content_margin_all(4)
+	drop_out.add_theme_stylebox_override("panel", do_st)
+	drop_out.custom_minimum_size = Vector2(180, 28)
+	drop_out.on_drop_cb = func(data: Dictionary):
+		var idx := int(data.get("index", -1))
+		if idx >= 0:
+			flow.unequip_chain(idx)
+			selected_slot = -1
+			_emit_rebuild()
+	var do_lbl := Kit.label_fit("↓ 拖至此处卸回背包", 12, Color("f0a8b8"))
+	do_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	do_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drop_out.add_child(do_lbl)
+	bag_head.add_child(drop_out)
+	bag_col.add_child(bag_head)
 	var bag_split := Kit.row(14)
 	bag_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -425,6 +450,7 @@ func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap:
 	var rarity := str(item.get("rarity", "")) if filled else ""
 
 	var tile := DragTile.new()
+	tile.tile_role = "chain_slot"
 	tile.add_theme_stylebox_override("panel", _tile_style(index == selected_slot, rarity))
 	tile.custom_minimum_size = Vector2(142, 60) if slot_cap >= 6 else Vector2(154, 64)
 	tile.tooltip_text = GlossaryScript.link_tooltip(item, db, step_info)
@@ -519,9 +545,10 @@ func _build_equipped_passive_icon(uid: String, item: Dictionary) -> Control:
 func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var tile := DragTile.new()
+	tile.tile_role = "bag_link"
 	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
 	tile.custom_minimum_size = Vector2(46, 46)
-	tile.tooltip_text = GlossaryScript.link_tooltip(item, db) + "\n\n【操作】左键拖入上方载匣槽可放置/互换；右键快速装入空槽。"
+	tile.tooltip_text = GlossaryScript.link_tooltip(item, db) + "\n\n【操作】左键拖入上方载匣槽可放置/互换；单击或右键自动装入空槽。"
 	tile.drag_payload = {
 		"kind": "bag_link",
 		"uid": uid,
@@ -529,14 +556,18 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control
 		"item_kind": "link",
 		"label": str(item.get("name", "")),
 	}
-	tile.on_right_cb = func():
-		if flow.equipped_link_count() < flow.chain_slot_cap():
+	var quick_equip := func():
+		if selected_slot >= 0 and selected_slot < flow.chain_slot_cap() and (selected_slot >= flow.chain.size() or str(flow.chain[selected_slot]) == ""):
+			flow.place_link_in_slot(uid, selected_slot)
+		elif flow.equipped_link_count() < flow.chain_slot_cap():
 			flow.equip_link(uid)
 		elif selected_slot >= 0 and selected_slot < flow.chain_slot_cap():
 			flow.place_link_in_slot(uid, selected_slot)
 		else:
 			status_note = "载匣槽已满，请先右键卸下一件，或直接将术式拖入目标槽位替换。"
 		_emit_rebuild()
+	tile.on_right_cb = quick_equip
+	tile.on_left_cb = quick_equip
 	var sw := Kit.link_swatch(item, 34)
 	_ignore_mouse_tree(sw)
 	tile.add_child(sw)
@@ -546,6 +577,7 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control
 func _build_bag_passive_tile(uid: String, item: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var tile := DragTile.new()
+	tile.tile_role = "bag_link"
 	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
 	tile.custom_minimum_size = Vector2(46, 46)
 	tile.tooltip_text = GlossaryScript.passive_tooltip(item) + "\n\n【操作】左键或右键点击直接上场（最多 6 件）。"
@@ -602,6 +634,14 @@ func _short_slot_summary(item: Dictionary) -> String:
 	match sk:
 		"projectile":
 			var ex := ""
+			if bool(sp.get("is_laser", false)):
+				ex += "·激光"
+			if float(sp.get("pull_radius", 0.0)) > 0.0:
+				ex += "·黑洞"
+			if bool(sp.get("boomerang", false)):
+				ex += "·回旋"
+			if int(sp.get("chain_lightning", 0)) > 0:
+				ex += "·电×%d" % int(sp.get("chain_lightning", 0))
 			if int(sp.get("pierce", 0)) > 0:
 				ex += "·穿"
 			if float(sp.get("aoe", 0.0)) > 0.0:
@@ -614,19 +654,63 @@ func _short_slot_summary(item: Dictionary) -> String:
 		"trigger":
 			var tk := str(sp.get("trigger_kind", ""))
 			if float(sp.get("vent_aberration", 0.0)) > 0.0:
-				return "泄压-%.0f%%" % float(sp.vent_aberration)
+				return "泄压-%.0f%%" % float(sp.get("vent_aberration", 0.0))
 			if tk == "on_dash_trigger":
 				return "翻滚触发"
 			if tk == "trigger_on_kill":
 				return "击杀→右"
+			if tk == "trigger_on_end":
+				return "消散→右"
+			if tk == "trigger_on_timer":
+				return "定时→右"
 			if tk.begins_with("trigger_on"):
 				return "命中→右"
 			return "触发仪式"
 		_:
+			var em := maxi(int(sp.get("multicast", 0)), int(sp.get("extra_multicast", 0)))
+			if bool(sp.get("ring_360", false)):
+				return "万向环形" if em <= 0 else "万向+%d发" % em
+			if em > 0:
+				var labels := {1: "二重+1", 2: "三重+2", 3: "四重+3"}
+				return str(labels.get(em, "齐射+%d" % em))
+			if bool(sp.get("orbit", false)):
+				return "公转星环"
+			if bool(sp.get("boomerang", false)):
+				return "回旋折返"
+			if int(sp.get("split_on_hit", 0)) > 0:
+				return "命中裂×%d" % int(sp.get("split_on_hit", 0))
+			if int(sp.get("split_on_end", 0)) > 0:
+				return "消散裂×%d" % int(sp.get("split_on_end", 0))
+			if int(sp.get("chain_lightning", 0)) > 0:
+				return "连锁电×%d" % int(sp.get("chain_lightning", 0))
+			if float(sp.get("pull_radius", 0.0)) > 0.0:
+				return "黑洞牵引"
+			var sz := float(sp.get("size_mul", 1.0))
+			if sz >= 1.15:
+				return "巨化×%.1f" % sz
+			if sz <= 0.85:
+				return "微缩×%.1f" % sz
+			if bool(sp.get("poison_pool", false)):
+				return "毒雾附魔"
+			if sp.has("spread_mul") and float(sp.get("spread_mul", 1.0)) <= 0.1:
+				return "精准聚焦"
+			if maxf(float(sp.get("spread_deg", 0.0)), float(sp.get("spread_deg_add", 0.0))) >= 10.0:
+				return "广角散射"
+			var rm := float(sp.get("range_mul", 1.0))
+			if rm >= 1.15:
+				return "射程×%.1f" % rm
+			if rm <= 0.85:
+				return "短距×%.1f" % rm
+			if int(sp.get("pierce", 0)) > 0:
+				return "穿透+%d" % int(sp.get("pierce", 0))
+			if int(sp.get("bounce", 0)) > 0:
+				return "反弹+%d" % int(sp.get("bounce", 0))
+			if float(sp.get("homing", 0.0)) > 0.0:
+				return "寻踪追踪"
 			if float(sp.get("amplify_next", 1.0)) > 1.0:
-				return "右×%.1f" % float(sp.amplify_next)
+				return "右×%.1f" % float(sp.get("amplify_next", 1.0))
 			if float(sp.get("charge_next", 1.0)) > 1.0:
-				return "右蓄×%.1f" % float(sp.charge_next)
+				return "右蓄×%.1f" % float(sp.get("charge_next", 1.0))
 			if bool(sp.get("echo_prev", false)):
 				return "复读左格"
 			if int(sp.get("split_next", 0)) > 0 or int(sp.get("split", 0)) > 0:
@@ -634,7 +718,15 @@ func _short_slot_summary(item: Dictionary) -> String:
 			if bool(sp.get("trigger_on_hit", false)):
 				return "命中→右"
 			if float(sp.get("dmg_mul", 1.0)) > 1.0:
-				return "伤×%.2f" % float(sp.dmg_mul)
+				return "伤×%.2f" % float(sp.get("dmg_mul", 1.0))
 			if float(sp.get("per_fusion_dmg", 0.0)) > 0.0:
 				return "仪式增伤"
-			return "冷却×%.2f" % float(sp.get("interval_mul", 1.0))
+			if float(sp.get("aoe_mul", 1.0)) > 1.05:
+				return "爆域×%.1f" % float(sp.get("aoe_mul", 1.0))
+			if float(sp.get("speed_mul", 1.0)) > 1.1:
+				return "弹速×%.1f" % float(sp.get("speed_mul", 1.0))
+			if float(sp.get("interval_mul", 1.0)) < 0.99:
+				return "冷却×%.2f" % float(sp.get("interval_mul", 1.0))
+			if float(sp.get("aberration_mul", 1.0)) < 0.99:
+				return "稳心×%.2f" % float(sp.get("aberration_mul", 1.0))
+			return str(item.get("name", "修饰")).substr(0, 6)

@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode in ["prep", "prep10", "battle", "arena", "arena_prism", "arena_clear", "arena_tab", "reward_weapon", "route", "shop"]:
+	if shot_mode in ["prep", "prep10", "battle", "arena", "arena_prism", "arena_clear", "arena_tab", "reward_weapon", "reward_altar", "route", "shop"]:
 		_init_run_flow()
 		if shot_mode == "prep10":
 			flow.phase = "prep"
@@ -84,7 +84,7 @@ func _ready() -> void:
 		elif shot_mode == "battle" or shot_mode == "arena":
 			flow.phase = "prep"
 			flow.clear_chain()
-			for lid in ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"]:
+			for lid in ["link_double_barrel_clamp", "link_mirror_shard", "link_counterweight_plate", "link_burnt_page"]:
 				flow.equip_link(flow._add_link(lid))
 			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve"]:
 				flow._try_equip_passive(flow._add_passive(pid))
@@ -132,8 +132,10 @@ func _ready() -> void:
 		elif shot_mode == "arena_tab":
 			flow.phase = "prep"
 			flow.equip_new_weapon("weapon_biphase_prism", false)
-			for lid in ["link_mirror_shard", "link_burnt_page", "link_amber_bell", "link_peephole_glass"]:
-				flow._add_link(lid)
+			for lid in ["link_double_barrel_clamp", "link_echo_tuning_fork", "link_mirror_oil", "link_counterweight_plate", "link_peephole_glass"]:
+				flow.equip_link(flow._add_link(lid))
+			for lid_bag in ["link_revolving_spindle", "link_ash_shard", "link_void_conduit"]:
+				flow._add_link(lid_bag)
 			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_stopped_watch"]:
 				var puid := flow._add_passive(pid)
 				if pid != "pas_stopped_watch":
@@ -147,6 +149,11 @@ func _ready() -> void:
 			flow.phase = "reward_weapon"
 			flow.weapon_choices = [GameData.db.weapon("weapon_abyssal_monolith"), GameData.db.weapon("weapon_nether_harp")]
 			_show_reward()
+		elif shot_mode == "reward_altar":
+			flow.floor = 2
+			flow.stage = 4
+			flow._enter_room("reward")
+			_show_non_combat()
 		elif shot_mode == "route":
 			flow.phase = "route_choice"
 			flow.route_choices = ["shop", "fight"]
