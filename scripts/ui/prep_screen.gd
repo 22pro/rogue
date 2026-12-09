@@ -55,13 +55,21 @@ func _rebuild() -> void:
 
 	# 敌人与当前武器双卡
 	var top := Kit.row(12)
-	var foe_rarity := "orange" if flow.room_type == "boss" else ("blue" if flow.room_type == "elite" else "")
+	var is_aber := bool(enemy.get("is_aberration", false))
+	var foe_rarity := "orange" if flow.room_type == "boss" else ("purple" if is_aber else ("blue" if flow.room_type == "elite" else ""))
 	var foe := Kit.card(false, foe_rarity)
 	foe.size_flags_stretch_ratio = 1.0
 	var foe_body := Kit.row(10)
-	foe_body.add_child(Kit.plate(Kit.sprite(flow.current_sprite(), 96), Color("262230")))
+	var foe_spr := Kit.sprite(flow.current_sprite(), 96)
+	if is_aber:
+		foe_spr.modulate = Color(str(enemy.get("sprite_tint", "ffffff")))
+	foe_body.add_child(Kit.plate(foe_spr, Color("262230")))
 	var foe_text := Kit.column(3)
-	foe_text.add_child(Kit.label(str(enemy.get("name", "")), 20))
+	var foe_title_row := Kit.row(6)
+	foe_title_row.add_child(Kit.label_fit(str(enemy.get("name", "")), 20))
+	if is_aber:
+		foe_title_row.add_child(Kit.badge("异形体 · %s" % str(enemy.get("mutation_tag", "变异")), Color("ff8ae2")))
+	foe_text.add_child(foe_title_row)
 	foe_text.add_child(Kit.label("生命 %d · 攻击 %d · 间隔 %s · 护甲 %d" % [
 		int(enemy.get("hp", 0)), int(enemy.get("damage", 0)),
 		Kit.seconds(float(enemy.get("attack_interval", 1.0))), int(enemy.get("armor", 0))
@@ -80,6 +88,8 @@ func _rebuild() -> void:
 	var w_title := Kit.row(6)
 	w_title.add_child(Kit.badge(Kit.rarity_name(w_rarity), Kit.rarity_color(w_rarity)))
 	w_title.add_child(Kit.badge("%d 连携槽" % slot_cap, Color("e6c98a")))
+	if bool(weapon.get("slot_locked", false)):
+		w_title.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
 	w_title.add_child(Kit.label(str(weapon.get("name", "")), 20))
 	arm_text.add_child(w_title)
 	var base_dmg_total := int(weapon.get("base_damage", 0)) + flow.bonus_damage()
@@ -125,15 +135,24 @@ func _rebuild() -> void:
 	chain_head.add_child(off_btn)
 	box.add_child(chain_head)
 
-	var slots_row := Kit.row(6)
+	var per_row := 5 if slot_cap >= 6 else slot_cap
+	var slots_box := Kit.column(6)
+	var cur_row := Kit.row(6)
 	for index in slot_cap:
-		if index > 0:
+		if index > 0 and index % per_row == 0:
+			slots_box.add_child(cur_row)
+			cur_row = Kit.row(6)
+			var wrap_arrow := Kit.label_fit("↳", 18, Color("8d8794"))
+			wrap_arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cur_row.add_child(wrap_arrow)
+		elif index > 0:
 			var arrow := Kit.label_fit("→", 18, Color("8d8794"))
 			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			slots_row.add_child(arrow)
+			cur_row.add_child(arrow)
 		var step_info: Dictionary = steps[index] if index < steps.size() else {}
-		slots_row.add_child(_chain_slot(index, step_info))
-	box.add_child(slots_row)
+		cur_row.add_child(_chain_slot(index, step_info))
+	slots_box.add_child(cur_row)
+	box.add_child(slots_box)
 
 	# 实时输出摘要与触发的合成反应
 	var est_dps := float(preview_data.damage) * (1.0 + float(preview_data.crit) * (float(preview_data.crit_mult) - 1.0)) * float(preview_data.multicast) / maxf(float(preview_data.interval), 0.3)
@@ -229,7 +248,7 @@ func _chain_slot(index: int, step_info: Dictionary) -> Control:
 		item = Kit.db().link(flow._link_id(flow.chain[index]))
 	var rarity := str(item.get("rarity", "")) if filled else ""
 	var panel := Kit.card(index == selected_chain, rarity)
-	panel.custom_minimum_size = Vector2(140, 88)
+	panel.custom_minimum_size = Vector2(128, 82) if flow.chain_slot_cap() >= 6 else Vector2(140, 88)
 	var body := Kit.column(4)
 	var top := Kit.row(6)
 	if filled:

@@ -49,6 +49,13 @@ static func build_shot(
 	var armor_burst_ratio := 0.0
 	var shred_armor := 0
 	var dot_detonate_ratio := 0.0
+	var corrupt_apply := 0
+	var corrupt_burst_mul := 1.0
+	var blood_hp_cost := 0
+	var blood_dmg_mul := 1.0
+	var lifesteal_ratio := 0.0
+	var shred_bonus_mul := 1.0
+	var coins_on_kill := 0
 
 	var w_trait: Dictionary = weapon.get("trait", {})
 	var w_trait_type := str(w_trait.get("type", ""))
@@ -74,6 +81,8 @@ static func build_shot(
 		next_slot_amp = 1.0
 		if i == total_links - 1 and w_trait_type == "boost_last_slot":
 			slot_amp *= float(w_trait.get("mul", 1.5))
+		if w_trait_type == "locked_amplify_all":
+			slot_amp *= float(w_trait.get("amp", 2.0))
 		var repeat_count := 2 if (i == 0 and w_trait_type == "repeat_first_slot") else 1
 		var echoed := false
 		for _rep in repeat_count:
@@ -157,6 +166,27 @@ static func build_shot(
 					"scale_by_left_slots":
 						damage += float(i) * float(effect.get("add_damage", 0.0)) * slot_amp
 						crit += float(i) * float(effect.get("add_crit", 0.0)) * slot_amp
+					"apply_corrupt":
+						corrupt_apply += maxi(int(round(float(effect.get("value", 1)) * slot_amp)), 1)
+					"corrupt_burst_bonus":
+						corrupt_burst_mul *= (1.0 + float(effect.get("bonus", 0.35)) * slot_amp)
+					"blood_sacrifice":
+						blood_hp_cost += int(effect.get("hp_cost", 3))
+						blood_dmg_mul *= (1.0 + (float(effect.get("dmg_mul", 1.25)) - 1.0) * slot_amp)
+					"lifesteal_ratio":
+						lifesteal_ratio += float(effect.get("ratio", 0.05)) * slot_amp
+					"shred_bonus_dmg":
+						if int(context.get("enemy_armor", 0)) <= 0:
+							damage *= (1.0 + (float(effect.get("mul", 1.22)) - 1.0) * slot_amp)
+					"first_shot_bonus":
+						if bool(context.get("is_first_shot", false)):
+							damage *= (1.0 + (float(effect.get("mul", 1.35)) - 1.0) * slot_amp)
+							crit += float(effect.get("add_crit", 0.0)) * slot_amp
+					"coins_on_kill":
+						coins_on_kill += int(round(float(effect.get("value", 5)) * slot_amp))
+					"per_fusion_dmg":
+						# 在标签合成后再乘，先记录比率
+						pass
 		slot_steps.append({
 			"index": i,
 			"id": str(link.get("id", "")),
@@ -197,6 +227,16 @@ static func build_shot(
 				delay += float(effect.get("delay", 0.0))
 				if dot_duration > 0.0:
 					dot_duration += float(effect.get("dot_duration", 0.0))
+			"mul_damage":
+				damage *= float(effect.value)
+			"mul_interval":
+				interval *= float(effect.value)
+			"add_crit_mult":
+				crit_mult += float(effect.value)
+			"apply_corrupt":
+				corrupt_apply += int(effect.value)
+			"lifesteal_ratio":
+				lifesteal_ratio += float(effect.value)
 		triggered_fusions.append(str(fusion.get("name", fusion.get("id", ""))))
 		if str(fusion.get("note", "")) != "":
 			notes.append(str(fusion.note))
@@ -228,6 +268,7 @@ static func build_shot(
 	var first_shot_delay := 0.0
 	var steal_armor_every := 0.0
 	var steal_armor_val := 0
+	var per_fusion_bonus := 0.0
 
 	var enemy_tag_set := {}
 	for tag in enemy_tags:
@@ -308,9 +349,30 @@ static func build_shot(
 				"steal_armor_periodic":
 					steal_armor_every = float(effect.get("every_sec", 4.0))
 					steal_armor_val += int(effect.get("value", 4))
+				"apply_corrupt":
+					corrupt_apply += int(effect.get("value", 1))
+				"corrupt_burst_bonus":
+					corrupt_burst_mul *= (1.0 + float(effect.get("bonus", 0.35)))
+				"lifesteal_ratio":
+					lifesteal_ratio += float(effect.get("ratio", 0.05))
+				"coins_on_kill":
+					coins_on_kill += int(effect.get("value", 5))
+				"per_fusion_dmg":
+					per_fusion_bonus += float(effect.get("bonus", 0.12))
 
+	for link in links:
+		for effect in link.get("effects", []):
+			if str(effect.get("type", "")) == "per_fusion_dmg":
+				per_fusion_bonus += float(effect.get("bonus", 0.12))
+	if per_fusion_bonus > 0.0 and not triggered_fusions.is_empty():
+		passive_damage_mul *= (1.0 + per_fusion_bonus * float(triggered_fusions.size()))
 	damage += passive_damage_add
 	damage *= passive_damage_mul
+	if blood_hp_cost > 0 and bool(context.get("blood_ready", false)):
+		damage *= blood_dmg_mul
+	var c_stacks := int(context.get("corrupt_stacks", 0))
+	if c_stacks > 0:
+		damage *= (1.0 + 0.03 * float(c_stacks))
 
 	# 护甲转伤与开火爆发护甲附加
 	if (w_trait_type == "armor_to_damage" or w_trait_type == "belltower_armor") and current_armor > 0:
@@ -332,6 +394,8 @@ static func build_shot(
 		dot_bonus = 0.0
 
 	crit = clampf(crit, 0.0, CRIT_CAP)
+	if w_trait_type == "always_crit_heavy":
+		crit = 1.0
 	multicast = clampi(multicast, 1, multicast_cap)
 
 	interval *= passive_interval_mul
@@ -377,6 +441,11 @@ static func build_shot(
 		"first_shot_delay": first_shot_delay,
 		"steal_armor_every": steal_armor_every,
 		"steal_armor_val": steal_armor_val,
+		"corrupt_apply": corrupt_apply,
+		"corrupt_burst_mul": corrupt_burst_mul,
+		"blood_hp_cost": blood_hp_cost,
+		"lifesteal_ratio": lifesteal_ratio,
+		"coins_on_kill": coins_on_kill,
 		"slot_steps": slot_steps,
 		"triggered_fusions": triggered_fusions,
 		"notes": notes,
@@ -451,6 +520,15 @@ class Battle:
 	var enrage_ratio := 0.5
 	var enrage_damage_mul := 1.0
 	var enrage_interval_mul := 1.0
+	var split_ready := false
+	var split_used := false
+	var split_ratio := 0.5
+	var split_extra_hits := 1
+	var split_interval_mul := 0.92
+	var enemy_thorns_val := 0
+	var enemy_phase_ratio := 0.0
+	var corrupt_stacks := 0
+	var coins_on_kill := 0
 	var next_fire_damage_mul := 1.0
 	var next_attack_interval_mul := 1.0
 	var delay_empower_ready := false
@@ -507,6 +585,7 @@ class Battle:
 		earpiece_cooldown = float(opening.earpiece_cooldown)
 		dot_ramp = float(opening.dot_ramp)
 		on_dot_tick_armor = int(opening.on_dot_tick_armor)
+		coins_on_kill = int(opening.coins_on_kill)
 		if int(opening.steal_armor_val) > 0 and float(opening.steal_armor_every) > 0.0:
 			steal_armor_every_ms = CombatSim.seconds_to_ms(float(opening.steal_armor_every))
 			steal_armor_next = steal_armor_every_ms
@@ -524,6 +603,13 @@ class Battle:
 				enrage_ratio = float(script.get("ratio", 0.5))
 				enrage_damage_mul = float(script.get("damage_mul", 1.0))
 				enrage_interval_mul = float(script.get("interval_mul", 1.0))
+			elif str(script.get("action", "")) == "split_frenzy":
+				split_ready = true
+				split_ratio = float(script.get("ratio", 0.5))
+				split_extra_hits = int(script.get("extra_hits", 1))
+				split_interval_mul = float(script.get("interval_mul", 0.92))
+			elif str(script.get("action", "")) == "enemy_thorns":
+				enemy_thorns_val += int(script.get("value", 2))
 			elif script.has("every_sec"):
 				var every = CombatSim.seconds_to_ms(float(script.every_sec))
 				periodic.append({
@@ -561,6 +647,7 @@ class Battle:
 			"player_max_hp": player_max_hp,
 			"player_armor": player_armor,
 			"enemy_hp": enemy_hp,
+			"coins_on_kill": coins_on_kill if win else 0,
 			"events": events,
 		}
 
@@ -616,16 +703,29 @@ class Battle:
 		var ctx := battle_context.duplicate()
 		ctx["enemy_hp_ratio"] = float(enemy_hp) / float(maxi(enemy_max_hp, 1))
 		ctx["player_hp_ratio"] = float(player_hp) / float(maxi(player_max_hp, 1))
+		ctx["enemy_armor"] = enemy_armor
+		ctx["corrupt_stacks"] = corrupt_stacks
+		ctx["is_first_shot"] = (player_fire_count <= 1)
 		return ctx
 
 	func _player_fire(t: int) -> void:
 		player_fire_count += 1
 		var w_trait: Dictionary = weapon.get("trait", {})
 		var w_trait_type := str(w_trait.get("type", ""))
-		var shot = CombatSim.build_shot(
+		var pre_shot = CombatSim.build_shot(
 			weapon, links, passives, bonus_damage, enemy_tags,
 			_statuses(t), fusions, dot_next >= 0, player_armor, _current_context()
 		)
+		var ctx := _current_context()
+		if int(pre_shot.blood_hp_cost) > 0 and player_hp > int(pre_shot.blood_hp_cost) + 5:
+			player_hp -= int(pre_shot.blood_hp_cost)
+			ctx["blood_ready"] = true
+			ctx["player_hp_ratio"] = float(player_hp) / float(maxi(player_max_hp, 1))
+		var shot = CombatSim.build_shot(
+			weapon, links, passives, bonus_damage, enemy_tags,
+			_statuses(t), fusions, dot_next >= 0, player_armor, ctx
+		)
+		coins_on_kill = int(shot.coins_on_kill)
 		delay_empower_ready = false
 		if int(shot.on_fire_armor) > 0:
 			player_armor += int(shot.on_fire_armor)
@@ -698,6 +798,9 @@ class Battle:
 		if is_crit and int(shot.crit_shred_armor) > 0 and enemy_armor > 0:
 			enemy_armor = max(enemy_armor - int(shot.crit_shred_armor), 0)
 		var dealt := CombatSim.floor_damage(float(shot.damage) * extra_mul * pressed * fire_pressed * mult)
+		if enemy_phase_ratio > 0.0:
+			dealt = CombatSim.floor_damage(float(dealt) * (1.0 - enemy_phase_ratio))
+			enemy_phase_ratio = 0.0
 		var absorbed := _hurt_enemy(dealt)
 		var text := ""
 		if custom_prefix != "":
@@ -728,6 +831,33 @@ class Battle:
 				_hurt_enemy(burst)
 				dealt += burst
 				text += "引爆腐化造成 %d 点！" % burst
+
+		# 施加深渊污染层数，满 10 层触发爆裂
+		if int(shot.corrupt_apply) > 0 and enemy_hp > 0:
+			corrupt_stacks += int(shot.corrupt_apply)
+			if corrupt_stacks >= 10:
+				corrupt_stacks -= 10
+				var missing := float(maxi(enemy_max_hp - enemy_hp, 0))
+				var c_burst := CombatSim.floor_damage((35.0 + missing * 0.15) * float(shot.corrupt_burst_mul))
+				enemy_hp = max(enemy_hp - c_burst, 0)
+				_maybe_enrage()
+				dealt += c_burst
+				text += "深渊爆裂造成 %d 点真实伤害！" % c_burst
+
+		# 吸血回复（限制单次上限 12）
+		if float(shot.lifesteal_ratio) > 0.0 and dealt > 0:
+			var leech := mini(CombatSim.floor_damage(float(dealt) * float(shot.lifesteal_ratio)), 12)
+			if leech > 0:
+				player_hp = mini(player_max_hp, player_hp + leech)
+
+		# 敌方荆棘反伤
+		if enemy_thorns_val > 0 and enemy_hp > 0 and player_hp > 0:
+			var th_abs := mini(player_armor, enemy_thorns_val)
+			player_armor -= th_abs
+			player_hp = max(player_hp - (enemy_thorns_val - th_abs), 0)
+			if player_hp <= 0:
+				_lose_dead(t)
+				return
 
 		var total_delay := float(shot.delay) + extra_delay + (float(shot.first_shot_delay) if apply_first_delay else 0.0)
 		if total_delay > 0.0 and enemy_hp > 0:
@@ -803,6 +933,18 @@ class Battle:
 			var gain := int(round(float(item.value)))
 			enemy_armor += gain
 			_log(t, "enemy", "%s的护甲增加了 %d 点。" % [enemy_name, gain], gain)
+		elif action == "regen_hp":
+			var heal := int(round(float(item.value)))
+			enemy_hp = mini(enemy_max_hp, enemy_hp + heal)
+			_log(t, "enemy", "%s异变再生，回复了 %d 点生命。" % [enemy_name, heal], heal)
+		elif action == "steal_player_armor":
+			var steal := mini(player_armor, int(round(float(item.value))))
+			player_armor -= steal
+			enemy_armor += steal
+			_log(t, "enemy", "%s剥离了你 %d 点护甲。" % [enemy_name, steal], steal)
+		elif action == "phase_shield":
+			enemy_phase_ratio = clampf(float(item.value), 0.1, 0.8)
+			_log(t, "enemy", "%s周身虚化，下一次受到的伤害降低 %d%%。" % [enemy_name, int(round(enemy_phase_ratio * 100.0))], 0)
 		elif action == "debuff_player_damage_mul":
 			bow_charges = int(item.hits)
 			bow_value = float(item.value)
@@ -861,6 +1003,11 @@ class Battle:
 				elif action == "on_hit_next_fire_damage_mul":
 					next_fire_damage_mul *= float(script.get("value", 1.0))
 					_log(t, "enemy", "你下一次开火的伤害乘 %s。" % str(script.get("value", 1.0)), 0)
+				elif action == "corrupt_drain":
+					var shred := mini(player_armor, int(script.get("armor_shred", 3)))
+					player_armor -= shred
+					next_fire_damage_mul *= float(script.get("dmg_mul", 0.92))
+					_log(t, "enemy", "%s侵蚀了你的护甲与架势。" % enemy_name, shred)
 
 			if loss > 0 and has_earpiece and t >= earpiece_ready_ms:
 				earpiece_until = t + CombatSim.seconds_to_ms(earpiece_duration)
@@ -881,7 +1028,18 @@ class Battle:
 		enemy_armor -= absorbed
 		enemy_hp = max(enemy_hp - (dealt - absorbed), 0)
 		_maybe_enrage()
+		_maybe_split()
 		return absorbed
+
+	func _maybe_split() -> void:
+		if not split_ready or split_used or enemy_max_hp <= 0:
+			return
+		if float(enemy_hp) >= float(enemy_max_hp) * split_ratio:
+			return
+		split_used = true
+		enemy_hit_count += split_extra_hits
+		enemy_interval_ms = int(round(float(enemy_interval_ms) * split_interval_mul))
+		_log(time_ms, "enemy", "%s异变分裂！每次行动追加 %d 下攻击。" % [enemy_name, split_extra_hits], 0)
 
 	func _maybe_enrage() -> void:
 		if not enrage_ready or enrage_used:

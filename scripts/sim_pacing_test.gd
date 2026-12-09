@@ -178,7 +178,7 @@ func _play_non_combat(flow: RunFlow) -> float:
 	if flow.room_type == "rest":
 		if flow.hp < int(float(flow.max_hp()) * 0.72):
 			flow.rest_heal()
-		elif flow.chain_slot_cap() < 6:
+		elif not bool(flow.current_weapon().get("slot_locked", false)) and flow.chain_slot_cap() < 10:
 			flow.rest_expand_slot()
 		else:
 			flow.rest_forge_weapon()
@@ -285,7 +285,9 @@ func _pick_best_weapon(flow: RunFlow) -> String:
 	var best_id := ""
 	var best_score := float(cur_r) * 10.0 + float(flow.chain_slot_cap()) * 3.0
 	for w in flow.weapon_choices:
-		var sc := float(LootSystem.rarity_index(str(w.rarity))) * 10.0 + float(int(w.link_slots) + flow.weapon_bonus_slots) * 3.0
+		var locked := bool(w.get("slot_locked", false))
+		var eff_slots := int(w.link_slots) if locked else mini(int(w.link_slots) + flow.weapon_bonus_slots, 10)
+		var sc := float(LootSystem.rarity_index(str(w.rarity))) * 10.0 + float(eff_slots) * 3.0 + (8.0 if locked else 0.0)
 		if sc > best_score:
 			best_score = sc
 			best_id = str(w.id)

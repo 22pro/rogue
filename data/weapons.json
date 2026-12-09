@@ -1,16 +1,23 @@
 {
-  "_note": "魔法工艺/Noita式武器池：每把武器拥有独立特性、3-6不等连携槽位、6阶稀有度与流派标签。",
+  "_note": "32 把魔法工艺/Noita式武器：4~10 个连携槽位（含 4 把禁忌限槽高倍特化武器），覆盖全部 16 大流派。",
   "items": [
     {
       "id": "weapon_revolver_old",
       "name": "旧左轮",
       "rarity": "white",
       "warehouse_tier": "primary",
-      "archetypes": ["crit", "rapid"],
+      "archetypes": [
+        "crit",
+        "rapid"
+      ],
       "flavor": "转轮有点涩。打完要扳一下，像在跟谁确认「可以了」。",
       "trait_name": "尾弹重击",
       "trait_text": "每第 3 次开火伤害 ×1.35",
-      "trait": { "type": "every_nth_dmg_mul", "n": 3, "mul": 1.35 },
+      "trait": {
+        "type": "every_nth_dmg_mul",
+        "n": 3,
+        "mul": 1.35
+      },
       "base_damage": 12,
       "attack_interval": 1.15,
       "crit_chance": 0.06,
@@ -28,16 +35,22 @@
       "name": "折叠刀",
       "rarity": "white",
       "warehouse_tier": "primary",
-      "archetypes": ["rapid", "crit"],
+      "archetypes": [
+        "rapid",
+        "crit"
+      ],
       "flavor": "刀刃偏短，柄上缠过布。很适合贴身，也很适合后悔。",
       "trait_name": "连刺追击",
       "trait_text": "暴击后下一次攻击间隔 ×0.85",
-      "trait": { "type": "on_crit_next_interval_mul", "mul": 0.85 },
+      "trait": {
+        "type": "on_crit_next_interval_mul",
+        "mul": 0.85
+      },
       "base_damage": 9,
       "attack_interval": 0.72,
-      "crit_chance": 0.10,
+      "crit_chance": 0.1,
       "crit_multiplier": 2.0,
-      "link_slots": 3,
+      "link_slots": 4,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -50,11 +63,17 @@
       "name": "手电棍",
       "rarity": "white",
       "warehouse_tier": "primary",
-      "archetypes": ["control", "armor"],
+      "archetypes": [
+        "control",
+        "armor"
+      ],
       "flavor": "前头能亮一下。亮的时候，走廊里有东西会停半拍。",
       "trait_name": "强光震慑",
       "trait_text": "自带闪光标签与 5 点开战护甲；每次推迟敌人额外 +0.06 秒",
-      "trait": { "type": "bonus_delay", "value": 0.06 },
+      "trait": {
+        "type": "bonus_delay",
+        "value": 0.06
+      },
       "base_damage": 10,
       "attack_interval": 1.0,
       "crit_chance": 0.04,
@@ -63,7 +82,9 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 5,
-      "innate_tags": ["flash"],
+      "innate_tags": [
+        "flash"
+      ],
       "icon": "weapon_flashlight_baton",
       "glyph": "棍"
     },
@@ -72,16 +93,21 @@
       "name": "锯短猎枪",
       "rarity": "green",
       "warehouse_tier": "mid",
-      "archetypes": ["rapid", "crit"],
+      "archetypes": [
+        "salvo",
+        "burst"
+      ],
       "flavor": "枪管锯得参差不齐。一扣扳机，两枚铅弹总爱抢着出门。",
       "trait_name": "双管齐射",
       "trait_text": "基础连射数固定为 2 发",
-      "trait": { "type": "dual_barrel" },
+      "trait": {
+        "type": "dual_barrel"
+      },
       "base_damage": 7,
       "attack_interval": 1.15,
       "crit_chance": 0.06,
       "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "link_slots": 5,
       "base_multicast": 2,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -94,20 +120,30 @@
       "name": "渗盐提炉",
       "rarity": "green",
       "warehouse_tier": "mid",
-      "archetypes": ["dot", "armor"],
+      "archetypes": [
+        "dot",
+        "detonate"
+      ],
       "flavor": "铜网里烧的不是香，是晒干后还带腥味的粗盐。",
       "trait_name": "白霜余烬",
       "trait_text": "自带盐与瓶标签，攻击自带 2.5 点/秒、持续 3 秒盐蚀",
-      "trait": { "type": "innate_dot", "dps": 2.5, "duration": 3.0 },
+      "trait": {
+        "type": "innate_dot",
+        "dps": 2.5,
+        "duration": 3.0
+      },
       "base_damage": 9,
       "attack_interval": 1.05,
       "crit_chance": 0.04,
       "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": ["salt", "vessel"],
+      "innate_tags": [
+        "salt",
+        "vessel"
+      ],
       "icon": "",
       "glyph": "炉"
     },
@@ -116,11 +152,18 @@
       "name": "停摆钟锤",
       "rarity": "green",
       "warehouse_tier": "mid",
-      "archetypes": ["control", "armor"],
+      "archetypes": [
+        "armor",
+        "burst"
+      ],
       "flavor": "大座钟拆下来的铜锤。挥出去时，走廊的时间像慢了半格。",
       "trait_name": "沉重节拍",
       "trait_text": "每次开火推迟对方 0.12 秒，并获得 2 点护甲",
-      "trait": { "type": "heavy_pendulum", "delay": 0.12, "armor": 2 },
+      "trait": {
+        "type": "heavy_pendulum",
+        "delay": 0.12,
+        "armor": 2
+      },
       "base_damage": 17,
       "attack_interval": 1.32,
       "crit_chance": 0.05,
@@ -138,11 +181,16 @@
       "name": "黄铜针匣",
       "rarity": "blue",
       "warehouse_tier": "drop_only",
-      "archetypes": ["rapid"],
+      "archetypes": [
+        "rapid",
+        "shred"
+      ],
       "flavor": "发条紧得像随时要崩断。盒缝里排着细如发丝的铜针。",
       "trait_name": "针雨倾泻",
       "trait_text": "5 格连携槽，连射上限 +1（最多 4 发）",
-      "trait": { "type": "needle_barrage" },
+      "trait": {
+        "type": "needle_barrage"
+      },
       "base_damage": 8,
       "attack_interval": 0.65,
       "crit_chance": 0.06,
@@ -160,16 +208,23 @@
       "name": "骨柄解剖锯",
       "rarity": "blue",
       "warehouse_tier": "drop_only",
-      "archetypes": ["crit", "dot"],
+      "archetypes": [
+        "crit",
+        "execute"
+      ],
       "flavor": "锯齿朝内倒斜。拉回来比推过去更容易卡进骨缝。",
       "trait_name": "裂创撕扯",
       "trait_text": "暴击时额外施加 4 点/秒、持续 3 秒持续伤害",
-      "trait": { "type": "crit_bleed", "dps": 4.0, "duration": 3.0 },
+      "trait": {
+        "type": "crit_bleed",
+        "dps": 4.0,
+        "duration": 3.0
+      },
       "base_damage": 13,
       "attack_interval": 0.92,
       "crit_chance": 0.18,
       "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -182,11 +237,18 @@
       "name": "裂口铜铃",
       "rarity": "blue",
       "warehouse_tier": "drop_only",
-      "archetypes": ["control", "dot"],
+      "archetypes": [
+        "control",
+        "chain_echo"
+      ],
       "flavor": "铃舌早掉了，但只要晃一晃，耳膜里仍有潮湿的回响。",
       "trait_name": "空腔回震",
       "trait_text": "5 格连携槽，自带闪光标签；每第 2 次开火伤害 ×1.25 并额外跳动 1 次持续伤害",
-      "trait": { "type": "bell_echo", "n": 2, "mul": 1.25 },
+      "trait": {
+        "type": "bell_echo",
+        "n": 2,
+        "mul": 1.25
+      },
       "base_damage": 11,
       "attack_interval": 1.0,
       "crit_chance": 0.05,
@@ -195,7 +257,9 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": ["flash"],
+      "innate_tags": [
+        "flash"
+      ],
       "icon": "",
       "glyph": "铃"
     },
@@ -204,16 +268,22 @@
       "name": "铁匣圣骨盒",
       "rarity": "blue",
       "warehouse_tier": "drop_only",
-      "archetypes": ["armor"],
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
       "flavor": "盒盖焊死了，但每次挥砸，里面的指骨都会跟着撞击。",
       "trait_name": "铁壳压碾",
       "trait_text": "开战护甲 +14；每次开火将当前护甲的 45% 附加为本次伤害",
-      "trait": { "type": "armor_to_damage", "ratio": 0.45 },
+      "trait": {
+        "type": "armor_to_damage",
+        "ratio": 0.45
+      },
       "base_damage": 11,
       "attack_interval": 1.08,
       "crit_chance": 0.04,
       "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 14,
@@ -226,16 +296,23 @@
       "name": "倒流沙漏",
       "rarity": "purple",
       "warehouse_tier": "drop_only",
-      "archetypes": ["control", "crit"],
+      "archetypes": [
+        "control",
+        "ritual"
+      ],
       "flavor": "灰沙违背重力往上坠。每卡住对手一拍，它就替你攒一分锋芒。",
       "trait_name": "借时蓄势",
       "trait_text": "5 格连携槽；每成功推迟对方行动，下次开火暴击 +20% 且伤害 ×1.25",
-      "trait": { "type": "delay_empowers_next", "crit_bonus": 0.20, "dmg_mul": 1.25 },
+      "trait": {
+        "type": "delay_empowers_next",
+        "crit_bonus": 0.2,
+        "dmg_mul": 1.25
+      },
       "base_damage": 15,
       "attack_interval": 0.95,
       "crit_chance": 0.12,
       "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -248,20 +325,30 @@
       "name": "活筋纺锤",
       "rarity": "purple",
       "warehouse_tier": "drop_only",
-      "archetypes": ["rapid", "dot"],
+      "archetypes": [
+        "dot",
+        "corrupt"
+      ],
       "flavor": "木轴上缠着的并不是麻线，它们会随着伤口渗血自己收紧。",
       "trait_name": "腐丝叠织",
       "trait_text": "5 格连携槽，自带铜管与受潮标签；每次命中使敌方持续伤害每秒 +1.5",
-      "trait": { "type": "stacking_dot", "dps_gain": 1.5, "base_duration": 3.0 },
+      "trait": {
+        "type": "stacking_dot",
+        "dps_gain": 1.5,
+        "base_duration": 3.0
+      },
       "base_damage": 10,
       "attack_interval": 0.78,
       "crit_chance": 0.06,
       "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": ["pipe", "damp"],
+      "innate_tags": [
+        "pipe",
+        "damp"
+      ],
       "icon": "",
       "glyph": "梭"
     },
@@ -270,20 +357,27 @@
       "name": "双面镜刃",
       "rarity": "purple",
       "warehouse_tier": "drop_only",
-      "archetypes": ["crit", "armor"],
+      "archetypes": [
+        "crit",
+        "salvo"
+      ],
       "flavor": "刃面像打磨过度的水银镜。站在最前面那枚连携会在镜里映出第二份。",
       "trait_name": "首槽镜映",
       "trait_text": "5 格连携槽，自带镜标签，暴击倍率 2.25；链上第 1 格连携额外生效一次",
-      "trait": { "type": "repeat_first_slot" },
+      "trait": {
+        "type": "repeat_first_slot"
+      },
       "base_damage": 14,
       "attack_interval": 0.88,
       "crit_chance": 0.16,
       "crit_multiplier": 2.25,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": ["mirror"],
+      "innate_tags": [
+        "mirror"
+      ],
       "icon": "",
       "glyph": "镜"
     },
@@ -292,20 +386,30 @@
       "name": "房东的错位提灯",
       "rarity": "orange",
       "warehouse_tier": "drop_only",
-      "archetypes": ["control", "dot", "armor"],
+      "archetypes": [
+        "burst",
+        "chain_echo"
+      ],
       "flavor": "提灯里照出的门框总比墙面多出半寸。末端的符件在里面烧得发白。",
       "trait_name": "末格终束",
       "trait_text": "6 格连携槽，自带闪光与盐；链上最后一格连携数值 ×1.5，每次开火自身 +3 护甲",
-      "trait": { "type": "boost_last_slot", "mul": 1.5, "armor": 3 },
+      "trait": {
+        "type": "boost_last_slot",
+        "mul": 1.5,
+        "armor": 3
+      },
       "base_damage": 16,
       "attack_interval": 0.92,
       "crit_chance": 0.08,
       "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "link_slots": 7,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 10,
-      "innate_tags": ["flash", "salt"],
+      "innate_tags": [
+        "flash",
+        "salt"
+      ],
       "icon": "",
       "glyph": "灯"
     },
@@ -314,16 +418,22 @@
       "name": "无星卡宾枪",
       "rarity": "orange",
       "warehouse_tier": "drop_only",
-      "archetypes": ["rapid", "crit"],
+      "archetypes": [
+        "salvo",
+        "execute"
+      ],
       "flavor": "枪托刻着根本对不上的星图。连续击发时，每一颗弹头都比上一颗更重。",
       "trait_name": "递进齐射",
       "trait_text": "6 格连携槽，天生 2 连射、连射上限 4；同轮后续每发伤害递进 +18%",
-      "trait": { "type": "escalating_salvo", "step": 0.18 },
+      "trait": {
+        "type": "escalating_salvo",
+        "step": 0.18
+      },
       "base_damage": 12,
       "attack_interval": 0.72,
       "crit_chance": 0.14,
       "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "link_slots": 7,
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
@@ -336,20 +446,33 @@
       "name": "不可名状的回声喉",
       "rarity": "red",
       "warehouse_tier": "drop_only",
-      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "archetypes": [
+        "chain_echo",
+        "ritual"
+      ],
       "flavor": "它没有扳机。你只需要贴近走廊的呼吸节拍，整条链路就会反向唱出第二次。",
       "trait_name": "逆向合唱",
       "trait_text": "6 格槽、连射上限 4、自带五重仪式标签；每第 2 次开火额外造成 65% 逆向回声连击",
-      "trait": { "type": "reverse_echo_chain", "n": 2, "ratio": 0.65 },
+      "trait": {
+        "type": "reverse_echo_chain",
+        "n": 2,
+        "ratio": 0.65
+      },
       "base_damage": 18,
-      "attack_interval": 0.80,
+      "attack_interval": 0.8,
       "crit_chance": 0.18,
       "crit_multiplier": 2.25,
-      "link_slots": 6,
+      "link_slots": 10,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 6,
-      "innate_tags": ["flash", "salt", "pipe", "vessel", "damp"],
+      "innate_tags": [
+        "flash",
+        "salt",
+        "pipe",
+        "vessel",
+        "damp"
+      ],
       "icon": "",
       "glyph": "喉"
     },
@@ -358,16 +481,24 @@
       "name": "骨质节拍器",
       "rarity": "purple",
       "warehouse_tier": "drop_only",
-      "archetypes": ["control", "rapid"],
+      "archetypes": [
+        "rapid",
+        "blood"
+      ],
       "flavor": "一根细长的指骨在盒子里左右摆动。每次响过「咔嗒」，屋里的东西就会漏掉半拍。",
       "trait_name": "失拍共振",
       "trait_text": "5 格连携槽；每第 2 次开火推迟目标 0.28 秒且本次冷却 ×0.85",
-      "trait": { "type": "every_nth_delay", "n": 2, "delay": 0.28, "interval_mul": 0.85 },
+      "trait": {
+        "type": "every_nth_delay",
+        "n": 2,
+        "delay": 0.28,
+        "interval_mul": 0.85
+      },
       "base_damage": 13,
       "attack_interval": 0.84,
       "crit_chance": 0.08,
       "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -380,20 +511,30 @@
       "name": "深渊多面棱",
       "rarity": "orange",
       "warehouse_tier": "drop_only",
-      "archetypes": ["crit", "dot"],
+      "archetypes": [
+        "detonate",
+        "corrupt"
+      ],
       "flavor": "七个切面照出来的不是走廊，是一片正在缓慢渗盐的漆黑水底。",
       "trait_name": "棱镜噬创",
       "trait_text": "6 格连携槽，暴击倍率 2.30，自带镜与受潮；暴击额外施加 6 点/秒、持续 3.5 秒腐化",
-      "trait": { "type": "crit_bleed", "dps": 6.0, "duration": 3.5 },
+      "trait": {
+        "type": "crit_bleed",
+        "dps": 6.0,
+        "duration": 3.5
+      },
       "base_damage": 15,
       "attack_interval": 0.88,
       "crit_chance": 0.22,
-      "crit_multiplier": 2.30,
-      "link_slots": 6,
+      "crit_multiplier": 2.3,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": ["mirror", "damp"],
+      "innate_tags": [
+        "mirror",
+        "damp"
+      ],
       "icon": "",
       "glyph": "棱"
     },
@@ -402,20 +543,31 @@
       "name": "倒悬钟舌",
       "rarity": "red",
       "warehouse_tier": "drop_only",
-      "archetypes": ["armor", "control"],
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
       "flavor": "重得不合常理的沉钟短锤。它不是被你挥出去的，而是房间天花板往下砸的。",
       "trait_name": "钟壳镇压",
       "trait_text": "6 格连携槽，开战护甲 +22，自带闪光与瓶；开火将当前护甲 60% 转为伤害，推迟敌方 0.15 秒并自身 +4 护甲",
-      "trait": { "type": "belltower_armor", "ratio": 0.60, "delay": 0.15, "armor": 4 },
+      "trait": {
+        "type": "belltower_armor",
+        "ratio": 0.6,
+        "delay": 0.15,
+        "armor": 4
+      },
       "base_damage": 19,
       "attack_interval": 0.96,
-      "crit_chance": 0.10,
+      "crit_chance": 0.1,
       "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 22,
-      "innate_tags": ["flash", "vessel"],
+      "innate_tags": [
+        "flash",
+        "vessel"
+      ],
       "icon": "",
       "glyph": "钟"
     },
@@ -424,22 +576,402 @@
       "name": "织隙纺机",
       "rarity": "red",
       "warehouse_tier": "drop_only",
-      "archetypes": ["rapid", "crit"],
+      "archetypes": [
+        "chain_echo",
+        "greed"
+      ],
       "flavor": "线轴在空气里来回穿梭，把还没落地的弹幕缝成一串越来越亮的裂痕。",
       "trait_name": "裂隙织射",
       "trait_text": "6 格槽，天生双发且连射上限 4，自带铜管与镜；同轮后续每发伤害递进 +22%",
-      "trait": { "type": "escalating_salvo", "step": 0.22 },
+      "trait": {
+        "type": "escalating_salvo",
+        "step": 0.22
+      },
       "base_damage": 13,
       "attack_interval": 0.64,
       "crit_chance": 0.16,
       "crit_multiplier": 2.15,
-      "link_slots": 6,
+      "link_slots": 9,
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": ["pipe", "mirror"],
+      "innate_tags": [
+        "pipe",
+        "mirror"
+      ],
       "icon": "",
       "glyph": "织"
+    },
+    {
+      "id": "weapon_copper_abacus",
+      "name": "锈铜算盘",
+      "rarity": "white",
+      "warehouse_tier": "primary",
+      "archetypes": [
+        "greed",
+        "rapid"
+      ],
+      "flavor": "算珠是用旧门牙和铜钱穿起来的，拨一下就少一根指头印。",
+      "trait_name": "账目清偿",
+      "trait_text": "每次斩杀敌人额外 +3 旧铜币（配合连携更强），每第 3 发伤害 ×1.25",
+      "trait": {
+        "type": "every_nth_dmg_mul",
+        "n": 3,
+        "mul": 1.25
+      },
+      "base_damage": 10,
+      "attack_interval": 0.92,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.0,
+      "link_slots": 4,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 0,
+      "innate_tags": [
+        "ink"
+      ],
+      "icon": "weapon_copper_abacus",
+      "glyph": "算"
+    },
+    {
+      "id": "weapon_leach_syringe",
+      "name": "放血铜管针",
+      "rarity": "green",
+      "warehouse_tier": "mid",
+      "archetypes": [
+        "blood",
+        "shred"
+      ],
+      "flavor": "针尾焊着一条半透明胶管，不吸敌人就会先嘬调查员的手腕。",
+      "trait_name": "嗜血倒灌",
+      "trait_text": "暴击后使目标下一次受腐化叠层，且暴击附加额外流血效果",
+      "trait": {
+        "type": "crit_bleed",
+        "dps": 4.5,
+        "duration": 3.5
+      },
+      "base_damage": 13,
+      "attack_interval": 0.96,
+      "crit_chance": 0.14,
+      "crit_multiplier": 2.05,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 0,
+      "innate_tags": [
+        "blood"
+      ],
+      "icon": "weapon_leach_syringe",
+      "glyph": "血"
+    },
+    {
+      "id": "weapon_chitin_crowbar",
+      "name": "甲壳撬门棍",
+      "rarity": "green",
+      "warehouse_tier": "mid",
+      "archetypes": [
+        "shred",
+        "armor"
+      ],
+      "flavor": "撬开过太多反锁的房门，木柄上嵌进了半片发灰的甲壳。",
+      "trait_name": "重撬入骨",
+      "trait_text": "每次暴击附加流血 3/秒（3秒），开战附带 6 点护甲",
+      "trait": {
+        "type": "crit_bleed",
+        "dps": 3.0,
+        "duration": 3.0
+      },
+      "base_damage": 14,
+      "attack_interval": 1.05,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.0,
+      "link_slots": 6,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 6,
+      "innate_tags": [
+        "silver"
+      ],
+      "icon": "weapon_chitin_crowbar",
+      "glyph": "撬"
+    },
+    {
+      "id": "weapon_ledger_quill",
+      "name": "账房骨羽笔",
+      "rarity": "blue",
+      "warehouse_tier": "mid",
+      "archetypes": [
+        "greed",
+        "ritual"
+      ],
+      "flavor": "蘸的不是墨水，是从二楼天花板接下来的黑胶液。",
+      "trait_name": "首行批注",
+      "trait_text": "自带 ink 标签，第 1 个连携槽触发 2 次",
+      "trait": {
+        "type": "repeat_first_slot"
+      },
+      "base_damage": 13,
+      "attack_interval": 0.98,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.05,
+      "link_slots": 7,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 1,
+      "start_armor": 0,
+      "innate_tags": [
+        "ink",
+        "vessel"
+      ],
+      "icon": "weapon_ledger_quill",
+      "glyph": "笔"
+    },
+    {
+      "id": "weapon_abyssal_monolith",
+      "name": "禁忌碑刻楔",
+      "rarity": "blue",
+      "archetypes": [
+        "burst",
+        "corrupt"
+      ],
+      "flavor": "沉重得像是从海底神庙柱基硬凿下来的一块黑石，只能焊四个卡口。",
+      "trait_name": "禁忌倍增契",
+      "trait_text": "【禁忌限槽】固定 4 槽无法扩充，但链上全部 4 个连携效果 ×1.85！",
+      "trait": {
+        "type": "locked_amplify_all",
+        "amp": 1.85
+      },
+      "slot_locked": true,
+      "base_damage": 17,
+      "attack_interval": 1.28,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.15,
+      "link_slots": 4,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 4,
+      "innate_tags": [
+        "void"
+      ],
+      "icon": "weapon_abyssal_monolith",
+      "glyph": "碑"
+    },
+    {
+      "id": "weapon_brimstone_organ",
+      "name": "硫磺风琴管",
+      "rarity": "blue",
+      "archetypes": [
+        "detonate",
+        "salvo"
+      ],
+      "flavor": "七根长短不一的青铜管一并吐息，每次喷出带着烂鸡蛋味的火星。",
+      "trait_name": "逐管叠加",
+      "trait_text": "每次连射时，后续每发额外 +18% 伤害（上限 +2 连射）",
+      "trait": {
+        "type": "escalating_salvo",
+        "step": 0.18
+      },
+      "base_damage": 12,
+      "attack_interval": 1.08,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.0,
+      "link_slots": 7,
+      "base_multicast": 2,
+      "multicast_cap_bonus": 1,
+      "start_armor": 0,
+      "innate_tags": [
+        "pipe",
+        "damp"
+      ],
+      "icon": "weapon_brimstone_organ",
+      "glyph": "管"
+    },
+    {
+      "id": "weapon_severed_sundial",
+      "name": "残缺日晷刃",
+      "rarity": "purple",
+      "archetypes": [
+        "crit",
+        "execute"
+      ],
+      "flavor": "指针已经卡死在没有影子的正午，挥出去只斩将死之物的影子。",
+      "trait_name": "定影必杀",
+      "trait_text": "【禁忌限槽】固定 4 槽无法扩充，每次普通开火必定暴击（暴击率固定 100%）",
+      "trait": {
+        "type": "always_crit_heavy"
+      },
+      "slot_locked": true,
+      "base_damage": 22,
+      "attack_interval": 1.25,
+      "crit_chance": 1.0,
+      "crit_multiplier": 2.25,
+      "link_slots": 4,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 0,
+      "innate_tags": [
+        "flash",
+        "silver"
+      ],
+      "icon": "weapon_severed_sundial",
+      "glyph": "晷"
+    },
+    {
+      "id": "weapon_vermin_flute",
+      "name": "鼠群骨笛",
+      "rarity": "purple",
+      "archetypes": [
+        "dot",
+        "corrupt"
+      ],
+      "flavor": "吹不出完整旋律，但孔洞里会持续渗出黑灰色的疫病雾丝。",
+      "trait_name": "腐疫叠涌",
+      "trait_text": "自带 12/秒（4秒）持续伤害，每次命中额外 +2/秒 叠毒上限",
+      "trait": {
+        "type": "stacking_dot",
+        "dps": 12.0,
+        "duration": 4.0,
+        "per_hit_dps": 2.0
+      },
+      "base_damage": 11,
+      "attack_interval": 0.85,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.0,
+      "link_slots": 8,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 1,
+      "start_armor": 0,
+      "innate_tags": [
+        "damp",
+        "ink"
+      ],
+      "icon": "weapon_vermin_flute",
+      "glyph": "笛"
+    },
+    {
+      "id": "weapon_silver_candelabra",
+      "name": "银枝守灵台",
+      "rarity": "purple",
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
+      "flavor": "七枝烛台焊在长柄上，蜡油永远凝成冷硬的白甲壳。",
+      "trait_name": "圣烛甲御",
+      "trait_text": "当前护甲的 45% 转化为附加伤害；每次开火获得 4 点护甲",
+      "trait": {
+        "type": "belltower_armor",
+        "armor": 4,
+        "delay": 0.08,
+        "armor_ratio": 0.45
+      },
+      "base_damage": 15,
+      "attack_interval": 1.02,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.0,
+      "link_slots": 8,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 12,
+      "innate_tags": [
+        "silver",
+        "flash"
+      ],
+      "icon": "weapon_silver_candelabra",
+      "glyph": "烛"
+    },
+    {
+      "id": "weapon_crimson_rosary",
+      "name": "猩红血契链",
+      "rarity": "orange",
+      "archetypes": [
+        "blood",
+        "burst"
+      ],
+      "flavor": "十二颗发烫的玻璃珠串成指虎，每攥紧一次就会吸干自己一滴血。",
+      "trait_name": "极简血契",
+      "trait_text": "【禁忌限槽】固定 5 槽无法扩充，全部 5 格连携效果 ×1.75 且倒数格再放大",
+      "trait": {
+        "type": "locked_amplify_all",
+        "amp": 1.75
+      },
+      "slot_locked": true,
+      "base_damage": 24,
+      "attack_interval": 1.05,
+      "crit_chance": 0.16,
+      "crit_multiplier": 2.25,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 1,
+      "start_armor": 0,
+      "innate_tags": [
+        "blood",
+        "vessel"
+      ],
+      "icon": "weapon_crimson_rosary",
+      "glyph": "珠"
+    },
+    {
+      "id": "weapon_nether_harp",
+      "name": "九弦冥竖琴",
+      "rarity": "orange",
+      "archetypes": [
+        "salvo",
+        "chain_echo"
+      ],
+      "flavor": "九根绷直的肠线发出听不见的高频颤音，能在空气里弹开整片连携回声。",
+      "trait_name": "逆向齐鸣",
+      "trait_text": "拥有 9 个连携槽，每第 2 次开火额外触发一次逆序回响，上限 +2 连射",
+      "trait": {
+        "type": "reverse_echo_chain",
+        "n": 2,
+        "ratio": 0.5
+      },
+      "base_damage": 16,
+      "attack_interval": 0.96,
+      "crit_chance": 0.12,
+      "crit_multiplier": 2.15,
+      "link_slots": 9,
+      "base_multicast": 2,
+      "multicast_cap_bonus": 2,
+      "start_armor": 0,
+      "innate_tags": [
+        "mirror",
+        "void"
+      ],
+      "icon": "weapon_nether_harp",
+      "glyph": "琴"
+    },
+    {
+      "id": "weapon_azath_censer",
+      "name": "无名外域香炉",
+      "rarity": "red",
+      "archetypes": [
+        "ritual",
+        "corrupt"
+      ],
+      "flavor": "炉盖上的星象从不属于地球夜空。锁口被焊死，却能把每件秘物放大到骇人地步。",
+      "trait_name": "太古终焉契",
+      "trait_text": "【禁忌限槽】固定 5 槽无法扩充，所有 5 格连携效果 ×2.20，开火附 5 护甲！",
+      "trait": {
+        "type": "locked_amplify_all",
+        "amp": 2.2
+      },
+      "slot_locked": true,
+      "base_damage": 28,
+      "attack_interval": 1.02,
+      "crit_chance": 0.18,
+      "crit_multiplier": 2.35,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 2,
+      "start_armor": 14,
+      "innate_tags": [
+        "void",
+        "ink",
+        "blood"
+      ],
+      "icon": "weapon_azath_censer",
+      "glyph": "炉"
     }
   ]
 }

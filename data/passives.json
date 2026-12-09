@@ -1,310 +1,1744 @@
 {
-  "_note": "被动 20 件（6阶稀有度+5流派）。装备上限 6，持有上限 8。未装上不生效。",
+  "_note": "75 种魔法工艺级被动道具（白15/绿15/蓝15/紫12/橙11/红7），覆盖全部 16 大流派。",
   "items": [
     {
       "id": "pas_stopped_watch",
       "name": "停走的怀表",
       "rarity": "white",
-      "archetypes": ["rapid", "control"],
+      "archetypes": [
+        "rapid"
+      ],
       "icon": "passive_stopped_pocket_watch",
       "glyph": "表",
       "flavor": "指针不走。你仍会在开战前看它一眼。",
       "effect_text": "攻击间隔 ×0.94",
-      "effects": [{ "type": "mul_interval", "value": 0.94 }]
+      "effects": [
+        {
+          "type": "mul_interval",
+          "value": 0.94
+        }
+      ]
     },
     {
       "id": "pas_missing_notes",
       "name": "缺页笔记",
       "rarity": "white",
-      "archetypes": ["armor"],
+      "archetypes": [
+        "armor",
+        "ritual"
+      ],
       "icon": "passive_torn_notebook",
       "glyph": "记",
       "flavor": "中间少了几页。空白处有人用指甲划过。",
       "effect_text": "生命上限 +15，装上时立刻回复等量",
-      "effects": [{ "type": "max_hp_bonus", "value": 15 }]
+      "effects": [
+        {
+          "type": "max_hp_bonus",
+          "value": 15
+        }
+      ]
     },
     {
       "id": "pas_damp_matches",
       "name": "受潮火柴",
       "rarity": "white",
-      "archetypes": ["dot"],
+      "archetypes": [
+        "dot"
+      ],
       "icon": "passive_damp_matches",
       "glyph": "火",
       "flavor": "盒里还剩几根。擦不着火，但盒子一直温温的。",
       "effect_text": "持续伤害每秒 +1.5",
-      "effects": [{ "type": "dot_dps_bonus", "value": 1.5 }]
+      "effects": [
+        {
+          "type": "dot_dps_bonus",
+          "value": 1.5
+        }
+      ]
     },
     {
       "id": "pas_library_card",
       "name": "过期借书证",
       "rarity": "white",
-      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "archetypes": [
+        "ritual",
+        "greed"
+      ],
       "icon": "passive_expired_library_card",
       "glyph": "证",
       "flavor": "印章糊了。姓名栏是空的，像等你填。",
       "effect_text": "战后高阶权重 +8（从低阶挪出）",
-      "effects": [{ "type": "reward_weight_bias", "rare": 8 }]
+      "effects": [
+        {
+          "type": "reward_weight_bias",
+          "rare": 8
+        }
+      ]
     },
     {
       "id": "pas_salt_crystal",
       "name": "盐结晶瓶",
       "rarity": "white",
-      "archetypes": ["dot", "crit"],
+      "archetypes": [
+        "armor",
+        "dot"
+      ],
       "icon": "passive_salt_crystal_vial",
       "glyph": "盐",
       "flavor": "瓶里结成一坨。摇一下，像有细沙在回答。",
       "effect_text": "对诡异/精英/Boss 伤害 ×1.14",
-      "effects": [{ "type": "mul_damage_vs_tag", "tag": "eldritch", "value": 1.14 }]
+      "effects": [
+        {
+          "type": "mul_damage_vs_tag",
+          "tag": "eldritch",
+          "value": 1.14
+        }
+      ]
     },
     {
       "id": "pas_silver_ring",
       "name": "磨光银戒",
       "rarity": "green",
-      "archetypes": ["armor"],
+      "archetypes": [
+        "crit",
+        "shred"
+      ],
       "icon": "passive_polished_silver_ring",
       "glyph": "戒",
       "flavor": "戒面花纹只剩轮廓。戴着时，手指不太敢用力。",
       "effect_text": "开战时护甲 +10",
-      "effects": [{ "type": "combat_start_armor", "value": 10 }]
+      "effects": [
+        {
+          "type": "combat_start_armor",
+          "value": 10
+        }
+      ]
     },
     {
       "id": "pas_faded_photo",
       "name": "褪色合影",
       "rarity": "green",
-      "archetypes": ["crit"],
+      "archetypes": [
+        "control",
+        "armor"
+      ],
       "icon": "passive_faded_group_photo",
       "glyph": "影",
       "flavor": "三人站得很近。你只认得衣服，认不得脸。",
       "effect_text": "暴击率 +7%",
-      "effects": [{ "type": "add_crit", "value": 0.07 }]
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.07
+        }
+      ]
     },
     {
       "id": "pas_cracked_glasses",
       "name": "裂开眼镜",
       "rarity": "green",
-      "archetypes": ["rapid", "crit"],
+      "archetypes": [
+        "crit",
+        "execute"
+      ],
       "icon": "passive_cracked_glasses",
       "glyph": "框",
       "flavor": "左镜片有一道纹。戴上后，远处的门会近一点。",
       "effect_text": "伤害 +3",
-      "effects": [{ "type": "add_damage", "value": 3 }]
+      "effects": [
+        {
+          "type": "add_damage",
+          "value": 3
+        }
+      ]
     },
     {
       "id": "pas_iron_thimble",
       "name": "生锈顶针",
       "rarity": "green",
-      "archetypes": ["armor", "rapid"],
+      "archetypes": [
+        "armor",
+        "control"
+      ],
       "icon": "",
       "glyph": "针",
       "flavor": "套在拇指上有点紧，能挡住反震。",
       "effect_text": "开战护甲 +5，攻击间隔 ×0.95",
       "effects": [
-        { "type": "combat_start_armor", "value": 5 },
-        { "type": "mul_interval", "value": 0.95 }
+        {
+          "type": "combat_start_armor",
+          "value": 5
+        },
+        {
+          "type": "mul_interval",
+          "value": 0.95
+        }
       ]
     },
     {
       "id": "pas_one_earpiece",
       "name": "单边听筒",
       "rarity": "blue",
-      "archetypes": ["rapid", "control"],
+      "archetypes": [
+        "rapid",
+        "blood"
+      ],
       "icon": "passive_one_sided_earpiece",
       "glyph": "听",
       "flavor": "只有一侧有声音。有时会传来走廊里没有的脚步。",
       "effect_text": "生命受伤后 1.5 秒内攻击间隔 ×0.82，冷却 7 秒",
-      "effects": [{ "type": "on_hurt_interval_mul", "value": 0.82, "duration": 1.5, "cooldown": 7.0 }]
+      "effects": [
+        {
+          "type": "on_hurt_interval_mul",
+          "value": 0.82,
+          "duration": 1.5,
+          "cooldown": 7.0
+        }
+      ]
     },
     {
       "id": "pas_molar",
       "name": "一枚臼齿",
       "rarity": "blue",
-      "archetypes": ["armor", "crit"],
+      "archetypes": [
+        "burst",
+        "execute"
+      ],
       "icon": "passive_molar",
       "glyph": "齿",
       "flavor": "根部不整齐。握在掌心时，会觉得嘴里也痒。",
       "effect_text": "击杀后回复 7 点生命",
-      "effects": [{ "type": "on_kill_heal", "value": 7 }]
+      "effects": [
+        {
+          "type": "on_kill_heal",
+          "value": 7
+        }
+      ]
     },
     {
       "id": "pas_rusted_compass",
       "name": "停磁罗盘",
       "rarity": "blue",
-      "archetypes": ["control"],
+      "archetypes": [
+        "burst",
+        "salvo"
+      ],
       "icon": "",
       "glyph": "盘",
       "flavor": "指针不指北，永远朝向刚才那声推门。",
       "effect_text": "每次成功推迟敌人行动，自身获得 2 点护甲",
-      "effects": [{ "type": "on_delay_armor", "value": 2 }]
+      "effects": [
+        {
+          "type": "on_delay_armor",
+          "value": 2
+        }
+      ]
     },
     {
       "id": "pas_mercury_vial",
       "name": "水银护符管",
       "rarity": "blue",
-      "archetypes": ["crit", "armor"],
+      "archetypes": [
+        "dot",
+        "detonate"
+      ],
       "icon": "",
       "glyph": "汞",
       "flavor": "里面的银液在枪声响起后会凝成一层冷膜。",
       "effect_text": "暴击时自身获得 3 点护甲，暴击率 +5%",
       "effects": [
-        { "type": "crit_grant_armor", "value": 3 },
-        { "type": "add_crit", "value": 0.05 }
+        {
+          "type": "crit_grant_armor",
+          "value": 3
+        },
+        {
+          "type": "add_crit",
+          "value": 0.05
+        }
       ]
     },
     {
       "id": "pas_dry_ink",
       "name": "干墨水瓶",
       "rarity": "purple",
-      "archetypes": ["crit", "rapid"],
+      "archetypes": [
+        "ritual",
+        "corrupt"
+      ],
       "icon": "passive_dry_ink_bottle",
       "glyph": "墨",
       "flavor": "瓶底结块。偶尔仍能挤出一滴，黑得过分。",
       "effect_text": "伤害 ×1.14",
-      "effects": [{ "type": "mul_damage", "value": 1.14 }]
+      "effects": [
+        {
+          "type": "mul_damage",
+          "value": 1.14
+        }
+      ]
     },
     {
       "id": "pas_cold_amulet",
       "name": "冷护身符",
       "rarity": "purple",
-      "archetypes": ["armor"],
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
       "icon": "passive_cold_amulet",
       "glyph": "符",
       "flavor": "摸上去永远凉。越想捂热，越凉。",
       "effect_text": "单次受到的伤害不超过生命上限的 22%",
-      "effects": [{ "type": "incoming_damage_cap_ratio", "value": 0.22 }]
+      "effects": [
+        {
+          "type": "incoming_damage_cap_ratio",
+          "value": 0.22
+        }
+      ]
     },
     {
       "id": "pas_chain_binder",
       "name": "绞链束带",
       "rarity": "purple",
-      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "archetypes": [
+        "chain_echo",
+        "ritual"
+      ],
       "icon": "",
       "glyph": "带",
       "flavor": "把所有挂在枪身上的零碎捆紧，装得越满越沉。",
       "effect_text": "连携槽每装入 1 件连携，总伤害 +7%",
-      "effects": [{ "type": "chain_length_dmg", "per_slot": 0.07 }]
+      "effects": [
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.07
+        }
+      ]
     },
     {
       "id": "pas_barbed_corset",
       "name": "倒刺胸甲",
       "rarity": "orange",
-      "archetypes": ["armor"],
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
       "icon": "",
       "glyph": "甲",
       "flavor": "刺是朝外长的，碰上来的人会先撕掉自己一块。",
       "effect_text": "开战护甲 +16；受到攻击时反弹相当于当前护甲 50% + 5 的伤害",
       "effects": [
-        { "type": "combat_start_armor", "value": 16 },
-        { "type": "thorns_armor", "flat": 5, "ratio": 0.5 }
+        {
+          "type": "combat_start_armor",
+          "value": 16
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 5,
+          "ratio": 0.5
+        }
       ]
     },
     {
       "id": "pas_amber_pendulum",
       "name": "琥珀钟摆",
       "rarity": "orange",
-      "archetypes": ["crit", "control"],
+      "archetypes": [
+        "control",
+        "ritual"
+      ],
       "icon": "",
       "glyph": "珀",
       "flavor": "琥珀里封着一只振翅到一半的飞蛾。",
       "effect_text": "每场战斗的第 1 次开火伤害 ×1.75 且推迟目标 0.35 秒",
-      "effects": [{ "type": "first_shot_double", "mul": 1.75, "delay": 0.35 }]
+      "effects": [
+        {
+          "type": "first_shot_double",
+          "mul": 1.75,
+          "delay": 0.35
+        }
+      ]
     },
     {
       "id": "pas_ash_censer",
       "name": "白骨香灰袋",
       "rarity": "orange",
-      "archetypes": ["dot"],
+      "archetypes": [
+        "dot",
+        "corrupt"
+      ],
       "icon": "",
       "glyph": "灰",
       "flavor": "袋口系着黑绳，里面的灰总是潮湿温热。",
       "effect_text": "持续伤害每秒 +3，且目标身上持续伤害每次跳动额外加深 +1 点",
       "effects": [
-        { "type": "dot_dps_bonus", "value": 3.0 },
-        { "type": "dot_ramp", "value": 1.0 }
+        {
+          "type": "dot_dps_bonus",
+          "value": 3.0
+        },
+        {
+          "type": "dot_ramp",
+          "value": 1.0
+        }
       ]
     },
     {
       "id": "pas_nameless_gaze",
       "name": "无名者的注视",
       "rarity": "red",
-      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "archetypes": [
+        "ritual",
+        "crit"
+      ],
       "icon": "",
       "glyph": "瞳",
       "flavor": "当你回过头时走廊里空无一人，但你的影子多出了第三只眼。",
       "effect_text": "总伤害 ×1.22，暴击倍率 +0.5，每 4 秒窃取目标 4 点护甲给自己",
       "effects": [
-        { "type": "mul_damage", "value": 1.22 },
-        { "type": "add_crit_mult", "value": 0.50 },
-        { "type": "steal_armor_periodic", "every_sec": 4.0, "value": 4 }
+        {
+          "type": "mul_damage",
+          "value": 1.22
+        },
+        {
+          "type": "add_crit_mult",
+          "value": 0.5
+        },
+        {
+          "type": "steal_armor_periodic",
+          "every_sec": 4.0,
+          "value": 4
+        }
       ]
     },
     {
       "id": "pas_salt_crust_plate",
       "name": "盐壳胸片",
       "rarity": "blue",
-      "archetypes": ["armor", "dot"],
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
       "icon": "",
       "glyph": "壳",
       "flavor": "每当腐化在对手身上发出响声，你胸口那层干盐也会跟着加厚。",
       "effect_text": "敌方每次受到持续伤害跳动时，自身获得 1 点护甲",
-      "effects": [{ "type": "on_dot_tick_armor", "value": 1 }]
+      "effects": [
+        {
+          "type": "on_dot_tick_armor",
+          "value": 1
+        }
+      ]
     },
     {
       "id": "pas_broken_stair",
       "name": "断阶碎石",
       "rarity": "purple",
-      "archetypes": ["rapid", "control"],
+      "archetypes": [
+        "burst",
+        "salvo"
+      ],
       "icon": "",
       "glyph": "阶",
       "flavor": "从不知哪一层的楼梯缺口掰下来的石块，越往下越沉手。",
       "effect_text": "每深入 1 层，基础伤害 +4 且开战护甲 +4",
-      "effects": [{ "type": "floor_scaling_bonus", "damage": 4, "armor": 4 }]
+      "effects": [
+        {
+          "type": "floor_scaling_bonus",
+          "damage": 4,
+          "armor": 4
+        }
+      ]
     },
     {
       "id": "pas_black_mirror",
       "name": "黑水银镜",
       "rarity": "purple",
-      "archetypes": ["crit"],
+      "archetypes": [
+        "crit",
+        "shred"
+      ],
       "icon": "",
       "glyph": "水",
       "flavor": "镜面暗得像刚凝固的沥青，只照得见最脆弱的裂纹。",
       "effect_text": "暴击倍率 +0.45，暴击时击碎敌方 4 点护甲",
       "effects": [
-        { "type": "add_crit_mult", "value": 0.45 },
-        { "type": "crit_shred_armor", "value": 4 }
+        {
+          "type": "add_crit_mult",
+          "value": 0.45
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 4
+        }
       ]
     },
     {
       "id": "pas_tide_lantern",
       "name": "潮汐提灯",
       "rarity": "orange",
-      "archetypes": ["control", "armor"],
+      "archetypes": [
+        "dot",
+        "corrupt"
+      ],
       "icon": "",
       "glyph": "汐",
       "flavor": "灯芯随着潮水声一明一灭，每次拖住敌人都会回敬你一口喘息。",
       "effect_text": "每成功推迟敌方行动累计 3 次，回复 4 点生命并获得 6 点护甲",
-      "effects": [{ "type": "on_delay_heal_armor", "every": 3, "heal": 4, "armor": 6 }]
+      "effects": [
+        {
+          "type": "on_delay_heal_armor",
+          "every": 3,
+          "heal": 4,
+          "armor": 6
+        }
+      ]
     },
     {
       "id": "pas_flesh_ledger",
       "name": "血墨账簿",
       "rarity": "orange",
-      "archetypes": ["rapid", "crit", "dot"],
+      "archetypes": [
+        "greed",
+        "blood"
+      ],
       "icon": "",
       "glyph": "账",
       "flavor": "口袋里的硬币越多，纸页上自动浮出的赔率就越偏袒你。",
       "effect_text": "每持有 50 枚旧铜币，总伤害 +8%（最多 +32%）",
-      "effects": [{ "type": "coins_to_damage", "step": 50, "bonus": 0.08, "cap": 0.32 }]
+      "effects": [
+        {
+          "type": "coins_to_damage",
+          "step": 50,
+          "bonus": 0.08,
+          "cap": 0.32
+        }
+      ]
     },
     {
       "id": "pas_outer_echo",
       "name": "门外回响",
       "rarity": "red",
-      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "archetypes": [
+        "salvo",
+        "chain_echo"
+      ],
       "icon": "",
       "glyph": "外",
       "flavor": "当你快撑不住时，门外某个比房东更早的存在开始替你扣动扳机。",
       "effect_text": "生命低于 50% 时总伤害 ×1.35、间隔 ×0.85 且每次开火获 4 点护甲",
-      "effects": [{ "type": "low_hp_frenzy", "ratio": 0.5, "dmg_mul": 1.35, "ivl_mul": 0.85, "armor": 4 }]
+      "effects": [
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.5,
+          "dmg_mul": 1.35,
+          "ivl_mul": 0.85,
+          "armor": 4
+        }
+      ]
+    },
+    {
+      "id": "pas_coin_purse",
+      "name": "瘪铜钱袋",
+      "rarity": "white",
+      "archetypes": [
+        "greed",
+        "rapid"
+      ],
+      "flavor": "哪怕只装了两枚旧铜币，摸起来也让人安心。",
+      "effect_text": "击杀敌人额外 +5 旧铜币；每 50 铜币伤害 +4%（上限 +16%）。",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 5
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 50,
+          "bonus": 0.04,
+          "cap": 0.16
+        }
+      ],
+      "icon": "pas_coin_purse",
+      "glyph": "袋"
+    },
+    {
+      "id": "pas_cotton_swab_blood",
+      "name": "蘸血棉球",
+      "rarity": "white",
+      "archetypes": [
+        "blood",
+        "armor"
+      ],
+      "flavor": "塞在西装口袋角落里，微微散发铁锈气。",
+      "effect_text": "命中附带 3% 吸血，最大生命 +8。",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.03
+        },
+        {
+          "type": "max_hp_bonus",
+          "value": 8
+        }
+      ],
+      "icon": "pas_cotton_swab_blood",
+      "glyph": "棉"
+    },
+    {
+      "id": "pas_salt_flake",
+      "name": "粗盐结晶片",
+      "rarity": "white",
+      "archetypes": [
+        "corrupt",
+        "dot"
+      ],
+      "flavor": "舔起来苦得发涩，能把影子的轮廓勾出来。",
+      "effect_text": "每次开火叠 1 层深渊侵蚀，持续伤害 +1.5/秒。",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 1
+        },
+        {
+          "type": "dot_dps_bonus",
+          "value": 1.5
+        }
+      ],
+      "icon": "pas_salt_flake",
+      "glyph": "晶"
+    },
+    {
+      "id": "pas_steel_pick",
+      "name": "细钢剔针",
+      "rarity": "white",
+      "archetypes": [
+        "shred",
+        "crit"
+      ],
+      "flavor": "原本是用来挑门锁簧片的。",
+      "effect_text": "暴击率 +5%，暴击额外击碎 4 点护甲。",
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.05
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 4
+        }
+      ],
+      "icon": "pas_steel_pick",
+      "glyph": "挑"
+    },
+    {
+      "id": "pas_thistle_brooch",
+      "name": "干枯蓟草胸针",
+      "rarity": "white",
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
+      "flavor": "哪怕隔着大衣，刺也会扎进挨近的手腕。",
+      "effect_text": "受击反伤 4 点护甲反刺，开战护甲 +5。",
+      "effects": [
+        {
+          "type": "thorns_armor",
+          "flat": 4,
+          "ratio": 0.0
+        },
+        {
+          "type": "combat_start_armor",
+          "value": 5
+        }
+      ],
+      "icon": "pas_thistle_brooch",
+      "glyph": "蓟"
+    },
+    {
+      "id": "pas_ink_blotter",
+      "name": "吸水墨纸",
+      "rarity": "white",
+      "archetypes": [
+        "ritual",
+        "detonate"
+      ],
+      "flavor": "上面还印着倒写的一句房间守则。",
+      "effect_text": "每触发 1 个合成反应伤害 +8%。",
+      "effects": [
+        {
+          "type": "per_fusion_dmg",
+          "bonus": 0.08
+        }
+      ],
+      "icon": "pas_ink_blotter",
+      "glyph": "纸"
+    },
+    {
+      "id": "pas_worn_trigger_spring",
+      "name": "旧扳机簧片",
+      "rarity": "white",
+      "archetypes": [
+        "salvo",
+        "rapid"
+      ],
+      "flavor": "弹性比想象的好得多。",
+      "effect_text": "攻击间隔 ×0.93，每格连携槽伤害 +2%。",
+      "effects": [
+        {
+          "type": "mul_interval",
+          "value": 0.93
+        },
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.02
+        }
+      ],
+      "icon": "pas_worn_trigger_spring",
+      "glyph": "簧"
+    },
+    {
+      "id": "pas_abacus_ring",
+      "name": "算盘铜指环",
+      "rarity": "green",
+      "archetypes": [
+        "greed",
+        "crit"
+      ],
+      "flavor": "每敲一下，账房里某页账本就多出一行朱批。",
+      "effect_text": "击杀 +10 旧铜币，每 50 铜币伤害 +6%（上限 +24%）。",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 10
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 50,
+          "bonus": 0.06,
+          "cap": 0.24
+        }
+      ],
+      "icon": "pas_abacus_ring",
+      "glyph": "环"
+    },
+    {
+      "id": "pas_scarlet_bandage",
+      "name": "猩红绷带卷",
+      "rarity": "green",
+      "archetypes": [
+        "blood",
+        "rapid"
+      ],
+      "flavor": "越往伤口上缠，手臂挥得越不知疲倦。",
+      "effect_text": "命中小吸血 5%；生命低于 55% 时伤害 ×1.25、间隔 ×0.88。",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.05
+        },
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.55,
+          "dmg_mul": 1.25,
+          "ivl_mul": 0.88,
+          "armor": 3
+        }
+      ],
+      "icon": "pas_scarlet_bandage",
+      "glyph": "绷"
+    },
+    {
+      "id": "pas_corrupt_talcum",
+      "name": "黑潮滑石粉",
+      "rarity": "green",
+      "archetypes": [
+        "corrupt",
+        "detonate"
+      ],
+      "flavor": "扑在皮肤上会变成一层洗不掉的灰蓝纹路。",
+      "effect_text": "每次攻击叠 1 层深渊侵蚀，渊爆伤害 +25%。",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 1
+        },
+        {
+          "type": "corrupt_burst_bonus",
+          "bonus": 0.25
+        }
+      ],
+      "icon": "pas_corrupt_talcum",
+      "glyph": "粉"
+    },
+    {
+      "id": "pas_sunder_chisel",
+      "name": "破盾铜凿",
+      "rarity": "green",
+      "archetypes": [
+        "shred",
+        "execute"
+      ],
+      "flavor": "专克二楼那些硬邦邦的盐壳门房。",
+      "effect_text": "暴击额外破甲 6 点，基础伤害 +4。",
+      "effects": [
+        {
+          "type": "crit_shred_armor",
+          "value": 6
+        },
+        {
+          "type": "add_damage",
+          "value": 4
+        }
+      ],
+      "icon": "pas_sunder_chisel",
+      "glyph": "凿"
+    },
+    {
+      "id": "pas_spined_pauldrons",
+      "name": "带刺护肩",
+      "rarity": "green",
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
+      "flavor": "表面覆满生锈的铁棘，谁撞上来谁流血。",
+      "effect_text": "开战护甲 +10；受击反伤 5 + 30% 当前护甲。",
+      "effects": [
+        {
+          "type": "combat_start_armor",
+          "value": 10
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 5,
+          "ratio": 0.3
+        }
+      ],
+      "icon": "pas_spined_pauldrons",
+      "glyph": "肩"
+    },
+    {
+      "id": "pas_ritual_wax_tablet",
+      "name": "双面蜡板",
+      "rarity": "green",
+      "archetypes": [
+        "ritual",
+        "chain_echo"
+      ],
+      "flavor": "两面写着正反不同的咒文，会自己互相引燃。",
+      "effect_text": "每触发 1 个合成反应伤害 +12%，每格连携槽 +2.5% 伤害。",
+      "effects": [
+        {
+          "type": "per_fusion_dmg",
+          "bonus": 0.12
+        },
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.025
+        }
+      ],
+      "icon": "pas_ritual_wax_tablet",
+      "glyph": "板"
+    },
+    {
+      "id": "pas_bell_string",
+      "name": "铜铃拉绳",
+      "rarity": "green",
+      "archetypes": [
+        "control",
+        "armor"
+      ],
+      "flavor": "一拉就会让对面门里的东西愣一下。",
+      "effect_text": "推迟敌人时自身护甲 +4，攻击间隔 ×0.94。",
+      "effects": [
+        {
+          "type": "on_delay_armor",
+          "value": 4
+        },
+        {
+          "type": "mul_interval",
+          "value": 0.94
+        }
+      ],
+      "icon": "pas_bell_string",
+      "glyph": "绳"
+    },
+    {
+      "id": "pas_salvo_belt",
+      "name": "速装弹带",
+      "rarity": "green",
+      "archetypes": [
+        "salvo",
+        "burst"
+      ],
+      "flavor": "能把备弹整齐码成两排。",
+      "effect_text": "攻击间隔 ×0.91，基础伤害 +3。",
+      "effects": [
+        {
+          "type": "mul_interval",
+          "value": 0.91
+        },
+        {
+          "type": "add_damage",
+          "value": 3
+        }
+      ],
+      "icon": "pas_salvo_belt",
+      "glyph": "带"
+    },
+    {
+      "id": "pas_plague_vial",
+      "name": "浓疫标本瓶",
+      "rarity": "green",
+      "archetypes": [
+        "dot",
+        "detonate"
+      ],
+      "flavor": "隔着玻璃都能看见黄绿色的菌丝在爬。",
+      "effect_text": "持续伤害 +3/秒，每秒持续伤害为你恢复 2 护甲。",
+      "effects": [
+        {
+          "type": "dot_dps_bonus",
+          "value": 3.0
+        },
+        {
+          "type": "on_dot_tick_armor",
+          "value": 2
+        }
+      ],
+      "icon": "pas_plague_vial",
+      "glyph": "疫"
+    },
+    {
+      "id": "pas_greed_goblet",
+      "name": "镀金缺口杯",
+      "rarity": "blue",
+      "archetypes": [
+        "greed",
+        "burst"
+      ],
+      "flavor": "杯底积着一层刮不净的铜绿与金箔。",
+      "effect_text": "击杀 +15 旧铜币；每 40 铜币伤害 +8%（上限 +36%）。",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 15
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 40,
+          "bonus": 0.08,
+          "cap": 0.36
+        }
+      ],
+      "icon": "pas_greed_goblet",
+      "glyph": "杯"
+    },
+    {
+      "id": "pas_blood_transfusion",
+      "name": "深廊输血袋",
+      "rarity": "blue",
+      "archetypes": [
+        "blood",
+        "execute"
+      ],
+      "flavor": "里面的血是冷的，但打在身上却能把魂拉回来。",
+      "effect_text": "吸血 +7%，生命低于 50% 时伤害 ×1.38、护甲 +5。",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.07
+        },
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.5,
+          "dmg_mul": 1.38,
+          "ivl_mul": 0.85,
+          "armor": 5
+        }
+      ],
+      "icon": "pas_blood_transfusion",
+      "glyph": "输"
+    },
+    {
+      "id": "pas_abyss_inkwell",
+      "name": "无底墨水瓶",
+      "rarity": "blue",
+      "archetypes": [
+        "corrupt",
+        "ritual"
+      ],
+      "flavor": "掉进去一根针，半天后才会落到底。",
+      "effect_text": "每发叠 2 层深渊侵蚀，渊爆伤害 +40%。",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 2
+        },
+        {
+          "type": "corrupt_burst_bonus",
+          "bonus": 0.4
+        }
+      ],
+      "icon": "pas_abyss_inkwell",
+      "glyph": "墨"
+    },
+    {
+      "id": "pas_shred_gauntlet",
+      "name": "剥甲铁手套",
+      "rarity": "blue",
+      "archetypes": [
+        "shred",
+        "crit"
+      ],
+      "flavor": "指关节处镶着三枚倒钩。",
+      "effect_text": "暴击 +10%，暴击额外破甲 9 点。",
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.1
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 9
+        }
+      ],
+      "icon": "pas_shred_gauntlet",
+      "glyph": "套"
+    },
+    {
+      "id": "pas_iron_maiden_clasp",
+      "name": "棘壁扣环",
+      "rarity": "blue",
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
+      "flavor": "合上时不发出声音，只在里面渗红印。",
+      "effect_text": "每 4 秒窃取敌人 5 护甲，反伤 7 + 45% 当前护甲。",
+      "effects": [
+        {
+          "type": "steal_armor_periodic",
+          "every_sec": 4.0,
+          "value": 5
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 7,
+          "ratio": 0.45
+        }
+      ],
+      "icon": "pas_iron_maiden_clasp",
+      "glyph": "棘"
+    },
+    {
+      "id": "pas_fusion_astrolabe",
+      "name": "秘仪浑天仪",
+      "rarity": "blue",
+      "archetypes": [
+        "ritual",
+        "chain_echo"
+      ],
+      "flavor": "四个铜环各自朝不同方位缓慢转动。",
+      "effect_text": "每触发 1 个合成反应伤害 +18%，连携槽每格 +4% 伤害。",
+      "effects": [
+        {
+          "type": "per_fusion_dmg",
+          "bonus": 0.18
+        },
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.04
+        }
+      ],
+      "icon": "pas_fusion_astrolabe",
+      "glyph": "仪"
+    },
+    {
+      "id": "pas_chime_of_slumber",
+      "name": "沉眠编钟片",
+      "rarity": "blue",
+      "archetypes": [
+        "control",
+        "armor"
+      ],
+      "flavor": "每次敌人的脚步一慢，你身上的铁甲就紧一圈。",
+      "effect_text": "每推迟 3 次回血 6 并护甲 +10；每次推迟护甲 +4。",
+      "effects": [
+        {
+          "type": "on_delay_heal_armor",
+          "every": 3,
+          "heal": 6,
+          "armor": 10
+        },
+        {
+          "type": "on_delay_armor",
+          "value": 4
+        }
+      ],
+      "icon": "pas_chime_of_slumber",
+      "glyph": "钟"
+    },
+    {
+      "id": "pas_ambush_coat",
+      "name": "夜巡长风衣",
+      "rarity": "blue",
+      "archetypes": [
+        "burst",
+        "execute"
+      ],
+      "flavor": "刚进房门那一瞬，衣摆下藏着的枪先响。",
+      "effect_text": "每战首击伤害 ×1.85 并推迟敌人 0.45 秒。",
+      "effects": [
+        {
+          "type": "first_shot_double",
+          "mul": 1.85,
+          "delay": 0.45
+        }
+      ],
+      "icon": "pas_ambush_coat",
+      "glyph": "衣"
+    },
+    {
+      "id": "pas_mirror_calibrator",
+      "name": "双面校准仪",
+      "rarity": "blue",
+      "archetypes": [
+        "crit",
+        "salvo"
+      ],
+      "flavor": "让每次爆裂都多拐一个角度。",
+      "effect_text": "暴击倍率 +0.45x，对诡异/精英/Boss 伤害 ×1.20。",
+      "effects": [
+        {
+          "type": "add_crit_mult",
+          "value": 0.45
+        },
+        {
+          "type": "mul_damage_vs_tag",
+          "tag": "eldritch",
+          "value": 1.2
+        }
+      ],
+      "icon": "pas_mirror_calibrator",
+      "glyph": "校"
+    },
+    {
+      "id": "pas_floor_survey_map",
+      "name": "加深平面蓝图",
+      "rarity": "blue",
+      "archetypes": [
+        "chain_echo",
+        "armor"
+      ],
+      "flavor": "每往下一层，墨线就自己多长出两间虚空房。",
+      "effect_text": "每深入 1 层，基础伤害 +5、开战护甲 +6。",
+      "effects": [
+        {
+          "type": "floor_scaling_bonus",
+          "damage": 5,
+          "armor": 6
+        }
+      ],
+      "icon": "pas_floor_survey_map",
+      "glyph": "图"
+    },
+    {
+      "id": "pas_crimson_contract",
+      "name": "猩红契约书",
+      "rarity": "purple",
+      "archetypes": [
+        "blood",
+        "burst"
+      ],
+      "flavor": "签字的地方已经用红线缝死了。",
+      "effect_text": "吸血 +10%；半血以下伤害 ×1.52，攻击间隔 ×0.80。",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.1
+        },
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.5,
+          "dmg_mul": 1.52,
+          "ivl_mul": 0.8,
+          "armor": 8
+        }
+      ],
+      "icon": "pas_crimson_contract",
+      "glyph": "契"
+    },
+    {
+      "id": "pas_whispering_tome",
+      "name": "低语魔导残典",
+      "rarity": "purple",
+      "archetypes": [
+        "corrupt",
+        "detonate"
+      ],
+      "flavor": "书页翻过的时候像有人贴着耳朵换气。",
+      "effect_text": "每次攻击叠 3 层侵蚀，渊爆伤害 +55%。",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 3
+        },
+        {
+          "type": "corrupt_burst_bonus",
+          "bonus": 0.55
+        }
+      ],
+      "icon": "pas_whispering_tome",
+      "glyph": "典"
+    },
+    {
+      "id": "pas_golden_idol",
+      "name": "熔金无面偶",
+      "rarity": "purple",
+      "archetypes": [
+        "greed",
+        "execute"
+      ],
+      "flavor": "沉甸甸的，眼眶里嵌着两枚真铜币。",
+      "effect_text": "击杀 +24 旧铜币；每 40 铜币伤害 +10%（上限 +55%）。",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 24
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 40,
+          "bonus": 0.1,
+          "cap": 0.55
+        }
+      ],
+      "icon": "pas_golden_idol",
+      "glyph": "偶"
+    },
+    {
+      "id": "pas_armor_eater_worm",
+      "name": "噬甲寄生虫",
+      "rarity": "purple",
+      "archetypes": [
+        "shred",
+        "armor"
+      ],
+      "flavor": "专吃铁锈和盐壳，吃饱了就盘在你的袖口上。",
+      "effect_text": "每 3.5 秒窃取 8 护甲，暴击额外破甲 12 点。",
+      "effects": [
+        {
+          "type": "steal_armor_periodic",
+          "every_sec": 3.5,
+          "value": 8
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 12
+        }
+      ],
+      "icon": "pas_armor_eater_worm",
+      "glyph": "虫"
+    },
+    {
+      "id": "pas_thorns_relic_crown",
+      "name": "荆棘残冕",
+      "rarity": "purple",
+      "archetypes": [
+        "thorns",
+        "armor"
+      ],
+      "flavor": "戴上去会流下两道淡淡的铁锈印。",
+      "effect_text": "开战护甲 +18；受击反伤 12 + 65% 当前护甲。",
+      "effects": [
+        {
+          "type": "combat_start_armor",
+          "value": 18
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 12,
+          "ratio": 0.65
+        }
+      ],
+      "icon": "pas_thorns_relic_crown",
+      "glyph": "冕"
+    },
+    {
+      "id": "pas_polyglot_slab",
+      "name": "三语石板残块",
+      "rarity": "purple",
+      "archetypes": [
+        "ritual",
+        "chain_echo"
+      ],
+      "flavor": "同一段话在三条缝里各用一种失传文字再写了一遍。",
+      "effect_text": "每触发 1 个合成反应伤害 +22%；每格连携槽伤害 +5%。",
+      "effects": [
+        {
+          "type": "per_fusion_dmg",
+          "bonus": 0.22
+        },
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.05
+        }
+      ],
+      "icon": "pas_polyglot_slab",
+      "glyph": "石"
+    },
+    {
+      "id": "pas_execution_monocle",
+      "name": "断罪单片镜",
+      "rarity": "purple",
+      "archetypes": [
+        "crit",
+        "execute"
+      ],
+      "flavor": "镜片会自动对准最先溃烂的伤口。",
+      "effect_text": "暴击率 +14%，暴击倍率 +0.60x。",
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.14
+        },
+        {
+          "type": "add_crit_mult",
+          "value": 0.6
+        }
+      ],
+      "icon": "pas_execution_monocle",
+      "glyph": "镜"
+    },
+    {
+      "id": "pas_living_bile_heart",
+      "name": "活体毒胆",
+      "rarity": "purple",
+      "archetypes": [
+        "dot",
+        "detonate"
+      ],
+      "flavor": "每隔三秒就会鼓胀一次，渗出墨绿酸液。",
+      "effect_text": "持续伤害 +6/秒且每秒再成长 +1.5，毒伤跳一次 +3 护甲。",
+      "effects": [
+        {
+          "type": "dot_dps_bonus",
+          "value": 6.0
+        },
+        {
+          "type": "dot_ramp",
+          "value": 1.5
+        },
+        {
+          "type": "on_dot_tick_armor",
+          "value": 3
+        }
+      ],
+      "icon": "pas_living_bile_heart",
+      "glyph": "胆"
+    },
+    {
+      "id": "pas_elder_corrupt_crown",
+      "name": "黄昏侵蚀之冠",
+      "rarity": "orange",
+      "archetypes": [
+        "corrupt",
+        "ritual"
+      ],
+      "flavor": "戴上后走廊墙纸上的纹理全都会朝你弯腰。",
+      "effect_text": "每次开火叠 4 层侵蚀，渊爆伤害 +75%，总伤害 ×1.18。",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 4
+        },
+        {
+          "type": "corrupt_burst_bonus",
+          "bonus": 0.75
+        },
+        {
+          "type": "mul_damage",
+          "value": 1.18
+        }
+      ],
+      "icon": "pas_elder_corrupt_crown",
+      "glyph": "冠"
+    },
+    {
+      "id": "pas_blood_chalice_king",
+      "name": "血潮圣杯",
+      "rarity": "orange",
+      "archetypes": [
+        "blood",
+        "armor"
+      ],
+      "flavor": "里面的血永远保持三十七度，喝不完也泼不干。",
+      "effect_text": "吸血 +14%，最大生命 +30，低血时伤害 ×1.60。",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.14
+        },
+        {
+          "type": "max_hp_bonus",
+          "value": 30
+        },
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.55,
+          "dmg_mul": 1.6,
+          "ivl_mul": 0.8,
+          "armor": 10
+        }
+      ],
+      "icon": "pas_blood_chalice_king",
+      "glyph": "爵"
+    },
+    {
+      "id": "pas_merchant_of_abyss",
+      "name": "深廊掌柜印",
+      "rarity": "orange",
+      "archetypes": [
+        "greed",
+        "salvo"
+      ],
+      "flavor": "盖过章的钱币甚至能在没有门的地方买通墙壁。",
+      "effect_text": "击杀 +35 旧铜币；每 35 铜币伤害 +12%（上限 +72%）。",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 35
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 35,
+          "bonus": 0.12,
+          "cap": 0.72
+        }
+      ],
+      "icon": "pas_merchant_of_abyss",
+      "glyph": "印"
+    },
+    {
+      "id": "pas_tenfold_loom_shuttle",
+      "name": "十重织梭",
+      "rarity": "orange",
+      "archetypes": [
+        "chain_echo",
+        "salvo"
+      ],
+      "flavor": "梭头拉出九条发亮的丝线，把整条连携链拧成一股。",
+      "effect_text": "每个连携槽使总伤害 +8%，攻击间隔 ×0.84。",
+      "effects": [
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.08
+        },
+        {
+          "type": "mul_interval",
+          "value": 0.84
+        }
+      ],
+      "icon": "pas_tenfold_loom_shuttle",
+      "glyph": "梭"
+    },
+    {
+      "id": "pas_eternal_bastion",
+      "name": "永夜铁壁徽",
+      "rarity": "orange",
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
+      "flavor": "所有砸在上面的一击，最后都会十倍压回门内。",
+      "effect_text": "单次受击不超过最大生命 15%；反伤 18 + 80% 当前护甲。",
+      "effects": [
+        {
+          "type": "incoming_damage_cap_ratio",
+          "value": 0.15
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 18,
+          "ratio": 0.8
+        }
+      ],
+      "icon": "pas_eternal_bastion",
+      "glyph": "堡"
+    },
+    {
+      "id": "pas_temporal_pendulum",
+      "name": "凝时圣摆",
+      "rarity": "orange",
+      "archetypes": [
+        "control",
+        "rapid"
+      ],
+      "flavor": "钟摆往左荡时世界减速，往右荡时你自己提速。",
+      "effect_text": "推迟回血 8 + 护甲 14，间隔 ×0.82。",
+      "effects": [
+        {
+          "type": "on_delay_heal_armor",
+          "every": 2,
+          "heal": 8,
+          "armor": 14
+        },
+        {
+          "type": "mul_interval",
+          "value": 0.82
+        }
+      ],
+      "icon": "pas_temporal_pendulum",
+      "glyph": "摆"
+    },
+    {
+      "id": "pas_sunder_star_shard",
+      "name": "碎星银刃",
+      "rarity": "orange",
+      "archetypes": [
+        "shred",
+        "execute"
+      ],
+      "flavor": "哪怕是外神的甲壳，在这块冷银前也会龟裂。",
+      "effect_text": "暴击 +16%、暴击破甲 +18，对诡异单位伤害 ×1.30。",
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.16
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 18
+        },
+        {
+          "type": "mul_damage_vs_tag",
+          "tag": "eldritch",
+          "value": 1.3
+        }
+      ],
+      "icon": "pas_sunder_star_shard",
+      "glyph": "银"
+    },
+    {
+      "id": "pas_grand_ritual_seal",
+      "name": "大仪式印玺",
+      "rarity": "orange",
+      "archetypes": [
+        "ritual",
+        "burst"
+      ],
+      "flavor": "印泥里混了三层的盐水与炭灰。",
+      "effect_text": "每触发 1 个合成反应伤害 +30%，首击伤害 ×2.1。",
+      "effects": [
+        {
+          "type": "per_fusion_dmg",
+          "bonus": 0.3
+        },
+        {
+          "type": "first_shot_double",
+          "mul": 2.1,
+          "delay": 0.45
+        }
+      ],
+      "icon": "pas_grand_ritual_seal",
+      "glyph": "玺"
+    },
+    {
+      "id": "pas_abyssal_plague_core",
+      "name": "渊毒母腺",
+      "rarity": "orange",
+      "archetypes": [
+        "dot",
+        "detonate"
+      ],
+      "flavor": "它会自己呼吸，把周围所有腐水都吸进射出的子弹里。",
+      "effect_text": "持续伤害 +10/秒、每跳成长 +2.5，毒伤跳动回 4 护甲。",
+      "effects": [
+        {
+          "type": "dot_dps_bonus",
+          "value": 10.0
+        },
+        {
+          "type": "dot_ramp",
+          "value": 2.5
+        },
+        {
+          "type": "on_dot_tick_armor",
+          "value": 4
+        }
+      ],
+      "icon": "pas_abyssal_plague_core",
+      "glyph": "腺"
+    },
+    {
+      "id": "pas_outer_truth_shard",
+      "name": "真知之壁碎片",
+      "rarity": "red",
+      "archetypes": [
+        "corrupt",
+        "chain_echo"
+      ],
+      "flavor": "只是看懂了其中一条纹路，世界的结构就在你眼前崩开缝隙。",
+      "effect_text": "每发叠 5 层侵蚀、渊爆 +110%，每格连携槽 +9% 伤害！",
+      "effects": [
+        {
+          "type": "apply_corrupt",
+          "value": 5
+        },
+        {
+          "type": "corrupt_burst_bonus",
+          "bonus": 1.1
+        },
+        {
+          "type": "chain_length_dmg",
+          "per_slot": 0.09
+        }
+      ],
+      "icon": "pas_outer_truth_shard",
+      "glyph": "真"
+    },
+    {
+      "id": "pas_immortal_blood_core",
+      "name": "不熄心核",
+      "rarity": "red",
+      "archetypes": [
+        "blood",
+        "burst"
+      ],
+      "flavor": "已经从胸腔里取出来了，却依然在用两倍的速度跳动。",
+      "effect_text": "吸血 +18%，最大生命 +45，低血时伤害 ×1.85、间隔 ×0.75！",
+      "effects": [
+        {
+          "type": "lifesteal_ratio",
+          "ratio": 0.18
+        },
+        {
+          "type": "max_hp_bonus",
+          "value": 45
+        },
+        {
+          "type": "low_hp_frenzy",
+          "ratio": 0.65,
+          "dmg_mul": 1.85,
+          "ivl_mul": 0.75,
+          "armor": 14
+        }
+      ],
+      "icon": "pas_immortal_blood_core",
+      "glyph": "核"
+    },
+    {
+      "id": "pas_vault_of_stars",
+      "name": "星库秘钥总串",
+      "rarity": "red",
+      "archetypes": [
+        "greed",
+        "ritual"
+      ],
+      "flavor": "每把钥匙对应的房间都不在地图上，却都能吐出旧铜币。",
+      "effect_text": "击杀 +50 旧铜币；每 30 铜币伤害 +15%（上限 +105%）！",
+      "effects": [
+        {
+          "type": "coins_on_kill",
+          "value": 50
+        },
+        {
+          "type": "coins_to_damage",
+          "step": 30,
+          "bonus": 0.15,
+          "cap": 1.05
+        }
+      ],
+      "icon": "pas_vault_of_stars",
+      "glyph": "钥"
+    },
+    {
+      "id": "pas_nameless_aegis",
+      "name": "无名外神之盾",
+      "rarity": "red",
+      "archetypes": [
+        "armor",
+        "thorns"
+      ],
+      "flavor": "没有名字，也没有边缘，砸上去的拳头只会砸在它自己的倒影上。",
+      "effect_text": "单次受击上限 10% 生命，开战 +30 甲，反伤 25 + 110% 护甲！",
+      "effects": [
+        {
+          "type": "incoming_damage_cap_ratio",
+          "value": 0.1
+        },
+        {
+          "type": "combat_start_armor",
+          "value": 30
+        },
+        {
+          "type": "thorns_armor",
+          "flat": 25,
+          "ratio": 1.1
+        }
+      ],
+      "icon": "pas_nameless_aegis",
+      "glyph": "壁"
+    },
+    {
+      "id": "pas_omni_crit_eye",
+      "name": "终焉贯通之眼",
+      "rarity": "red",
+      "archetypes": [
+        "crit",
+        "execute"
+      ],
+      "flavor": "无论躲在多少道门后面，致命一击的线早就穿过来了。",
+      "effect_text": "暴击 +25%、爆伤 +0.90x，暴击破甲 +22，全伤害 ×1.28！",
+      "effects": [
+        {
+          "type": "add_crit",
+          "value": 0.25
+        },
+        {
+          "type": "add_crit_mult",
+          "value": 0.9
+        },
+        {
+          "type": "crit_shred_armor",
+          "value": 22
+        },
+        {
+          "type": "mul_damage",
+          "value": 1.28
+        }
+      ],
+      "icon": "pas_omni_crit_eye",
+      "glyph": "眼"
+    },
+    {
+      "id": "pas_clockwork_god_heart",
+      "name": "逆钟主宰芯",
+      "rarity": "red",
+      "archetypes": [
+        "rapid",
+        "salvo"
+      ],
+      "flavor": "原本停摆在第三层尽头的那枚发条，如今严丝合缝嵌在你的腕表里。",
+      "effect_text": "攻击间隔 ×0.72，全伤害 ×1.30，每次推迟回血 10 并护甲 +16！",
+      "effects": [
+        {
+          "type": "mul_interval",
+          "value": 0.72
+        },
+        {
+          "type": "mul_damage",
+          "value": 1.3
+        },
+        {
+          "type": "on_delay_heal_armor",
+          "every": 2,
+          "heal": 10,
+          "armor": 16
+        }
+      ],
+      "icon": "pas_clockwork_god_heart",
+      "glyph": "芯"
     }
   ]
 }

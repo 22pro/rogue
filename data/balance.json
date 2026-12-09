@@ -2,7 +2,7 @@
   "_note": "深廊调查第一版测试切片平衡配置：6阶稀有度、5大流派、旧铜币商店与祭坛升级轨道。",
   "player_max_hp": 100,
   "passive_equip_cap": 6,
-  "link_hold_cap": 10,
+  "link_hold_cap": 14,
   "passive_hold_cap": 8,
   "crit_cap": 0.85,
   "crit_multiplier": 2.0,
@@ -25,10 +25,21 @@
   },
   "archetypes": {
     "rapid": "高频速射",
+    "salvo": "多发齐射",
     "crit": "弱点暴击",
+    "execute": "残血处决",
+    "burst": "首击核爆",
     "dot": "盐蚀腐化",
+    "detonate": "腐化引爆",
     "control": "时序压制",
-    "armor": "甲壳反制"
+    "armor": "甲壳铁壁",
+    "thorns": "倒刺反伤",
+    "shred": "破甲穿刺",
+    "chain_echo": "回声增幅",
+    "ritual": "仪式合成",
+    "blood": "燃血狂潮",
+    "greed": "铜币商道",
+    "corrupt": "深渊污染"
   },
   "rarity_weights_by_context": {
     "1_early": { "white": 55, "green": 35, "blue": 10, "purple": 0, "orange": 0, "red": 0 },

@@ -13,6 +13,8 @@ var balance := {}
 var weapon_list: Array = []
 var link_list: Array = []
 var passive_list: Array = []
+var enemy_list: Array = []
+var aberrations_by_base := {}
 var errors: PackedStringArray = []
 
 const ICON_DIR := "res://assets/icons/"
@@ -24,10 +26,21 @@ const OPTIONAL_ICON_ALIASES := {
 
 const VALID_ARCHETYPES := {
 	"rapid": true,
+	"salvo": true,
 	"crit": true,
+	"execute": true,
+	"burst": true,
 	"dot": true,
+	"detonate": true,
 	"control": true,
 	"armor": true,
+	"thorns": true,
+	"shred": true,
+	"chain_echo": true,
+	"ritual": true,
+	"blood": true,
+	"greed": true,
+	"corrupt": true,
 }
 
 const EFFECT_TYPES := {
@@ -53,6 +66,14 @@ const EFFECT_TYPES := {
 	"conditional_vs_dot_bonus": true,
 	"execute_missing_hp": true,
 	"scale_by_left_slots": true,
+	"apply_corrupt": true,
+	"corrupt_burst_bonus": true,
+	"blood_sacrifice": true,
+	"lifesteal_ratio": true,
+	"shred_bonus_dmg": true,
+	"first_shot_bonus": true,
+	"coins_on_kill": true,
+	"per_fusion_dmg": true,
 	"max_hp_bonus": true,
 	"combat_start_armor": true,
 	"dot_dps_bonus": true,
@@ -90,10 +111,19 @@ func load_all() -> void:
 	weapon_list = weapon_doc.get("items", [])
 	link_list = link_doc.get("items", [])
 	passive_list = passive_doc.get("items", [])
+	enemy_list = enemy_doc.get("items", [])
 	weapons = _index(weapon_list)
 	links = _index(link_list)
 	passives = _index(passive_list)
-	enemies = _index(enemy_doc.get("items", []))
+	enemies = _index(enemy_list)
+	aberrations_by_base = {}
+	for e in enemy_list:
+		if bool(e.get("is_aberration", false)):
+			var base_id := str(e.get("base_enemy_id", ""))
+			if base_id != "":
+				if not aberrations_by_base.has(base_id):
+					aberrations_by_base[base_id] = []
+				(aberrations_by_base[base_id] as Array).append(e)
 	rooms = {}
 	floor_sizes = {}
 	for room_row in room_doc.get("items", []):
@@ -118,6 +148,10 @@ func passive(id: String) -> Dictionary:
 
 func enemy(id: String) -> Dictionary:
 	return enemies.get(id, {})
+
+
+func aberrations_for(base_enemy_id: String) -> Array:
+	return aberrations_by_base.get(base_enemy_id, [])
 
 
 func weapons_by_warehouse_tier(allow_mid: bool) -> Array:
@@ -290,20 +324,58 @@ func _read(path: String) -> Dictionary:
 
 
 func _validate() -> void:
-	if weapon_list.size() < 20:
-		errors.append("武器数量不足（当前 %d）" % weapon_list.size())
-	if link_list.size() < 30:
-		errors.append("连携数量不足（当前 %d）" % link_list.size())
-	if passive_list.size() < 26:
-		errors.append("被动数量不足（当前 %d）" % passive_list.size())
+	if weapon_list.size() < 32:
+		errors.append("武器数量不足 32（当前 %d）" % weapon_list.size())
+	if link_list.size() < 90:
+		errors.append("连携数量不足 90（当前 %d）" % link_list.size())
+	if passive_list.size() < 75:
+		errors.append("被动数量不足 75（当前 %d）" % passive_list.size())
+	if fusions.size() < 16:
+		errors.append("仪式合成反应不足 16（当前 %d）" % fusions.size())
+	var w_arch := {}
+	var l_arch := {}
+	var p_arch := {}
 	for w in weapon_list:
 		var wid := str(w.get("id", ""))
 		if not LootSystem.RARITY_ORDER.has(str(w.get("rarity", ""))):
 			errors.append("武器稀有度非法：%s" % wid)
 		var slots := int(w.get("link_slots", 0))
-		if slots < 3 or slots > 6:
-			errors.append("武器槽位数超出 3~6 范围：%s (%d)" % [wid, slots])
+		if slots < 4 or slots > 10:
+			errors.append("武器槽位数超出 4~10 范围：%s (%d)" % [wid, slots])
 		_check_archetypes(wid, w.get("archetypes", []))
+		for a in w.get("archetypes", []):
+			w_arch[str(a)] = true
+	for item in link_list:
+		for a in item.get("archetypes", []):
+			l_arch[str(a)] = true
+	for item in passive_list:
+		for a in item.get("archetypes", []):
+			p_arch[str(a)] = true
+	for ak in LootSystem.ARCHETYPE_KEYS:
+		if not w_arch.has(ak) or not l_arch.has(ak) or not p_arch.has(ak):
+			errors.append("流派 %s 缺少武器/连携/被动覆盖" % ak)
+	var base_sprites := {}
+	var ab_count := 0
+	var og_count := 0
+	for e in enemy_list:
+		var eid := str(e.get("id", ""))
+		var sp := str(e.get("sprite", ""))
+		if sp != "" and not FileAccess.file_exists("res://assets/sprites/%s.png" % sp):
+			errors.append("敌人精灵不存在：%s (%s)" % [sp, eid])
+		if bool(e.get("is_aberration", false)):
+			ab_count += 1
+			if not enemies.has(str(e.get("base_enemy_id", ""))):
+				errors.append("异形体缺少原体：%s" % eid)
+		elif e.get("tags", []).has("outer_god"):
+			og_count += 1
+		elif sp != "":
+			base_sprites[sp] = true
+	if base_sprites.size() < 20:
+		errors.append("基础敌人独立外形不足 20（当前 %d）" % base_sprites.size())
+	if ab_count < 15:
+		errors.append("异形体数量不足 15（当前 %d）" % ab_count)
+	if og_count != 3:
+		errors.append("终局外神应为 3（当前 %d）" % og_count)
 	for collection in [link_list, passive_list]:
 		for item in collection:
 			var iid := str(item.get("id", ""))

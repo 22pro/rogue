@@ -1,5 +1,5 @@
 {
-  "_note": "1-3层完整敌人表（经节奏实测校准：第1层普通战约10-15s，精英战约18-24s，Boss战约20-30s；全3层通关总时长约20-28分钟）。",
+  "_note": "22 原体敌人（覆盖 20 张独立敌怪精灵，无白板）+ 16 个同外形异形体 + 3 尊终局外神（共 41 条）。",
   "items": [
     {
       "id": "enemy_mold_guest",
@@ -9,8 +9,14 @@
       "attack_interval": 1.9,
       "armor": 0,
       "tags": [],
-      "special_text": "湿冷的旧住客，动作迟缓，没有额外花招。",
-      "scripts": []
+      "special_text": "湿冷的旧住客，命中会沾染霉斑让你下次出手延后 0.05 秒。",
+      "scripts": [
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.05
+        }
+      ],
+      "sprite": "enemy_basic_01"
     },
     {
       "id": "enemy_hall_shadow",
@@ -20,8 +26,14 @@
       "attack_interval": 1.8,
       "armor": 4,
       "tags": [],
-      "special_text": "开局带 4 点硬皮护甲。",
-      "scripts": []
+      "special_text": "贴墙游走的暗影，开战获得 4 点硬皮护甲。",
+      "scripts": [
+        {
+          "action": "combat_start_armor",
+          "value": 4
+        }
+      ],
+      "sprite": "enemy_basic_02"
     },
     {
       "id": "enemy_pantry_thing",
@@ -30,9 +42,18 @@
       "damage": 4,
       "attack_interval": 1.7,
       "armor": 6,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "每隔 6 秒，自身护甲增加 5 点。",
-      "scripts": [{ "every_sec": 6, "action": "gain_armor", "value": 5 }]
+      "scripts": [
+        {
+          "every_sec": 6,
+          "action": "gain_armor",
+          "value": 5
+        }
+      ],
+      "sprite": "enemy_basic_01"
     },
     {
       "id": "enemy_side_aisle",
@@ -41,9 +62,18 @@
       "damage": 4,
       "attack_interval": 1.6,
       "armor": 8,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "命中你之后，2 秒内你的攻击间隔变长。",
-      "scripts": [{ "action": "on_hit_player_interval_mul", "value": 1.08, "duration": 2 }]
+      "scripts": [
+        {
+          "action": "on_hit_player_interval_mul",
+          "value": 1.08,
+          "duration": 2
+        }
+      ],
+      "sprite": "enemy_basic_02"
     },
     {
       "id": "elite_white_glove",
@@ -52,9 +82,20 @@
       "damage": 5,
       "attack_interval": 1.42,
       "armor": 14,
-      "tags": ["eldritch", "elite"],
+      "tags": [
+        "eldritch",
+        "elite"
+      ],
       "special_text": "精英 · 诡异。每隔 8 秒鞠躬，你接下来 2 次攻击的伤害会被压低。",
-      "scripts": [{ "every_sec": 8, "action": "debuff_player_damage_mul", "value": 0.72, "hits": 2 }]
+      "scripts": [
+        {
+          "every_sec": 8,
+          "action": "debuff_player_damage_mul",
+          "value": 0.72,
+          "hits": 2
+        }
+      ],
+      "sprite": "elite_white_glove_waiter_bright"
     },
     {
       "id": "enemy_floor1_stage6",
@@ -65,8 +106,14 @@
       "armor": 10,
       "tags": [],
       "special_text": "命中时使你下一次开火的伤害乘 0.92。",
-      "scripts": [{ "action": "on_hit_next_fire_damage_mul", "value": 0.92 }],
-      "floor": 1
+      "scripts": [
+        {
+          "action": "on_hit_next_fire_damage_mul",
+          "value": 0.92
+        }
+      ],
+      "floor": 1,
+      "sprite": "enemy_floor1_stage6"
     },
     {
       "id": "enemy_floor1_stage7",
@@ -77,8 +124,14 @@
       "armor": 10,
       "tags": [],
       "special_text": "命中时将你下一次出手延后 0.12 秒。",
-      "scripts": [{ "action": "on_hit_delay_player_next", "value": 0.12 }],
-      "floor": 1
+      "scripts": [
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.12
+        }
+      ],
+      "floor": 1,
+      "sprite": "enemy_floor1_stage7"
     },
     {
       "id": "enemy_floor1_stage8",
@@ -87,10 +140,19 @@
       "damage": 6,
       "attack_interval": 1.42,
       "armor": 12,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "诡异。每隔 7 秒，自身护甲增加 6 点。",
-      "scripts": [{ "every_sec": 7, "action": "gain_armor", "value": 6 }],
-      "floor": 1
+      "scripts": [
+        {
+          "every_sec": 7,
+          "action": "gain_armor",
+          "value": 6
+        }
+      ],
+      "floor": 1,
+      "sprite": "enemy_floor1_stage8"
     },
     {
       "id": "enemy_floor1_stage9",
@@ -99,10 +161,18 @@
       "damage": 6,
       "attack_interval": 1.38,
       "armor": 12,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "诡异。开战时额外获得 8 点护甲。",
-      "scripts": [{ "action": "combat_start_armor", "value": 8 }],
-      "floor": 1
+      "scripts": [
+        {
+          "action": "combat_start_armor",
+          "value": 8
+        }
+      ],
+      "floor": 1,
+      "sprite": "enemy_floor1_stage9"
     },
     {
       "id": "boss_floor1_stage10",
@@ -111,10 +181,21 @@
       "damage": 6,
       "attack_interval": 1.32,
       "armor": 20,
-      "tags": ["eldritch", "boss"],
+      "tags": [
+        "eldritch",
+        "boss"
+      ],
       "special_text": "第一层 Boss · 诡异。生命低于 50% 后进入狂暴：伤害 ×1.18，间隔 ×0.90。",
-      "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.18, "interval_mul": 0.90 }],
-      "floor": 1
+      "scripts": [
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.18,
+          "interval_mul": 0.9
+        }
+      ],
+      "floor": 1,
+      "sprite": "boss_floor1_stage10"
     },
     {
       "id": "enemy_tide_resident",
@@ -123,10 +204,19 @@
       "damage": 5,
       "attack_interval": 1.48,
       "armor": 12,
-      "tags": ["eldritch"],
-      "special_text": "浑身渗着咸湿潮迹的旧住客。",
-      "scripts": [],
-      "floor": 2
+      "tags": [
+        "eldritch"
+      ],
+      "special_text": "浑身渗着咸湿潮迹，命中后 2 秒内使你攻击间隔 ×1.06。",
+      "scripts": [
+        {
+          "action": "on_hit_player_interval_mul",
+          "value": 1.06,
+          "duration": 2.0
+        }
+      ],
+      "floor": 2,
+      "sprite": "enemy_tide_resident"
     },
     {
       "id": "enemy_backward_servant",
@@ -135,10 +225,18 @@
       "damage": 6,
       "attack_interval": 1.42,
       "armor": 14,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "命中时把你的下一次出手延后 0.15 秒。",
-      "scripts": [{ "action": "on_hit_delay_player_next", "value": 0.15 }],
-      "floor": 2
+      "scripts": [
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.15
+        }
+      ],
+      "floor": 2,
+      "sprite": "enemy_backward_servant"
     },
     {
       "id": "enemy_multi_finger_scribe",
@@ -147,11 +245,19 @@
       "damage": 4,
       "attack_interval": 1.45,
       "armor": 16,
-      "tags": ["eldritch"],
-      "special_text": "每次行动连续攻击 2 下。",
-      "scripts": [],
+      "tags": [
+        "eldritch"
+      ],
+      "special_text": "每次行动连续划出 2 下，命中压低你下次伤害 ×0.95。",
+      "scripts": [
+        {
+          "action": "on_hit_next_fire_damage_mul",
+          "value": 0.95
+        }
+      ],
       "floor": 2,
-      "hit_count": 2
+      "hit_count": 2,
+      "sprite": "enemy_multifinger_scribe"
     },
     {
       "id": "enemy_salt_shell_nightwatch",
@@ -160,22 +266,42 @@
       "damage": 8,
       "attack_interval": 1.35,
       "armor": 20,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "每隔 7 秒，自身护甲增加 8 点。",
-      "scripts": [{ "every_sec": 7, "action": "gain_armor", "value": 8 }],
-      "floor": 2
+      "scripts": [
+        {
+          "every_sec": 7,
+          "action": "gain_armor",
+          "value": 8
+        }
+      ],
+      "floor": 2,
+      "sprite": "enemy_salt_nightwatch"
     },
     {
       "id": "elite_empty_plate_steward",
       "name": "捧空盘的执事",
       "hp": 2250,
       "damage": 9,
-      "attack_interval": 1.30,
+      "attack_interval": 1.3,
       "armor": 24,
-      "tags": ["eldritch", "elite"],
+      "tags": [
+        "eldritch",
+        "elite"
+      ],
       "special_text": "精英 · 诡异。每隔 9 秒举起空盘：你下一次攻击伤害 ×0.6。",
-      "scripts": [{ "every_sec": 9, "action": "debuff_player_damage_mul", "value": 0.6, "hits": 1 }],
-      "floor": 2
+      "scripts": [
+        {
+          "every_sec": 9,
+          "action": "debuff_player_damage_mul",
+          "value": 0.6,
+          "hits": 1
+        }
+      ],
+      "floor": 2,
+      "sprite": "elite_empty_tray_butler_clean"
     },
     {
       "id": "boss_long_table_master",
@@ -184,10 +310,21 @@
       "damage": 10,
       "attack_interval": 1.25,
       "armor": 34,
-      "tags": ["eldritch", "boss"],
+      "tags": [
+        "eldritch",
+        "boss"
+      ],
       "special_text": "第二层 Boss · 诡异。生命低于 50% 后，伤害 ×1.20，间隔 ×0.90。",
-      "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.2, "interval_mul": 0.9 }],
-      "floor": 2
+      "scripts": [
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.2,
+          "interval_mul": 0.9
+        }
+      ],
+      "floor": 2,
+      "sprite": "boss_long_table_master"
     },
     {
       "id": "enemy_late_step_shadow",
@@ -196,22 +333,38 @@
       "damage": 8,
       "attack_interval": 1.35,
       "armor": 22,
-      "tags": ["eldritch"],
-      "special_text": "你站定半晌后它才滑入房内。",
-      "scripts": [],
-      "floor": 3
+      "tags": [
+        "eldritch"
+      ],
+      "special_text": "慢了半拍的影子，开战先聚拢 10 点阴影护甲。",
+      "scripts": [
+        {
+          "action": "combat_start_armor",
+          "value": 10
+        }
+      ],
+      "floor": 3,
+      "sprite": "enemy_late_shadow"
     },
     {
       "id": "enemy_inward_facing_gatekeeper",
       "name": "脸朝里的看门人",
       "hp": 2650,
       "damage": 9,
-      "attack_interval": 1.30,
+      "attack_interval": 1.3,
       "armor": 26,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "开战时，自身护甲增加 15 点。",
-      "scripts": [{ "action": "combat_start_armor", "value": 15 }],
-      "floor": 3
+      "scripts": [
+        {
+          "action": "combat_start_armor",
+          "value": 15
+        }
+      ],
+      "floor": 3,
+      "sprite": "enemy_inward_gatekeeper"
     },
     {
       "id": "enemy_missing_segment_guide",
@@ -220,11 +373,19 @@
       "damage": 6,
       "attack_interval": 1.38,
       "armor": 24,
-      "tags": ["eldritch"],
-      "special_text": "每次行动连续攻击 2 下。",
-      "scripts": [],
+      "tags": [
+        "eldritch"
+      ],
+      "special_text": "每次行动连续攻击 2 下，命中推迟你下次出手 0.08 秒。",
+      "scripts": [
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.08
+        }
+      ],
       "hit_count": 2,
-      "floor": 3
+      "floor": 3,
+      "sprite": "enemy_short_guide"
     },
     {
       "id": "enemy_sideways_wall_thing",
@@ -233,22 +394,40 @@
       "damage": 10,
       "attack_interval": 1.25,
       "armor": 28,
-      "tags": ["eldritch"],
+      "tags": [
+        "eldritch"
+      ],
       "special_text": "命中后，你下一次开火的伤害乘 0.9。",
-      "scripts": [{ "action": "on_hit_next_fire_damage_mul", "value": 0.9 }],
-      "floor": 3
+      "scripts": [
+        {
+          "action": "on_hit_next_fire_damage_mul",
+          "value": 0.9
+        }
+      ],
+      "floor": 3,
+      "sprite": "enemy_sideways_wall"
     },
     {
       "id": "elite_empty_cuff_master_of_ceremonies",
       "name": "袖口空着的司仪",
       "hp": 4300,
       "damage": 11,
-      "attack_interval": 1.20,
+      "attack_interval": 1.2,
       "armor": 34,
-      "tags": ["eldritch", "elite"],
+      "tags": [
+        "eldritch",
+        "elite"
+      ],
       "special_text": "精英 · 诡异。每隔 10 秒，你下一次攻击间隔乘 1.12。",
-      "scripts": [{ "every_sec": 10, "action": "player_next_interval_mul", "value": 1.12 }],
-      "floor": 3
+      "scripts": [
+        {
+          "every_sec": 10,
+          "action": "player_next_interval_mul",
+          "value": 1.12
+        }
+      ],
+      "floor": 3,
+      "sprite": "elite_empty_cuff_master"
     },
     {
       "id": "boss_seated_below",
@@ -257,25 +436,50 @@
       "damage": 11,
       "attack_interval": 1.18,
       "armor": 36,
-      "tags": ["eldritch", "boss"],
+      "tags": [
+        "eldritch",
+        "boss"
+      ],
       "special_text": "第三层 Boss · 不可名状。生命低于 50% 后，伤害 ×1.25，间隔 ×0.88。",
-      "scripts": [{ "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.25, "interval_mul": 0.88 }],
-      "floor": 3
+      "scripts": [
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.25,
+          "interval_mul": 0.88
+        }
+      ],
+      "floor": 3,
+      "sprite": "boss_seated_below"
     },
     {
       "id": "outer_god_clockmaker",
       "name": "停摆之钟的观测者",
       "hp": 6800,
       "damage": 11,
-      "attack_interval": 1.20,
+      "attack_interval": 1.2,
       "armor": 35,
-      "tags": ["eldritch", "boss", "outer_god"],
+      "tags": [
+        "eldritch",
+        "boss",
+        "outer_god"
+      ],
       "special_text": "终局外神 · 不可名状。每隔 7 秒拨慢你的钟表（下一次间隔 ×1.18），半血后狂暴加速。",
       "scripts": [
-        { "every_sec": 7, "action": "player_next_interval_mul", "value": 1.18 },
-        { "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.22, "interval_mul": 0.88 }
+        {
+          "every_sec": 7,
+          "action": "player_next_interval_mul",
+          "value": 1.18
+        },
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.22,
+          "interval_mul": 0.88
+        }
       ],
-      "floor": 4
+      "floor": 4,
+      "sprite": "boss_seated_below"
     },
     {
       "id": "outer_god_salt_sea",
@@ -284,13 +488,27 @@
       "damage": 10,
       "attack_interval": 1.25,
       "armor": 45,
-      "tags": ["eldritch", "boss", "outer_god"],
+      "tags": [
+        "eldritch",
+        "boss",
+        "outer_god"
+      ],
       "special_text": "终局外神 · 不可名状。每隔 6 秒聚拢盐壳护甲 +10 点，半血后狂暴。",
       "scripts": [
-        { "every_sec": 6, "action": "gain_armor", "value": 10 },
-        { "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.20, "interval_mul": 0.90 }
+        {
+          "every_sec": 6,
+          "action": "gain_armor",
+          "value": 10
+        },
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.2,
+          "interval_mul": 0.9
+        }
       ],
-      "floor": 4
+      "floor": 4,
+      "sprite": "boss_long_table_master"
     },
     {
       "id": "outer_god_hollow_choir",
@@ -299,14 +517,512 @@
       "damage": 6,
       "attack_interval": 1.22,
       "armor": 35,
-      "tags": ["eldritch", "boss", "outer_god"],
+      "tags": [
+        "eldritch",
+        "boss",
+        "outer_god"
+      ],
       "hit_count": 2,
       "special_text": "终局外神 · 不可名状。每次齐声攻击 2 下，每 8 秒压低你接下来 2 次攻击伤害 ×0.7。",
       "scripts": [
-        { "every_sec": 8, "action": "debuff_player_damage_mul", "value": 0.70, "hits": 2 },
-        { "action": "enrage_below_hp", "ratio": 0.5, "damage_mul": 1.20, "interval_mul": 0.88 }
+        {
+          "every_sec": 8,
+          "action": "debuff_player_damage_mul",
+          "value": 0.7,
+          "hits": 2
+        },
+        {
+          "action": "enrage_below_hp",
+          "ratio": 0.5,
+          "damage_mul": 1.2,
+          "interval_mul": 0.88
+        }
       ],
-      "floor": 4
+      "floor": 4,
+      "sprite": "boss_floor1_stage10"
+    },
+    {
+      "id": "ab_mold_guest_spore",
+      "name": "孢殖旧住客",
+      "base_enemy_id": "enemy_mold_guest",
+      "is_aberration": true,
+      "mutation_tag": "寄生囊肿",
+      "sprite": "enemy_basic_01",
+      "sprite_tint": "#8de69a",
+      "floor": 1,
+      "hp": 132,
+      "damage": 3,
+      "attack_interval": 1.82,
+      "armor": 4,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 寄生囊肿。每 5 秒自愈 6 点生命，命中叠毒迟滞。",
+      "scripts": [
+        {
+          "every_sec": 5,
+          "action": "regen_hp",
+          "value": 6
+        },
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.07
+        }
+      ]
+    },
+    {
+      "id": "ab_hall_shadow_thorn",
+      "name": "荆棘甬道影",
+      "base_enemy_id": "enemy_hall_shadow",
+      "is_aberration": true,
+      "mutation_tag": "骨刺反甲",
+      "sprite": "enemy_basic_02",
+      "sprite_tint": "#d982b5",
+      "floor": 1,
+      "hp": 201,
+      "damage": 3,
+      "attack_interval": 1.73,
+      "armor": 8,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 骨刺反甲。开战护甲 +6，身上生满骨刺反伤每次受击 3 点。",
+      "scripts": [
+        {
+          "action": "combat_start_armor",
+          "value": 6
+        },
+        {
+          "action": "enemy_thorns",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "ab_pantry_salt_shell",
+      "name": "晶化储藏尸",
+      "base_enemy_id": "enemy_pantry_thing",
+      "is_aberration": true,
+      "mutation_tag": "盐壳反噬",
+      "sprite": "enemy_basic_01",
+      "sprite_tint": "#9bd6ff",
+      "floor": 1,
+      "hp": 268,
+      "damage": 4,
+      "attack_interval": 1.63,
+      "armor": 10,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 盐壳反噬。每 6 秒窃取你 4 点护甲化为自身硬壳。",
+      "scripts": [
+        {
+          "every_sec": 6,
+          "action": "steal_player_armor",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "ab_side_aisle_frenzy",
+      "name": "狂乱侧廊体",
+      "base_enemy_id": "enemy_side_aisle",
+      "is_aberration": true,
+      "mutation_tag": "血怒撕裂",
+      "sprite": "enemy_basic_02",
+      "sprite_tint": "#ff8780",
+      "floor": 1,
+      "hp": 353,
+      "damage": 4,
+      "attack_interval": 1.54,
+      "armor": 12,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 血怒撕裂。生命低于 50% 后分裂躁动：伤害 ×1.20，间隔 ×0.88。",
+      "scripts": [
+        {
+          "action": "split_frenzy",
+          "ratio": 0.5,
+          "damage_mul": 1.2,
+          "interval_mul": 0.88
+        }
+      ]
+    },
+    {
+      "id": "ab_white_glove_void",
+      "name": "空瞳白手套侍者",
+      "base_enemy_id": "elite_white_glove",
+      "is_aberration": true,
+      "mutation_tag": "相位护罩",
+      "sprite": "elite_white_glove_waiter_bright",
+      "sprite_tint": "#b69eff",
+      "floor": 1,
+      "hp": 806,
+      "damage": 5,
+      "attack_interval": 1.36,
+      "armor": 18,
+      "tags": [
+        "eldritch",
+        "elite",
+        "aberration"
+      ],
+      "special_text": "精英异形 · 相位护罩。生命跌破 50% 时立刻展开 25 点虚空护盾并狂暴压伤。",
+      "scripts": [
+        {
+          "action": "phase_shield",
+          "ratio": 0.5,
+          "shield": 25
+        },
+        {
+          "every_sec": 8,
+          "action": "debuff_player_damage_mul",
+          "value": 0.72,
+          "hits": 2
+        }
+      ]
+    },
+    {
+      "id": "ab_stage6_leech",
+      "name": "吸血未登记客",
+      "base_enemy_id": "enemy_floor1_stage6",
+      "is_aberration": true,
+      "mutation_tag": "汲甲反伤",
+      "sprite": "enemy_floor1_stage6",
+      "sprite_tint": "#e07090",
+      "floor": 1,
+      "hp": 479,
+      "damage": 5,
+      "attack_interval": 1.44,
+      "armor": 14,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 汲甲反伤。每 6 秒剥夺你 5 点护甲，每次受击反刺 4 点。",
+      "scripts": [
+        {
+          "every_sec": 6,
+          "action": "steal_player_armor",
+          "value": 5
+        },
+        {
+          "action": "enemy_thorns",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "ab_stage7_ash",
+      "name": "余烬冷灶厨",
+      "base_enemy_id": "enemy_floor1_stage7",
+      "is_aberration": true,
+      "mutation_tag": "余灰自愈",
+      "sprite": "enemy_floor1_stage7",
+      "sprite_tint": "#ffae70",
+      "floor": 1,
+      "hp": 570,
+      "damage": 5,
+      "attack_interval": 1.39,
+      "armor": 14,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 余灰自愈。每 5 秒吞咽炭灰回复 12 生命，命中延后你 0.12 秒。",
+      "scripts": [
+        {
+          "every_sec": 5,
+          "action": "regen_hp",
+          "value": 12
+        },
+        {
+          "action": "on_hit_delay_player_next",
+          "value": 0.12
+        }
+      ]
+    },
+    {
+      "id": "ab_stage8_mirror",
+      "name": "棱镜错号门房",
+      "base_enemy_id": "enemy_floor1_stage8",
+      "is_aberration": true,
+      "mutation_tag": "渊毒侵蚀",
+      "sprite": "enemy_floor1_stage8",
+      "sprite_tint": "#8ee0e8",
+      "floor": 1,
+      "hp": 667,
+      "damage": 6,
+      "attack_interval": 1.36,
+      "armor": 16,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 渊毒侵蚀。每 5 秒自生 8 护甲，并把黑潮毒液涂在你护甲上。",
+      "scripts": [
+        {
+          "every_sec": 5,
+          "action": "gain_armor",
+          "value": 8
+        },
+        {
+          "every_sec": 7,
+          "action": "corrupt_drain",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "ab_stage9_chitin",
+      "name": "硬壳畸变管家",
+      "base_enemy_id": "enemy_floor1_stage9",
+      "is_aberration": true,
+      "mutation_tag": "相位甲盾",
+      "sprite": "enemy_floor1_stage9",
+      "sprite_tint": "#c4a878",
+      "floor": 1,
+      "hp": 759,
+      "damage": 6,
+      "attack_interval": 1.32,
+      "armor": 16,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 相位甲盾。半血时瞬间张开 24 点硬甲并反伤 5 点。",
+      "scripts": [
+        {
+          "action": "phase_shield",
+          "ratio": 0.5,
+          "shield": 24
+        },
+        {
+          "action": "enemy_thorns",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "ab_tide_bloated",
+      "name": "胀潮畸变住客",
+      "base_enemy_id": "enemy_tide_resident",
+      "is_aberration": true,
+      "mutation_tag": "海藻再生",
+      "sprite": "enemy_tide_resident",
+      "sprite_tint": "#6cd9b8",
+      "floor": 2,
+      "hp": 1114,
+      "damage": 5,
+      "attack_interval": 1.42,
+      "armor": 16,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 海藻再生。每 5 秒回血 25 点，并汲取你 6 点护甲。",
+      "scripts": [
+        {
+          "every_sec": 5,
+          "action": "regen_hp",
+          "value": 25
+        },
+        {
+          "every_sec": 6,
+          "action": "steal_player_armor",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "ab_backward_void",
+      "name": "倒影无面仆",
+      "base_enemy_id": "enemy_backward_servant",
+      "is_aberration": true,
+      "mutation_tag": "蚀骨反刺",
+      "sprite": "enemy_backward_servant",
+      "sprite_tint": "#c794ff",
+      "floor": 2,
+      "hp": 1334,
+      "damage": 6,
+      "attack_interval": 1.36,
+      "armor": 18,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 蚀骨反刺。反伤 7 点，半血后攻击频率暴增。",
+      "scripts": [
+        {
+          "action": "enemy_thorns",
+          "value": 7
+        },
+        {
+          "action": "split_frenzy",
+          "ratio": 0.5,
+          "damage_mul": 1.18,
+          "interval_mul": 0.88
+        }
+      ]
+    },
+    {
+      "id": "ab_scribe_frenzy",
+      "name": "百指疯抄写员",
+      "base_enemy_id": "enemy_multi_finger_scribe",
+      "is_aberration": true,
+      "mutation_tag": "笔尖蚀血",
+      "sprite": "enemy_multifinger_scribe",
+      "sprite_tint": "#ff96b0",
+      "floor": 2,
+      "hp": 1667,
+      "damage": 4,
+      "attack_interval": 1.39,
+      "armor": 20,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 笔尖蚀血。每次 2 连击，且每 6 秒偷走你 8 点护甲。",
+      "scripts": [
+        {
+          "every_sec": 6,
+          "action": "steal_player_armor",
+          "value": 8
+        },
+        {
+          "action": "on_hit_next_fire_damage_mul",
+          "value": 0.92
+        }
+      ],
+      "hit_count": 2
+    },
+    {
+      "id": "ab_salt_watch_core",
+      "name": "盐核重甲巡夜",
+      "base_enemy_id": "enemy_salt_shell_nightwatch",
+      "is_aberration": true,
+      "mutation_tag": "晶盾爆发",
+      "sprite": "enemy_salt_nightwatch",
+      "sprite_tint": "#94d9ff",
+      "floor": 2,
+      "hp": 1914,
+      "damage": 8,
+      "attack_interval": 1.3,
+      "armor": 24,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 晶盾爆发。半血时凝结 55 点护盾，反伤 8 点。",
+      "scripts": [
+        {
+          "action": "phase_shield",
+          "ratio": 0.5,
+          "shield": 55
+        },
+        {
+          "action": "enemy_thorns",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "ab_plate_steward_corrupt",
+      "name": "盛渊空盘执事",
+      "base_enemy_id": "elite_empty_plate_steward",
+      "is_aberration": true,
+      "mutation_tag": "深渊侵蚀",
+      "sprite": "elite_empty_tray_butler_clean",
+      "sprite_tint": "#d475ff",
+      "floor": 2,
+      "hp": 2520,
+      "damage": 10,
+      "attack_interval": 1.25,
+      "armor": 28,
+      "tags": [
+        "eldritch",
+        "elite",
+        "aberration"
+      ],
+      "special_text": "精英异形 · 深渊侵蚀。每 6 秒以渊水侵蚀你 6 点生命（无视半甲），半血护盾 +60。",
+      "scripts": [
+        {
+          "every_sec": 6,
+          "action": "corrupt_drain",
+          "value": 6
+        },
+        {
+          "action": "phase_shield",
+          "ratio": 0.5,
+          "shield": 60
+        }
+      ]
+    },
+    {
+      "id": "ab_late_shadow_phase",
+      "name": "重叠迟步影",
+      "base_enemy_id": "enemy_late_step_shadow",
+      "is_aberration": true,
+      "mutation_tag": "裂影狂暴",
+      "sprite": "enemy_late_shadow",
+      "sprite_tint": "#9ca8ff",
+      "floor": 3,
+      "hp": 2645,
+      "damage": 9,
+      "attack_interval": 1.3,
+      "armor": 26,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 裂影狂暴。半血后彻底分裂狂怒：伤害 ×1.24、间隔 ×0.86，回血 35/5秒。",
+      "scripts": [
+        {
+          "action": "split_frenzy",
+          "ratio": 0.5,
+          "damage_mul": 1.24,
+          "interval_mul": 0.86
+        },
+        {
+          "every_sec": 5,
+          "action": "regen_hp",
+          "value": 35
+        }
+      ]
+    },
+    {
+      "id": "ab_gatekeeper_aegis",
+      "name": "反扣铁面门卫",
+      "base_enemy_id": "enemy_inward_facing_gatekeeper",
+      "is_aberration": true,
+      "mutation_tag": "渊盾荆棘",
+      "sprite": "enemy_inward_gatekeeper",
+      "sprite_tint": "#e6c17a",
+      "floor": 3,
+      "hp": 3074,
+      "damage": 10,
+      "attack_interval": 1.25,
+      "armor": 30,
+      "tags": [
+        "eldritch",
+        "aberration"
+      ],
+      "special_text": "同体异形 · 渊盾荆棘。半血张开 75 点门神铁盾，每次受击反刺 10 点！",
+      "scripts": [
+        {
+          "action": "phase_shield",
+          "ratio": 0.5,
+          "shield": 75
+        },
+        {
+          "action": "enemy_thorns",
+          "value": 10
+        }
+      ]
     }
   ]
 }

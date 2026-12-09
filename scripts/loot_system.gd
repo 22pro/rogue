@@ -2,13 +2,27 @@ class_name LootSystem
 extends RefCounted
 
 const RARITY_ORDER := ["white", "green", "blue", "purple", "orange", "red"]
-const ARCHETYPE_KEYS := ["rapid", "crit", "dot", "control", "armor"]
+const ARCHETYPE_KEYS := [
+	"rapid", "salvo", "crit", "execute", "burst", "dot", "detonate", "control",
+	"armor", "thorns", "shred", "chain_echo", "ritual", "blood", "greed", "corrupt"
+]
 const ARCHETYPE_NAMES := {
 	"rapid": "高频速射",
+	"salvo": "多发齐射",
 	"crit": "弱点暴击",
+	"execute": "残血处决",
+	"burst": "首击核爆",
 	"dot": "盐蚀腐化",
+	"detonate": "腐化引爆",
 	"control": "时序压制",
-	"armor": "甲壳反制",
+	"armor": "甲壳铁壁",
+	"thorns": "倒刺反伤",
+	"shred": "破甲穿刺",
+	"chain_echo": "回声增幅",
+	"ritual": "仪式合成",
+	"blood": "燃血狂潮",
+	"greed": "铜币商道",
+	"corrupt": "深渊污染",
 }
 
 

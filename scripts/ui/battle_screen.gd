@@ -23,6 +23,7 @@ var player_sprite: TextureRect
 var enemy_sprite: TextureRect
 var player_float_anchor: Control
 var enemy_float_anchor: Control
+var enemy_base_tint := Color.WHITE
 var chain_nodes: Array = []
 var speed_btn: Button
 
@@ -113,7 +114,8 @@ func _build() -> void:
 
 
 func _fighter_panel(is_player: bool, data: Dictionary, sprite_key: String) -> Control:
-	var panel := Kit.card(is_player, str(data.get("rarity", "")) if is_player else "")
+	var is_aber := (not is_player) and bool(data.get("is_aberration", false))
+	var panel := Kit.card(is_player, str(data.get("rarity", "")) if is_player else ("purple" if is_aber else ""))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var col := Kit.column(8)
 	var top := Kit.row(12)
@@ -140,7 +142,15 @@ func _fighter_panel(is_player: bool, data: Dictionary, sprite_key: String) -> Co
 		top.add_child(info)
 	else:
 		var info := Kit.column(4)
-		info.add_child(Kit.label(str(data.get("name", "")), 19))
+		var e_title := Kit.row(6)
+		e_title.add_child(Kit.label_fit(str(data.get("name", "")), 19))
+		if is_aber:
+			e_title.add_child(Kit.badge("异形体 · %s" % str(data.get("mutation_tag", "变异")), Color("ff8ae2")))
+			enemy_base_tint = Color(str(data.get("sprite_tint", "ffffff")))
+		else:
+			enemy_base_tint = Color.WHITE
+		spr.modulate = enemy_base_tint
+		info.add_child(e_title)
 		enemy_text = Kit.label("", 15)
 		info.add_child(enemy_text)
 		enemy_fill = _bar(info, Color("d46a62"))
@@ -156,7 +166,9 @@ func _fighter_panel(is_player: bool, data: Dictionary, sprite_key: String) -> Co
 
 func _build_chain_bar(weapon: Dictionary) -> Control:
 	var panel := Kit.card(false, "")
-	var row := Kit.row(6)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
 	chain_nodes.clear()
 	var w_badge := Kit.badge(str(weapon.get("name", "武器")), Kit.rarity_color(str(weapon.get("rarity", "white"))))
 	row.add_child(w_badge)
@@ -291,10 +303,11 @@ func _dash_sprite(spr: TextureRect, dx: float) -> void:
 func _hit_flash(spr: TextureRect, dx: float) -> void:
 	if spr == null or not is_instance_valid(spr):
 		return
+	var rest_tint := enemy_base_tint if spr == enemy_sprite else Color.WHITE
 	var tw := create_tween()
 	tw.tween_property(spr, "modulate", Color(1.4, 0.65, 0.65, 1.0), 0.05)
 	tw.parallel().tween_property(spr, "position:x", 4.0 + dx, 0.05)
-	tw.tween_property(spr, "modulate", Color.WHITE, 0.12)
+	tw.tween_property(spr, "modulate", rest_tint, 0.12)
 	tw.parallel().tween_property(spr, "position:x", 4.0, 0.12)
 
 

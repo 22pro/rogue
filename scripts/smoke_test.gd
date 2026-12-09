@@ -38,6 +38,7 @@ func _run() -> int:
 	_check_6tier_and_smart_drops(db)
 	_check_altar_constraints(db)
 	_check_floor1_10stage_and_rooms(db)
+	_check_stage_a2_content_and_mechanics(db)
 	await _check_ui_screens(db)
 
 	if failures.is_empty():
@@ -117,9 +118,9 @@ func _check_weapon_traits_and_fights(db: Content) -> void:
 	var res1 := CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
 	_check(res1.win and res1.player_hp > 80, "空装旧左轮稳定击败第1关敌人（余血 %d）" % res1.player_hp)
 
-	# 验证不同武器槽位数差异：折叠刀3格，回声喉6格
-	_check(int(db.weapon("weapon_folding_knife").link_slots) == 3, "折叠刀为 3 格连携")
-	_check(int(db.weapon("weapon_unspoken_choir").link_slots) == 6, "不可名状的回声喉为 6 格连携")
+	# 验证不同武器槽位数差异：折叠刀4格，回声喉10格
+	_check(int(db.weapon("weapon_folding_knife").link_slots) == 4, "折叠刀为 4 格连携")
+	_check(int(db.weapon("weapon_unspoken_choir").link_slots) == 10, "不可名状的回声喉为 10 格连携")
 
 	# 验证第1层 Boss（不肯交钥匙的房东）可被第1层成型构筑击败
 	var boss1 := db.enemy("boss_floor1_stage10")
@@ -252,9 +253,9 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow.phase = "prep"
 	flow.hp = flow.max_hp()
 	flow.equip_new_weapon("weapon_keymaster_lantern")
-	_check(flow.chain_slot_cap() == 6, "换上提灯后连携槽变为 6")
+	_check(flow.chain_slot_cap() == 7, "换上提灯后连携槽变为 7")
 	flow.equip_new_weapon("weapon_folding_knife")
-	_check(flow.chain_slot_cap() == 3 and flow.chain.size() <= 3, "换上3槽折叠刀自动截断链条但不丢库存")
+	_check(flow.chain_slot_cap() == 4 and flow.chain.size() <= 4, "换上4槽折叠刀自动截断链条但不丢库存")
 
 	flow.equip_new_weapon("weapon_keymaster_lantern")
 	for lid in ["link_brass_mag", "link_chapel_clasp", "link_burnt_page", "link_fishhooks"]:
@@ -273,7 +274,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow.hp = 40
 	_check(flow.rest_heal() != "" and flow.hp > 40, "休息房回血生效")
 	flow._enter_room("rest")
-	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 6, "休息房扩槽校验上限")
+	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 8, "休息房扩槽校验生效（7→8）")
 	flow._enter_room("rest")
 	_check(flow.rest_forge_weapon() != "" and flow.weapon_bonus_damage == 2, "休息房武器锻造加伤生效")
 
@@ -310,21 +311,34 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			run1.discard_link(str(run1.owned_links[0].uid))
 		while run1.over_passive_cap():
 			run1.discard_passive(str(run1.owned_passives[0].uid))
-		if run1.room_type == "boss":
+		if run1.room_type == "boss" or (run1.stage >= 6 and run1.weapon_id != "weapon_keymaster_lantern"):
 			run1.equip_new_weapon("weapon_keymaster_lantern")
-			run1.equip_link(run1._add_link("link_silver_rail"))
-			run1.equip_link(run1._add_link("link_burnt_page"))
-			run1.equip_link(run1._add_link("link_chapel_clasp"))
-			run1.equip_link(run1._add_link("link_wax_seal"))
+			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_wax_seal"]:
+				if run1.chain.size() < run1.chain_slot_cap():
+					run1.equip_link(run1._add_link(lid))
+			for pid in ["pas_silver_ring", "pas_salt_crystal"]:
+				run1._try_equip_passive(run1._add_passive(pid))
+		elif run1.stage >= 4 and run1.chain.size() < 4:
+			for lid in ["link_brass_mag", "link_chapel_clasp", "link_silver_rail", "link_wax_seal"]:
+				if run1.chain.size() < run1.chain_slot_cap():
+					run1.equip_link(run1._add_link(lid))
 		_check(run1.confirm_prep(), "第 %d 间正常开战" % run1.stage)
 		if not bool(run1.last_result.win):
 			break
 		if run1.phase == "reward_link":
 			run1.pick_link(run1.link_choices[0].id)
+			if run1.chain.size() < run1.chain_slot_cap() and not run1.owned_links.is_empty():
+				var saved_phase := run1.phase
+				run1.phase = "prep"
+				run1.equip_link(str(run1.owned_links.back().uid))
+				run1.phase = saved_phase
 		if run1.phase == "reward_passive":
 			run1.pick_passive(run1.passive_choices[0].id)
 		if run1.phase == "reward_weapon":
-			run1.skip_weapon_offer()
+			if not run1.weapon_choices.is_empty() and int(run1.weapon_choices[0].link_slots) > run1.chain_slot_cap():
+				run1.pick_weapon_offer(str(run1.weapon_choices[0].id))
+			else:
+				run1.skip_weapon_offer()
 		run1.next_stage()
 		if run1.phase == "clear":
 			break
@@ -353,6 +367,51 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	_check(og_flow.confirm_prep() and bool(og_flow.last_result.win) and og_flow.outer_god_cleared, "终局外神战可被成型构筑击溃并记录通关")
 
 
+func _check_stage_a2_content_and_mechanics(db: Content) -> void:
+	_check(db.weapon_list.size() >= 32 and db.link_list.size() >= 90 and db.passive_list.size() >= 75 and db.fusions.size() >= 16,
+		"魔法工艺级词条池就绪（%dW / %dL / %dP / %dF）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.fusions.size()])
+	_check(LootSystem.ARCHETYPE_KEYS.size() == 16, "已启用 16 大构筑流派")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 303
+	var mono := db.weapon("weapon_abyssal_monolith")
+	_check(bool(mono.get("slot_locked", false)) and int(mono.link_slots) == 4, "禁忌碑刻楔为 4 槽限槽武器")
+	var mono_shot := CombatSim.build_shot(mono, [db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	_check(mono_shot.damage > 25.0, "禁忌限槽全局增幅生效（damage=%.1f）" % mono_shot.damage)
+
+	var sundial := db.weapon("weapon_severed_sundial")
+	var sd_shot := CombatSim.build_shot(sundial, [db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	_check(sd_shot.crit >= 0.99, "残缺日晷刃锁定必定暴击（crit=%.2f）" % sd_shot.crit)
+
+	var flow := RunFlow.new()
+	flow.setup(db, {"scrap": 0, "weapon_id": "weapon_unspoken_choir", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)
+	_check(flow.chain_slot_cap() == 10, "不可名状的回声喉支持 10 格连携链")
+	var choir_lids := [
+		"link_brass_mag", "link_black_tape", "link_copper_pipe", "link_salt_packet", "link_empty_vial",
+		"link_corrupt_nucleus", "link_abyss_ink_bottle", "link_blood_altar_chalice", "link_mirror_shard", "link_wax_seal",
+	]
+	for lid in choir_lids:
+		flow.equip_link(flow._add_link(lid))
+	_check(flow.chain.size() == 10, "成功在 10 槽武器装满 10 件连携")
+	flow.equip_new_weapon("weapon_abyssal_monolith")
+	_check(flow.chain_slot_cap() == 4 and flow.chain.size() == 4 and flow.owned_links.size() == 10, "切至4槽限槽武器自动截断至4且保留库存")
+	flow.phase = "non_combat"
+	flow.room_type = "rest"
+	flow.rest_used = false
+	var exp_msg := flow.rest_expand_slot()
+	_check(exp_msg.find("无法扩槽") >= 0 and flow.chain_slot_cap() == 4, "禁忌限槽武器在休息室无法扩槽")
+
+	var ab := db.enemy("ab_mold_guest_spore")
+	_check(bool(ab.get("is_aberration", false)) and str(ab.get("sprite", "")) == "enemy_basic_01", "同体异形保留原体外形并携带变异体标签")
+	var ab_res := CombatSim.resolve(
+		db.weapon("weapon_azath_censer"),
+		[db.link("link_outer_corrupt_eye"), db.link("link_eternal_blood_grail"), db.link("link_apocalypse_codex")],
+		[db.passive("pas_outer_truth_shard")],
+		0, ab, 120, 120, rng, db.fusions
+	)
+	_check(ab_res.win and ab_res.player_hp > 0, "侵蚀+血祭构筑成功击杀异形体（用时 %.1fs）" % ab_res.time)
+
+
 func _check_ui_screens(db: Content) -> void:
 	var meta := {
 		"scrap": 10,
@@ -372,12 +431,14 @@ func _check_ui_screens(db: Content) -> void:
 	_check(house.get_child_count() > 0, "HouseScreen 成功构建 UI 树")
 	house.free()
 
-	# 2. PrepScreen
+	# 2. PrepScreen (10槽 + 异形体场景验证)
+	flow.equip_new_weapon("weapon_unspoken_choir")
+	flow.active_enemy_id = "ab_mold_guest_spore"
 	var prep: Control = PrepScreenScript.new()
 	prep.setup(flow)
 	root.add_child(prep)
 	await process_frame
-	_check(prep.get_child_count() > 0, "PrepScreen 成功构建 UI 树")
+	_check(prep.get_child_count() > 0, "PrepScreen (10槽+异形体) 成功构建 UI 树")
 	prep.free()
 
 	# 3. BattleScreen

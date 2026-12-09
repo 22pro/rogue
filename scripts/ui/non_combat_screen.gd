@@ -84,9 +84,12 @@ func _build_rest(box: VBoxContainer) -> void:
 	var c3 := Kit.card(false, "purple")
 	var b3 := Kit.column(8)
 	b3.add_child(Kit.label("凿开卡口", 20))
-	b3.add_child(Kit.label("当前武器连携槽位 +1（上限 6 格）。", 14, Color("d9d0c2")))
-	var btn3 := Kit.button("扩充 1 槽" if flow.chain_slot_cap() < 6 else "已达 6 槽上限", 40)
-	btn3.disabled = flow.rest_used or flow.chain_slot_cap() >= 6
+	var w_locked := bool(flow.current_weapon().get("slot_locked", false))
+	var expand_note := "当前武器因禁忌特性封死了卡口。" if w_locked else "当前武器连携槽位 +1（上限 10 格）。"
+	b3.add_child(Kit.label(expand_note, 14, Color("d9d0c2")))
+	var btn_txt := "禁忌限槽" if w_locked else ("扩充 1 槽" if flow.chain_slot_cap() < 10 else "已达 10 槽上限")
+	var btn3 := Kit.button(btn_txt, 40)
+	btn3.disabled = flow.rest_used or w_locked or flow.chain_slot_cap() >= 10
 	btn3.pressed.connect(func():
 		status_msg = flow.rest_expand_slot()
 		call_deferred("_rebuild")

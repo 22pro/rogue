@@ -1,61 +1,214 @@
 {
-  "_note": "标签合成反应：集齐所需仪式标签即可在每次开火或战斗中触发额外异象反应。",
+  "_note": "16 种仪式标签合成反应（含 blood / ink / void 扩展标签）：集齐所需标签即触发额外异象反应。",
   "items": [
     {
       "id": "flash_salt",
       "name": "强光撒盐",
-      "all_tags": ["flash", "salt"],
-      "effect": { "type": "delay_enemy", "value": 0.2 },
+      "all_tags": [
+        "flash",
+        "salt"
+      ],
+      "effect": {
+        "type": "delay_enemy",
+        "value": 0.2
+      },
       "note": "闪光遇到盐：命中会推迟对方下次行动 0.2 秒。"
     },
     {
       "id": "pipe_damp",
       "name": "潮管引信",
-      "all_tags": ["pipe", "damp"],
-      "effect": { "type": "dot_duration", "value": 1.0 },
+      "all_tags": [
+        "pipe",
+        "damp"
+      ],
+      "effect": {
+        "type": "dot_duration",
+        "value": 1.0
+      },
       "note": "铜管接上受潮雷管：持续伤害延长 1 秒。"
     },
     {
       "id": "vessel_salt",
       "name": "盐封空瓶",
-      "all_tags": ["vessel", "salt"],
-      "effect": { "type": "add_damage", "value": 3 },
+      "all_tags": [
+        "vessel",
+        "salt"
+      ],
+      "effect": {
+        "type": "add_damage",
+        "value": 3
+      },
       "note": "空瓶装满粗盐：本次开火额外 +3 伤害。"
     },
     {
       "id": "mirror_flash",
       "name": "折光妄像",
-      "all_tags": ["mirror", "flash"],
-      "effect": { "type": "add_crit", "value": 0.15 },
+      "all_tags": [
+        "mirror",
+        "flash"
+      ],
+      "effect": {
+        "type": "add_crit",
+        "value": 0.15
+      },
       "note": "镜片折射强光：暴击率 +15%。"
     },
     {
       "id": "silver_damp",
       "name": "银锈蚀甲",
-      "all_tags": ["silver", "damp"],
-      "effect": { "type": "shred_armor", "value": 4 },
+      "all_tags": [
+        "silver",
+        "damp"
+      ],
+      "effect": {
+        "type": "shred_armor",
+        "value": 4
+      },
       "note": "银器遇潮蚀刻：命中额外击碎对方 4 点护甲。"
     },
     {
       "id": "pipe_vessel",
       "name": "回流导管",
-      "all_tags": ["pipe", "vessel"],
-      "effect": { "type": "on_fire_armor", "value": 3 },
+      "all_tags": [
+        "pipe",
+        "vessel"
+      ],
+      "effect": {
+        "type": "on_fire_armor",
+        "value": 3
+      },
       "note": "铜管连接空瓶：每次开火为自己提供 3 点护甲。"
     },
     {
       "id": "salt_mirror",
       "name": "盐晶折射",
-      "all_tags": ["salt", "mirror"],
-      "effect": { "type": "dot_dps_bonus", "value": 2.0 },
+      "all_tags": [
+        "salt",
+        "mirror"
+      ],
+      "effect": {
+        "type": "dot_dps_bonus",
+        "value": 2.0
+      },
       "note": "盐晶映入裂镜：持续伤害每秒额外 +2。"
     },
     {
       "id": "flash_damp",
       "name": "骤明惊雷",
-      "all_tags": ["flash", "damp"],
-      "effect": { "type": "delay_and_dot", "delay": 0.15, "dot_duration": 1.0 },
+      "all_tags": [
+        "flash",
+        "damp"
+      ],
+      "effect": {
+        "type": "delay_and_dot",
+        "delay": 0.15,
+        "dot_duration": 1.0
+      },
       "note": "强光引动潮气：额外推迟对方 0.15 秒并延长持续伤害 1 秒。"
+    },
+    {
+      "id": "blood_silver",
+      "name": "银针放血",
+      "all_tags": [
+        "blood",
+        "silver"
+      ],
+      "effect": {
+        "type": "lifesteal_ratio",
+        "value": 0.04
+      },
+      "note": "血契遇见银器：本次命中额外汲取 4% 生命。"
+    },
+    {
+      "id": "blood_vessel",
+      "name": "盛血琉璃",
+      "all_tags": [
+        "blood",
+        "vessel"
+      ],
+      "effect": {
+        "type": "add_damage",
+        "value": 6
+      },
+      "note": "空瓶盛满滚烫祭血：本次开火额外 +6 伤害。"
+    },
+    {
+      "id": "ink_mirror",
+      "name": "墨镜显影",
+      "all_tags": [
+        "ink",
+        "mirror"
+      ],
+      "effect": {
+        "type": "add_crit_mult",
+        "value": 0.35
+      },
+      "note": "陈墨映上裂镜：暴击伤害倍率 +0.35x。"
+    },
+    {
+      "id": "ink_pipe",
+      "name": "墨管注煞",
+      "all_tags": [
+        "ink",
+        "pipe"
+      ],
+      "effect": {
+        "type": "apply_corrupt",
+        "value": 1
+      },
+      "note": "铜管灌入秘墨：命中额外叠加 1 层深渊侵蚀。"
+    },
+    {
+      "id": "void_salt",
+      "name": "虚盐崩解",
+      "all_tags": [
+        "void",
+        "salt"
+      ],
+      "effect": {
+        "type": "mul_damage",
+        "value": 1.15
+      },
+      "note": "虚空引燃盐晶：本次伤害 ×1.15。"
+    },
+    {
+      "id": "void_flash",
+      "name": "刹那归墟",
+      "all_tags": [
+        "void",
+        "flash"
+      ],
+      "effect": {
+        "type": "mul_interval",
+        "value": 0.9
+      },
+      "note": "空洞闪现：本次攻击冷却间隔 ×0.90。"
+    },
+    {
+      "id": "blood_void",
+      "name": "深渊血契",
+      "all_tags": [
+        "blood",
+        "void"
+      ],
+      "effect": {
+        "type": "apply_corrupt",
+        "value": 2
+      },
+      "note": "鲜血落入虚隙：命中额外叠加 2 层深渊侵蚀。"
+    },
+    {
+      "id": "ink_void",
+      "name": "无名抄本",
+      "all_tags": [
+        "ink",
+        "void"
+      ],
+      "effect": {
+        "type": "shred_armor",
+        "value": 6
+      },
+      "note": "虚无笔迹勾销护御：命中击碎 6 点护甲。"
     }
   ]
 }

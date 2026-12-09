@@ -39,6 +39,7 @@ var shop_note := ""
 var elites_defeated := 0
 var outer_god_id := ""
 var outer_god_cleared := false
+var active_enemy_id := ""
 
 
 func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
@@ -87,6 +88,7 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
 	elites_defeated = 0
 	outer_god_id = ""
 	outer_god_cleared = false
+	active_enemy_id = ""
 
 
 func _meta_has(id: String) -> bool:
@@ -126,7 +128,9 @@ func bonus_damage() -> int:
 func chain_slot_cap() -> int:
 	var w := current_weapon()
 	var base_slots := int(w.get("link_slots", 4))
-	return clampi(base_slots + weapon_bonus_slots, 1, 6)
+	if bool(w.get("slot_locked", false)):
+		return clampi(base_slots, 4, 10)
+	return clampi(base_slots + weapon_bonus_slots, 4, 10)
 
 
 func current_weapon() -> Dictionary:
@@ -207,12 +211,14 @@ func enter_outer_god() -> bool:
 	var profile := build_profile()
 	var top_arch: Array = profile.get("top_archetypes", [])
 	var top := str(top_arch[0]) if not top_arch.is_empty() else ""
+	outer_god_id = ""
 	if top == "control" or top == "rapid":
 		outer_god_id = "outer_god_clockmaker"
 	elif top == "armor" or top == "dot":
 		outer_god_id = "outer_god_salt_sea"
 	else:
 		outer_god_id = "outer_god_hollow_choir"
+	active_enemy_id = ""
 	floor = 4
 	stage = 1
 	var heal := maxi(int(round(float(max_hp()) * 0.35)), 25)
@@ -233,6 +239,8 @@ func enter_next_floor() -> bool:
 	room_type = _default_room_type(1)
 	route_choices = []
 	path_types = [room_type]
+	active_enemy_id = ""
+	_roll_room_aberration()
 	phase = "prep"
 	return true
 
@@ -244,10 +252,15 @@ func current_enemy() -> Dictionary:
 func current_enemy_id() -> String:
 	if floor >= 4 and outer_god_id != "":
 		return outer_god_id
+	if active_enemy_id != "":
+		return active_enemy_id
 	return _room_field_for_type("enemy_id")
 
 
 func current_sprite() -> String:
+	var e := current_enemy()
+	if not e.is_empty() and str(e.get("sprite", "")) != "":
+		return str(e.get("sprite", ""))
 	return _room_field_for_type("sprite")
 
 
@@ -414,7 +427,10 @@ func confirm_prep() -> bool:
 				og_list.append(outer_god_id)
 				meta["outer_gods_defeated"] = og_list
 		scrap_notice = 3 if room_type == "elite" else int(room.get("scrap", 1))
-		coins_notice = int(room.get("coins", 15)) + (12 if room_type == "elite" else 0)
+		coins_notice = int(room.get("coins", 15)) + (12 if room_type == "elite" else 0) + int(last_result.get("coins_on_kill", 0))
+		if bool(current_enemy().get("is_aberration", false)):
+			scrap_notice += 1
+			coins_notice += 10
 		meta.scrap = int(meta.get("scrap", 0)) + scrap_notice
 		coins += coins_notice
 		if floor >= 4:
@@ -568,8 +584,10 @@ func rest_forge_weapon() -> String:
 func rest_expand_slot() -> String:
 	if phase != "non_combat" or room_type != "rest" or rest_used:
 		return "现在无法扩槽。"
-	if chain_slot_cap() >= 6:
-		return "武器连携槽已达上限（6 格）。"
+	if bool(current_weapon().get("slot_locked", false)):
+		return "此武器因禁忌特效封死了卡口，无法扩槽。"
+	if chain_slot_cap() >= 10:
+		return "武器连携槽已达上限（10 格）。"
 	weapon_bonus_slots += 1
 	rest_used = true
 	rest_note = "为 %s 凿开了新的连携卡口，槽位 +1（当前 %d 格）。" % [str(current_weapon().name), chain_slot_cap()]
@@ -793,9 +811,31 @@ func _enter_room(kind: String) -> void:
 	link_choices = []
 	passive_choices = []
 	weapon_choices = []
+	active_enemy_id = ""
+	if kind == "fight":
+		_roll_room_aberration()
 	if kind == "shop":
 		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 15))
 		_generate_shop()
+
+
+func _roll_room_aberration() -> void:
+	if room_type != "fight":
+		return
+	var base_id := _room_field_for_type("enemy_id")
+	var abers := db.aberrations_for(base_id)
+	if abers.is_empty():
+		return
+	var chance := 0.0
+	if floor == 1 and stage >= 5:
+		chance = 0.28
+	elif floor == 2:
+		chance = 0.42
+	elif floor >= 3:
+		chance = 0.55
+	if chance > 0.0 and rng.randf() < chance:
+		var pick: Dictionary = abers[int(rng.randi_range(0, abers.size() - 1))]
+		active_enemy_id = str(pick.get("id", ""))
 
 
 func _build_route_choices(depth: int) -> Array:
