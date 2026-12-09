@@ -10,6 +10,7 @@ var data := {
 	"altar_link": "",
 	"altar_passive": "",
 	"runs_cleared": 0,
+	"outer_gods_defeated": [],
 }
 var rng := RandomNumberGenerator.new()
 
@@ -43,6 +44,7 @@ func load_state() -> void:
 	data.altar_link = str(file.get_value("meta", "altar_link", ""))
 	data.altar_passive = str(file.get_value("meta", "altar_passive", ""))
 	data.runs_cleared = int(file.get_value("meta", "runs_cleared", 0))
+	data.outer_gods_defeated = _as_array(file.get_value("meta", "outer_gods_defeated", []))
 
 
 func save_state() -> void:
@@ -56,6 +58,7 @@ func save_state() -> void:
 	file.set_value("meta", "altar_link", str(data.altar_link))
 	file.set_value("meta", "altar_passive", str(data.altar_passive))
 	file.set_value("meta", "runs_cleared", int(data.runs_cleared))
+	file.set_value("meta", "outer_gods_defeated", PackedStringArray(data.outer_gods_defeated))
 	file.save("user://meta.cfg")
 
 
@@ -70,6 +73,7 @@ func reset_progress() -> void:
 		"altar_link": "",
 		"altar_passive": "",
 		"runs_cleared": 0,
+		"outer_gods_defeated": [],
 	}
 	save_state()
 

@@ -36,6 +36,9 @@ var reward_room_note := ""
 var shop_items: Array = []
 var shop_refresh_cost := 15
 var shop_note := ""
+var elites_defeated := 0
+var outer_god_id := ""
+var outer_god_cleared := false
 
 
 func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
@@ -81,6 +84,9 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1) -> void:
 	reward_room_mode = ""
 	reward_room_note = ""
 	shop_items = []
+	elites_defeated = 0
+	outer_god_id = ""
+	outer_god_cleared = false
 
 
 func _meta_has(id: String) -> bool:
@@ -144,6 +150,8 @@ func current_room() -> Dictionary:
 
 
 func stage_label() -> String:
+	if floor >= 4:
+		return "终局 · 门外"
 	return "第 %d 层 · 第 %d 间" % [floor, stage]
 
 
@@ -152,7 +160,68 @@ func is_floor_end() -> bool:
 
 
 func can_enter_next_floor() -> bool:
-	return phase == "clear" and db.has_floor(floor + 1)
+	return phase == "clear" and floor < 3 and db.has_floor(floor + 1)
+
+
+func outer_god_condition_status() -> Dictionary:
+	var has_red := str(current_weapon().get("rarity", "")) == "red"
+	if not has_red:
+		for l in chain_defs():
+			if str(l.get("rarity", "")) == "red":
+				has_red = true
+				break
+	if not has_red:
+		for p in equipped_passive_defs():
+			if str(p.get("rarity", "")) == "red":
+				has_red = true
+				break
+	var prev := preview()
+	var fusion_count := (prev.get("triggered_fusions", []) as Array).size()
+	var has_fusions := fusion_count >= 2
+	var has_elites := elites_defeated >= 2
+	var unlocked := has_red or has_fusions or has_elites
+	var reasons: Array = []
+	if has_red:
+		reasons.append("已执不可名状（红阶）器物")
+	if has_fusions:
+		reasons.append("已激活 %d 条仪式合成反应" % fusion_count)
+	if has_elites:
+		reasons.append("本局已击败 %d 位精英" % elites_defeated)
+	var hint := "满足以下任一条件即可解锁终局外神战：① 持有红阶器物 ② 链上激活≥2条合成反应 ③ 击败≥2个精英"
+	return {
+		"unlocked": unlocked,
+		"reasons": reasons,
+		"hint": hint,
+	}
+
+
+func can_enter_outer_god() -> bool:
+	if phase != "clear" or floor != 3:
+		return false
+	return bool(outer_god_condition_status().get("unlocked", false))
+
+
+func enter_outer_god() -> bool:
+	if not can_enter_outer_god():
+		return false
+	var profile := build_profile()
+	var top_arch: Array = profile.get("top_archetypes", [])
+	var top := str(top_arch[0]) if not top_arch.is_empty() else ""
+	if top == "control" or top == "rapid":
+		outer_god_id = "outer_god_clockmaker"
+	elif top == "armor" or top == "dot":
+		outer_god_id = "outer_god_salt_sea"
+	else:
+		outer_god_id = "outer_god_hollow_choir"
+	floor = 4
+	stage = 1
+	var heal := maxi(int(round(float(max_hp()) * 0.35)), 25)
+	hp = mini(max_hp(), hp + heal)
+	room_type = "boss"
+	route_choices = []
+	path_types = ["boss"]
+	phase = "prep"
+	return true
 
 
 func enter_next_floor() -> bool:
@@ -173,6 +242,8 @@ func current_enemy() -> Dictionary:
 
 
 func current_enemy_id() -> String:
+	if floor >= 4 and outer_god_id != "":
+		return outer_god_id
 	return _room_field_for_type("enemy_id")
 
 
@@ -222,6 +293,15 @@ func build_profile() -> Dictionary:
 	)
 
 
+func _shot_context() -> Dictionary:
+	return {
+		"floor_num": floor,
+		"run_coins": coins,
+		"player_hp_ratio": float(hp) / float(maxi(max_hp(), 1)),
+		"enemy_hp_ratio": 1.0,
+	}
+
+
 func preview() -> Dictionary:
 	return CombatSim.build_shot(
 		current_weapon(),
@@ -230,7 +310,10 @@ func preview() -> Dictionary:
 		bonus_damage(),
 		current_enemy().get("tags", []),
 		{},
-		db.fusions
+		db.fusions,
+		false,
+		0,
+		_shot_context()
 	)
 
 
@@ -316,16 +399,28 @@ func confirm_prep() -> bool:
 		hp,
 		max_hp(),
 		rng_fight,
-		db.fusions
+		db.fusions,
+		_shot_context()
 	)
 	hp = int(last_result.player_hp)
 	if bool(last_result.win):
 		var room := current_room()
+		if room_type == "elite":
+			elites_defeated += 1
+		if floor >= 4:
+			outer_god_cleared = true
+			var og_list: Array = meta.get("outer_gods_defeated", [])
+			if not og_list.has(outer_god_id):
+				og_list.append(outer_god_id)
+				meta["outer_gods_defeated"] = og_list
 		scrap_notice = 3 if room_type == "elite" else int(room.get("scrap", 1))
 		coins_notice = int(room.get("coins", 15)) + (12 if room_type == "elite" else 0)
 		meta.scrap = int(meta.get("scrap", 0)) + scrap_notice
 		coins += coins_notice
-		_setup_post_combat_rewards()
+		if floor >= 4:
+			phase = "clear"
+		else:
+			_setup_post_combat_rewards()
 	else:
 		scrap_notice = 0
 		coins_notice = 0

@@ -93,6 +93,20 @@ func _check_ordered_chain_math(db: Content) -> void:
 	# 6. slot_steps 记录完整
 	_check(pos_good.slot_steps.size() == 2 and int(pos_good.slot_steps[0].damage_after) == 19, "slot_steps 准确记录每格结算轨迹")
 
+	# 7. 新高阶有序连携：双相倒影 / 门缝窃语 / 逆因果针 / 断阶碎石
+	var phase_mirror := db.link("link_phase_mirror")
+	var door_whisper := db.link("link_door_whisper")
+	var rev_needle := db.link("link_reverse_needle")
+	var pm_shot := CombatSim.build_shot(revolver, [brass, phase_mirror, chapel], [], 0, [], {}, db.fusions)
+	# 12 + 5 (brass) + 5 (echo) = 22, then chapel ×(1 + 0.22*1.75) = 22 * 1.385 = 30.47 -> 30
+	_check(pm_shot.shown_damage == 30, "双相倒影同时复读上一格并增幅下一格（%d == 30）" % pm_shot.shown_damage)
+	var dw_shot := CombatSim.build_shot(revolver, [brass, brass, door_whisper], [], 0, [], {}, db.fusions)
+	# 12 + 5 + 5 + 2*6 = 34
+	_check(dw_shot.shown_damage == 34, "门缝窃语按左侧已装槽位数累加伤害（%d == 34）" % dw_shot.shown_damage)
+	var full_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 0, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 1.0})
+	var low_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 0, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 0.2})
+	_check(low_hp_needle.shown_damage > full_hp_needle.shown_damage, "逆因果针在低血目标上伤害更高（%d > %d）" % [low_hp_needle.shown_damage, full_hp_needle.shown_damage])
+
 
 func _check_weapon_traits_and_fights(db: Content) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -317,6 +331,26 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	_check(visited == 10 and run1.stage == 10 and run1.phase == "clear",
 		"第1层完整10间通关（走过 %d 间，最终 stage=%d, phase=%s）" % [visited, run1.stage, run1.phase])
 	_check(run1.can_enter_next_floor(), "第1层通关后可衔接进入第2层")
+
+	# 5. 验证终局外神条件判断与第4幕外神战全链路
+	var og_flow := RunFlow.new()
+	og_flow.setup(db, meta, 2027)
+	og_flow.floor = 3
+	og_flow.stage = 10
+	og_flow.phase = "clear"
+	_check(not og_flow.can_enter_next_floor(), "第3层通关后不可再进普通第4层")
+	_check(not og_flow.can_enter_outer_god(), "未满足条件时外神战未解锁")
+	og_flow.phase = "prep"
+	og_flow.equip_new_weapon("weapon_void_loom")
+	for lid in ["link_brass_mag", "link_door_whisper", "link_silver_rail", "link_burnt_page", "link_void_conduit", "link_unspoken_loop"]:
+		og_flow.equip_link(og_flow._add_link(lid))
+	for pid in ["pas_outer_echo", "pas_black_mirror", "pas_broken_stair", "pas_cold_amulet", "pas_chain_binder"]:
+		og_flow._try_equip_passive(og_flow._add_passive(pid))
+	og_flow.phase = "clear"
+	_check(og_flow.can_enter_outer_god(), "持有红阶器物后成功解锁终局外神战")
+	_check(og_flow.enter_outer_god() and og_flow.floor == 4 and og_flow.phase == "prep", "进入第4幕外神战")
+	og_flow.hp = og_flow.max_hp()
+	_check(og_flow.confirm_prep() and bool(og_flow.last_result.win) and og_flow.outer_god_cleared, "终局外神战可被成型构筑击溃并记录通关")
 
 
 func _check_ui_screens(db: Content) -> void:

@@ -312,6 +312,89 @@
         { "type": "add_crit_mult", "value": 0.55 },
         { "type": "armor_burst", "ratio": 0.40 }
       ]
+    },
+    {
+      "id": "link_parasite_tick",
+      "name": "寄生节拍器",
+      "rarity": "blue",
+      "archetypes": ["rapid", "control"],
+      "icon": "",
+      "glyph": "拍",
+      "flavor": "像一只躲在发条盒里的湿虫，每走一格都顺手啃掉对手一点时间。",
+      "effect_text": "攻击间隔 ×0.90，每次命中推迟对方 0.10 秒",
+      "effects": [
+        { "type": "mul_interval", "value": 0.90 },
+        { "type": "delay_enemy", "value": 0.10 }
+      ]
+    },
+    {
+      "id": "link_dark_tide_core",
+      "name": "黑潮凝核",
+      "rarity": "purple",
+      "archetypes": ["dot", "armor"],
+      "icon": "",
+      "glyph": "潮",
+      "flavor": "表面一直挂着水珠，哪怕用布擦干也会在三秒内重新渗满。",
+      "effect_text": "若目标带有持续伤害：开火自身 +5 护甲，本次暴击率 +15%",
+      "effects": [
+        { "type": "conditional_vs_dot_bonus", "armor": 5, "add_crit": 0.15 }
+      ]
+    },
+    {
+      "id": "link_reverse_needle",
+      "name": "逆因果针",
+      "rarity": "purple",
+      "archetypes": ["crit", "rapid"],
+      "icon": "",
+      "glyph": "逆",
+      "flavor": "伤口先裂开，枪声后响起。对方的血越少，这根针刺得越深。",
+      "effect_text": "当前伤害 ×1.18；目标每损失 10% 生命，本次伤害额外 +4%",
+      "effects": [
+        { "type": "mul_damage", "value": 1.18 },
+        { "type": "execute_missing_hp", "per_10pct": 0.04 }
+      ]
+    },
+    {
+      "id": "link_door_whisper",
+      "name": "门缝窃语",
+      "rarity": "orange",
+      "archetypes": ["crit", "armor", "dot"],
+      "icon": "",
+      "glyph": "缝",
+      "flavor": "它靠听前面几个部件的回声长大。放得越靠右，声音越响。",
+      "effect_text": "左侧每已装 1 个连携部件，当前伤害 +6 且暴击率 +4%",
+      "effects": [
+        { "type": "scale_by_left_slots", "add_damage": 6, "add_crit": 0.04 }
+      ]
+    },
+    {
+      "id": "link_phase_mirror",
+      "name": "双相倒影",
+      "rarity": "orange",
+      "archetypes": ["rapid", "crit", "control"],
+      "icon": "",
+      "glyph": "相",
+      "flavor": "一面朝前吃进余响，一面朝后把力道翻倍抛出去。",
+      "effect_text": "完整复读左侧上一格连携效果，并令右侧紧邻下一格连携数值 ×1.75",
+      "effects": [
+        { "type": "echo_prev" },
+        { "type": "amplify_next", "value": 1.75 }
+      ]
+    },
+    {
+      "id": "link_unspoken_loop",
+      "name": "不可名状的回环",
+      "rarity": "red",
+      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "icon": "",
+      "glyph": "环",
+      "flavor": "首尾早已融在一起。你装上的不是零件，是一个拒绝结束的句子。",
+      "effect_text": "连射 +1，当前伤害 ×1.35；若置于最后一格，额外使最终伤害 ×1.25",
+      "effects": [
+        { "type": "multicast", "value": 1 },
+        { "type": "mul_damage", "value": 1.35 },
+        { "type": "last_slot_bonus", "mul_damage": 1.25, "armor": 0, "fallback_mul": 1.0 }
+      ]
     }
   ]
 }

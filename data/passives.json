@@ -236,6 +236,75 @@
         { "type": "add_crit_mult", "value": 0.50 },
         { "type": "steal_armor_periodic", "every_sec": 4.0, "value": 4 }
       ]
+    },
+    {
+      "id": "pas_salt_crust_plate",
+      "name": "盐壳胸片",
+      "rarity": "blue",
+      "archetypes": ["armor", "dot"],
+      "icon": "",
+      "glyph": "壳",
+      "flavor": "每当腐化在对手身上发出响声，你胸口那层干盐也会跟着加厚。",
+      "effect_text": "敌方每次受到持续伤害跳动时，自身获得 1 点护甲",
+      "effects": [{ "type": "on_dot_tick_armor", "value": 1 }]
+    },
+    {
+      "id": "pas_broken_stair",
+      "name": "断阶碎石",
+      "rarity": "purple",
+      "archetypes": ["rapid", "control"],
+      "icon": "",
+      "glyph": "阶",
+      "flavor": "从不知哪一层的楼梯缺口掰下来的石块，越往下越沉手。",
+      "effect_text": "每深入 1 层，基础伤害 +4 且开战护甲 +4",
+      "effects": [{ "type": "floor_scaling_bonus", "damage": 4, "armor": 4 }]
+    },
+    {
+      "id": "pas_black_mirror",
+      "name": "黑水银镜",
+      "rarity": "purple",
+      "archetypes": ["crit"],
+      "icon": "",
+      "glyph": "水",
+      "flavor": "镜面暗得像刚凝固的沥青，只照得见最脆弱的裂纹。",
+      "effect_text": "暴击倍率 +0.45，暴击时击碎敌方 4 点护甲",
+      "effects": [
+        { "type": "add_crit_mult", "value": 0.45 },
+        { "type": "crit_shred_armor", "value": 4 }
+      ]
+    },
+    {
+      "id": "pas_tide_lantern",
+      "name": "潮汐提灯",
+      "rarity": "orange",
+      "archetypes": ["control", "armor"],
+      "icon": "",
+      "glyph": "汐",
+      "flavor": "灯芯随着潮水声一明一灭，每次拖住敌人都会回敬你一口喘息。",
+      "effect_text": "每成功推迟敌方行动累计 3 次，回复 4 点生命并获得 6 点护甲",
+      "effects": [{ "type": "on_delay_heal_armor", "every": 3, "heal": 4, "armor": 6 }]
+    },
+    {
+      "id": "pas_flesh_ledger",
+      "name": "血墨账簿",
+      "rarity": "orange",
+      "archetypes": ["rapid", "crit", "dot"],
+      "icon": "",
+      "glyph": "账",
+      "flavor": "口袋里的硬币越多，纸页上自动浮出的赔率就越偏袒你。",
+      "effect_text": "每持有 50 枚旧铜币，总伤害 +8%（最多 +32%）",
+      "effects": [{ "type": "coins_to_damage", "step": 50, "bonus": 0.08, "cap": 0.32 }]
+    },
+    {
+      "id": "pas_outer_echo",
+      "name": "门外回响",
+      "rarity": "red",
+      "archetypes": ["rapid", "crit", "dot", "control", "armor"],
+      "icon": "",
+      "glyph": "外",
+      "flavor": "当你快撑不住时，门外某个比房东更早的存在开始替你扣动扳机。",
+      "effect_text": "生命低于 50% 时总伤害 ×1.35、间隔 ×0.85 且每次开火获 4 点护甲",
+      "effects": [{ "type": "low_hp_frenzy", "ratio": 0.5, "dmg_mul": 1.35, "ivl_mul": 0.85, "armor": 4 }]
     }
   ]
 }

@@ -246,4 +246,8 @@ func _show_result(cleared: bool) -> void:
 		if flow.enter_next_floor():
 			call_deferred("_show_prep")
 	)
+	screen.enter_outer_god.connect(func():
+		if flow.enter_outer_god():
+			call_deferred("_show_prep")
+	)
 	_mount(screen)

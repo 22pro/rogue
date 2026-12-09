@@ -50,18 +50,27 @@ const EFFECT_TYPES := {
 	"first_slot_bonus": true,
 	"last_slot_bonus": true,
 	"conditional_vs_dot": true,
+	"conditional_vs_dot_bonus": true,
+	"execute_missing_hp": true,
+	"scale_by_left_slots": true,
 	"max_hp_bonus": true,
 	"combat_start_armor": true,
 	"dot_dps_bonus": true,
 	"dot_ramp": true,
+	"on_dot_tick_armor": true,
 	"reward_weight_bias": true,
 	"on_kill_heal": true,
 	"incoming_damage_cap_ratio": true,
 	"mul_damage_vs_tag": true,
 	"on_hurt_interval_mul": true,
 	"on_delay_armor": true,
+	"on_delay_heal_armor": true,
 	"crit_grant_armor": true,
+	"crit_shred_armor": true,
 	"chain_length_dmg": true,
+	"floor_scaling_bonus": true,
+	"coins_to_damage": true,
+	"low_hp_frenzy": true,
 	"thorns_armor": true,
 	"first_shot_double": true,
 	"steal_armor_periodic": true,
@@ -281,11 +290,11 @@ func _read(path: String) -> Dictionary:
 
 
 func _validate() -> void:
-	if weapon_list.size() < 12:
+	if weapon_list.size() < 20:
 		errors.append("武器数量不足（当前 %d）" % weapon_list.size())
-	if link_list.size() < 20:
+	if link_list.size() < 30:
 		errors.append("连携数量不足（当前 %d）" % link_list.size())
-	if passive_list.size() < 16:
+	if passive_list.size() < 26:
 		errors.append("被动数量不足（当前 %d）" % passive_list.size())
 	for w in weapon_list:
 		var wid := str(w.get("id", ""))
@@ -327,6 +336,11 @@ func _validate() -> void:
 			errors.append("第 %d 层第 10 间应为 Boss" % f)
 		if route_rule(f).is_empty():
 			errors.append("缺少第 %d 层选路规则" % f)
+	if floor_stage_count(4) != 1 or not bool(room(1, 4).get("outer_god", false)):
+		errors.append("缺少第 4 幕终局外神房")
+	for og_id in ["outer_god_clockmaker", "outer_god_salt_sea", "outer_god_hollow_choir"]:
+		if not enemies.has(og_id):
+			errors.append("缺少终局外神 %s" % og_id)
 	for path in [
 		"res://assets/backgrounds/house_960x540.png",
 		"res://assets/backgrounds/result_victory_960x540.png",

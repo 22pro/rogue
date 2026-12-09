@@ -33,7 +33,9 @@ func _rebuild() -> void:
 	var header := Kit.row(10)
 	header.add_child(Kit.label("战前布置", 28, Color("f0e2c4")))
 	header.add_child(Kit.badge("%s · %s" % [flow.stage_label(), str(room.get("name", ""))], Color("e6c98a")))
-	if flow.room_type == "elite":
+	if flow.floor >= 4:
+		header.add_child(Kit.badge("终局 · 面见外神", Color("ff4f5e")))
+	elif flow.room_type == "elite":
 		header.add_child(Kit.badge("精英房", Color("5ea8ff")))
 	elif flow.room_type == "boss":
 		header.add_child(Kit.badge("层主 Boss", Color("ff9c42")))
@@ -43,8 +45,13 @@ func _rebuild() -> void:
 	header.add_child(Kit.badge("流派：%s" % str(profile.get("label", "待成型")), Color("9cc4ff")))
 	box.add_child(header)
 
+	var ambience := str(room.get("ambience", ""))
+	if ambience != "":
+		box.add_child(Kit.label("「%s」" % ambience, 14, Color("9fa8bc")))
+
 	# 10间走廊进度条
-	box.add_child(_progress_strip())
+	if flow.floor <= 3:
+		box.add_child(_progress_strip())
 
 	# 敌人与当前武器双卡
 	var top := Kit.row(12)

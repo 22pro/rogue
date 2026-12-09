@@ -1,355 +1,180 @@
 {
-  "_note": "1-3层完整各10间房间表，含精英分支映射与Boss配置。",
+  "_note": "1-3层完整各10间房间表（含克系环境短句 ambience）+ 第4幕终局外神之厅。",
   "items": [
     {
-      "floor": 1,
-      "stage": 1,
-      "name": "发霉客房",
-      "enemy_id": "enemy_mold_guest",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 14,
-      "sprite": "enemy_basic_01"
+      "floor": 1, "stage": 1, "name": "发霉客房",
+      "enemy_id": "enemy_mold_guest", "elite": false, "boss": false, "scrap": 1, "coins": 14, "sprite": "enemy_basic_01",
+      "ambience": "墙纸在潮气里卷起，床单还留着昨晚谁起身时的压痕。"
     },
     {
-      "floor": 1,
-      "stage": 2,
-      "name": "没灯的甬道",
-      "enemy_id": "enemy_hall_shadow",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 16,
-      "sprite": "enemy_basic_02"
+      "floor": 1, "stage": 2, "name": "没灯的甬道",
+      "enemy_id": "enemy_hall_shadow", "elite": false, "boss": false, "scrap": 1, "coins": 16, "sprite": "enemy_basic_02",
+      "ambience": "壁灯里的灯油早就干了，可墙角还是贴着一道多出来的影子。"
     },
     {
-      "floor": 1,
-      "stage": 3,
-      "name": "潮气储藏间",
-      "enemy_id": "enemy_pantry_thing",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 18,
-      "sprite": "enemy_basic_01"
+      "floor": 1, "stage": 3, "name": "潮气储藏间",
+      "enemy_id": "enemy_pantry_thing", "elite": false, "boss": false, "scrap": 1, "coins": 18, "sprite": "enemy_basic_01",
+      "ambience": "木架上整整齐齐摆着腌菜罐，罐口全都蒙着一层白盐霜。"
     },
     {
-      "floor": 1,
-      "stage": 4,
-      "name": "礼拜堂侧廊",
-      "enemy_id": "enemy_side_aisle",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 20,
-      "sprite": "enemy_basic_02",
+      "floor": 1, "stage": 4, "name": "礼拜堂侧廊",
+      "enemy_id": "enemy_side_aisle", "elite": false, "boss": false, "scrap": 1, "coins": 20, "sprite": "enemy_basic_02",
       "enemy_id_by_room_type": { "fight": "enemy_side_aisle", "elite": "elite_white_glove" },
-      "sprite_by_room_type": { "fight": "enemy_basic_02", "elite": "elite_white_glove_waiter_bright" }
+      "sprite_by_room_type": { "fight": "enemy_basic_02", "elite": "elite_white_glove_waiter_bright" },
+      "ambience": "长椅全朝向同一堵没窗的砖墙，地上落着几只干净的白手套。"
     },
     {
-      "floor": 1,
-      "stage": 5,
-      "name": "走廊尽头",
-      "enemy_id": "enemy_side_aisle",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 22,
-      "sprite": "enemy_basic_02",
+      "floor": 1, "stage": 5, "name": "走廊尽头",
+      "enemy_id": "enemy_side_aisle", "elite": false, "boss": false, "scrap": 1, "coins": 22, "sprite": "enemy_basic_02",
       "enemy_id_by_room_type": { "fight": "enemy_side_aisle", "elite": "elite_white_glove" },
-      "sprite_by_room_type": { "fight": "enemy_basic_02", "elite": "elite_white_glove_waiter_bright" }
+      "sprite_by_room_type": { "fight": "enemy_basic_02", "elite": "elite_white_glove_waiter_bright" },
+      "ambience": "地毯尽头的踢脚线上，有一道细到刚好能塞进钥匙孔的缝。"
     },
     {
-      "floor": 1,
-      "stage": 6,
-      "name": "落灰的琴房",
-      "enemy_id": "enemy_floor1_stage6",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 22,
-      "sprite": "enemy_floor1_stage6",
+      "floor": 1, "stage": 6, "name": "落灰的琴房",
+      "enemy_id": "enemy_floor1_stage6", "elite": false, "boss": false, "scrap": 1, "coins": 22, "sprite": "enemy_floor1_stage6",
       "enemy_id_by_room_type": { "fight": "enemy_floor1_stage6", "elite": "elite_white_glove" },
-      "sprite_by_room_type": { "fight": "enemy_floor1_stage6", "elite": "elite_white_glove_waiter_bright" }
+      "sprite_by_room_type": { "fight": "enemy_floor1_stage6", "elite": "elite_white_glove_waiter_bright" },
+      "ambience": "琴盖合着，灰铺得很匀，可刚才分明漏出了一声沉闷的低音。"
     },
     {
-      "floor": 1,
-      "stage": 7,
-      "name": "灶灰没扫的厨房",
-      "enemy_id": "enemy_floor1_stage7",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 24,
-      "sprite": "enemy_floor1_stage7"
+      "floor": 1, "stage": 7, "name": "灶灰没扫的厨房",
+      "enemy_id": "enemy_floor1_stage7", "elite": false, "boss": false, "scrap": 1, "coins": 24, "sprite": "enemy_floor1_stage7",
+      "ambience": "灶膛早已冰冷，案板上的菜刀却被擦得能照出人脸。"
     },
     {
-      "floor": 1,
-      "stage": 8,
-      "name": "空衣钩的衣帽间",
-      "enemy_id": "enemy_floor1_stage8",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 26,
-      "sprite": "enemy_floor1_stage8"
+      "floor": 1, "stage": 8, "name": "空衣钩的衣帽间",
+      "enemy_id": "enemy_floor1_stage8", "elite": false, "boss": false, "scrap": 1, "coins": 26, "sprite": "enemy_floor1_stage8",
+      "ambience": "一排铜衣钩全部空着，但每一枚钩尖都在微微晃动。"
     },
     {
-      "floor": 1,
-      "stage": 9,
-      "name": "账本摊开的账房",
-      "enemy_id": "enemy_floor1_stage9",
-      "elite": false,
-      "boss": false,
-      "scrap": 1,
-      "coins": 28,
-      "sprite": "enemy_floor1_stage9",
+      "floor": 1, "stage": 9, "name": "账本摊开的账房",
+      "enemy_id": "enemy_floor1_stage9", "elite": false, "boss": false, "scrap": 1, "coins": 28, "sprite": "enemy_floor1_stage9",
       "enemy_id_by_room_type": { "fight": "enemy_floor1_stage9", "elite": "elite_white_glove" },
-      "sprite_by_room_type": { "fight": "enemy_floor1_stage9", "elite": "elite_white_glove_waiter_bright" }
+      "sprite_by_room_type": { "fight": "enemy_floor1_stage9", "elite": "elite_white_glove_waiter_bright" },
+      "ambience": "摊开的账本最后一页只写到今天，下面却早已签了房客的名字。"
     },
     {
-      "floor": 1,
-      "stage": 10,
-      "name": "门从里面拴上的里屋",
-      "enemy_id": "boss_floor1_stage10",
-      "elite": true,
-      "boss": true,
-      "scrap": 5,
-      "coins": 40,
-      "sprite": "boss_floor1_stage10"
+      "floor": 1, "stage": 10, "name": "门从里面拴上的里屋",
+      "enemy_id": "boss_floor1_stage10", "elite": true, "boss": true, "scrap": 5, "coins": 40, "sprite": "boss_floor1_stage10",
+      "ambience": "门是从里侧插死的。屋里人腰间挂着整串锈蚀的钥匙，正看着门口。"
     },
     {
-      "floor": 2,
-      "stage": 1,
-      "name": "往下的楼梯口",
-      "enemy_id": "enemy_tide_resident",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 24,
-      "sprite": "enemy_tide_resident"
+      "floor": 2, "stage": 1, "name": "往下的楼梯口",
+      "enemy_id": "enemy_tide_resident", "elite": false, "boss": false, "scrap": 2, "coins": 24, "sprite": "enemy_tide_resident",
+      "ambience": "台阶比一楼陡了一倍，每往下踩一级，鞋底都能听见微弱的潮水声。"
     },
     {
-      "floor": 2,
-      "stage": 2,
-      "name": "塌角书房",
-      "enemy_id": "enemy_tide_resident",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 26,
-      "sprite": "enemy_tide_resident"
+      "floor": 2, "stage": 2, "name": "塌角书房",
+      "enemy_id": "enemy_tide_resident", "elite": false, "boss": false, "scrap": 2, "coins": 26, "sprite": "enemy_tide_resident",
+      "ambience": "书架半面陷进墙里，露出的砖缝正慢慢往外渗出咸水。"
     },
     {
-      "floor": 2,
-      "stage": 3,
-      "name": "无窗会客室",
-      "enemy_id": "enemy_tide_resident",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 28,
-      "sprite": "enemy_tide_resident"
+      "floor": 2, "stage": 3, "name": "无窗会客室",
+      "enemy_id": "enemy_tide_resident", "elite": false, "boss": false, "scrap": 2, "coins": 28, "sprite": "enemy_tide_resident",
+      "ambience": "四面都是实墙，偏偏窗帘一直在被一阵不知从哪来的风吹动。"
     },
     {
-      "floor": 2,
-      "stage": 4,
-      "name": "摆好的餐具间",
-      "enemy_id": "enemy_backward_servant",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 30,
-      "sprite": "enemy_backward_servant",
+      "floor": 2, "stage": 4, "name": "摆好的餐具间",
+      "enemy_id": "enemy_backward_servant", "elite": false, "boss": false, "scrap": 2, "coins": 30, "sprite": "enemy_backward_servant",
       "enemy_id_by_room_type": { "fight": "enemy_backward_servant", "elite": "elite_empty_plate_steward" },
-      "sprite_by_room_type": { "fight": "enemy_backward_servant", "elite": "elite_empty_tray_butler_clean" }
+      "sprite_by_room_type": { "fight": "enemy_backward_servant", "elite": "elite_empty_tray_butler_clean" },
+      "ambience": "银刀叉摆得一丝不苟，但所有盘子底下都垫着湿透的吸盐纸。"
     },
     {
-      "floor": 2,
-      "stage": 5,
-      "name": "盐霜浴室",
-      "enemy_id": "enemy_backward_servant",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 30,
-      "sprite": "enemy_backward_servant"
+      "floor": 2, "stage": 5, "name": "盐霜浴室",
+      "enemy_id": "enemy_backward_servant", "elite": false, "boss": false, "scrap": 2, "coins": 30, "sprite": "enemy_backward_servant",
+      "ambience": "浴缸没有接水龙头，缸底却结了一层厚厚的灰白海盐。"
     },
     {
-      "floor": 2,
-      "stage": 6,
-      "name": "钉死的洗衣房",
-      "enemy_id": "enemy_multi_finger_scribe",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 32,
-      "sprite": "enemy_multifinger_scribe",
+      "floor": 2, "stage": 6, "name": "钉死的洗衣房",
+      "enemy_id": "enemy_multi_finger_scribe", "elite": false, "boss": false, "scrap": 2, "coins": 32, "sprite": "enemy_multifinger_scribe",
       "enemy_id_by_room_type": { "fight": "enemy_multi_finger_scribe", "elite": "elite_empty_plate_steward" },
-      "sprite_by_room_type": { "fight": "enemy_multifinger_scribe", "elite": "elite_empty_tray_butler_clean" }
+      "sprite_by_room_type": { "fight": "enemy_multifinger_scribe", "elite": "elite_empty_tray_butler_clean" },
+      "ambience": "搓衣板边有人用指甲反复抄同一串房间号，多出了好几根指印。"
     },
     {
-      "floor": 2,
-      "stage": 7,
-      "name": "地板开口的配膳室",
-      "enemy_id": "enemy_salt_shell_nightwatch",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 34,
-      "sprite": "enemy_salt_nightwatch"
+      "floor": 2, "stage": 7, "name": "地板开口的配膳室",
+      "enemy_id": "enemy_salt_shell_nightwatch", "elite": false, "boss": false, "scrap": 2, "coins": 34, "sprite": "enemy_salt_nightwatch",
+      "ambience": "送菜升降井直通黑漆漆的地下，绳索偶尔自己往下拽半寸。"
     },
     {
-      "floor": 2,
-      "stage": 8,
-      "name": "弯腰才能进的档案室",
-      "enemy_id": "enemy_salt_shell_nightwatch",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 36,
-      "sprite": "enemy_salt_nightwatch"
+      "floor": 2, "stage": 8, "name": "弯腰才能进的档案室",
+      "enemy_id": "enemy_salt_shell_nightwatch", "elite": false, "boss": false, "scrap": 2, "coins": 36, "sprite": "enemy_salt_nightwatch",
+      "ambience": "门框只到胸口，屋里的铁柜却比一楼任何房间都要高。"
     },
     {
-      "floor": 2,
-      "stage": 9,
-      "name": "画框朝墙的廊",
-      "enemy_id": "enemy_salt_shell_nightwatch",
-      "elite": false,
-      "boss": false,
-      "scrap": 2,
-      "coins": 38,
-      "sprite": "enemy_salt_nightwatch",
+      "floor": 2, "stage": 9, "name": "画框朝墙的廊",
+      "enemy_id": "enemy_salt_shell_nightwatch", "elite": false, "boss": false, "scrap": 2, "coins": 38, "sprite": "enemy_salt_nightwatch",
       "enemy_id_by_room_type": { "fight": "enemy_salt_shell_nightwatch", "elite": "elite_empty_plate_steward" },
-      "sprite_by_room_type": { "fight": "enemy_salt_nightwatch", "elite": "elite_empty_tray_butler_clean" }
+      "sprite_by_room_type": { "fight": "enemy_salt_nightwatch", "elite": "elite_empty_tray_butler_clean" },
+      "ambience": "整条走廊的油画全都反扣着贴向墙面，只有画框背后写着日期。"
     },
     {
-      "floor": 2,
-      "stage": 10,
-      "name": "长桌尽头",
-      "enemy_id": "boss_long_table_master",
-      "elite": true,
-      "boss": true,
-      "scrap": 6,
-      "coins": 55,
-      "sprite": "boss_long_table_master"
+      "floor": 2, "stage": 10, "name": "长桌尽头",
+      "enemy_id": "boss_long_table_master", "elite": true, "boss": true, "scrap": 6, "coins": 55, "sprite": "boss_long_table_master",
+      "ambience": "长桌比房间还长，你走到尽头时，才看清主位上的东西从未起身。"
     },
     {
-      "floor": 3,
-      "stage": 1,
-      "name": "倒悬门厅",
-      "enemy_id": "enemy_late_step_shadow",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 35,
-      "sprite": "enemy_late_shadow"
+      "floor": 3, "stage": 1, "name": "倒悬门厅",
+      "enemy_id": "enemy_late_step_shadow", "elite": false, "boss": false, "scrap": 3, "coins": 35, "sprite": "enemy_late_shadow",
+      "ambience": "吊灯直挺挺长在地板中央，而门楣恰好压在你的鞋尖前。"
     },
     {
-      "floor": 3,
-      "stage": 2,
-      "name": "没有底的井台",
-      "enemy_id": "enemy_late_step_shadow",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 38,
-      "sprite": "enemy_late_shadow"
+      "floor": 3, "stage": 2, "name": "没有底的井台",
+      "enemy_id": "enemy_late_step_shadow", "elite": false, "boss": false, "scrap": 3, "coins": 38, "sprite": "enemy_late_shadow",
+      "ambience": "井口就在走廊正中。你往下丢了一枚硬币，却听见响声从头顶传来。"
     },
     {
-      "floor": 3,
-      "stage": 3,
-      "name": "嵌进墙的壁龛",
-      "enemy_id": "enemy_late_step_shadow",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 40,
-      "sprite": "enemy_late_shadow"
+      "floor": 3, "stage": 3, "name": "嵌进墙的壁龛",
+      "enemy_id": "enemy_late_step_shadow", "elite": false, "boss": false, "scrap": 3, "coins": 40, "sprite": "enemy_late_shadow",
+      "ambience": "石壁里的凹槽按着人体轮廓凿出，里面还带着温热。"
     },
     {
-      "floor": 3,
-      "stage": 4,
-      "name": "折回来的拐角",
-      "enemy_id": "enemy_inward_facing_gatekeeper",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 42,
-      "sprite": "enemy_inward_gatekeeper",
+      "floor": 3, "stage": 4, "name": "折回来的拐角",
+      "enemy_id": "enemy_inward_facing_gatekeeper", "elite": false, "boss": false, "scrap": 3, "coins": 42, "sprite": "enemy_inward_gatekeeper",
       "enemy_id_by_room_type": { "fight": "enemy_inward_facing_gatekeeper", "elite": "elite_empty_cuff_master_of_ceremonies" },
-      "sprite_by_room_type": { "fight": "enemy_inward_gatekeeper", "elite": "elite_empty_cuff_master" }
+      "sprite_by_room_type": { "fight": "enemy_inward_gatekeeper", "elite": "elite_empty_cuff_master" },
+      "ambience": "你明明一直在向左拐，可留下的粉笔箭头却从对面走了过来。"
     },
     {
-      "floor": 3,
-      "stage": 5,
-      "name": "开在顶上的窗",
-      "enemy_id": "enemy_inward_facing_gatekeeper",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 44,
-      "sprite": "enemy_inward_gatekeeper"
+      "floor": 3, "stage": 5, "name": "开在顶上的窗",
+      "enemy_id": "enemy_inward_facing_gatekeeper", "elite": false, "boss": false, "scrap": 3, "coins": 44, "sprite": "enemy_inward_gatekeeper",
+      "ambience": "天花板嵌着一扇木窗，窗外是一片既无云也无星的灰白。"
     },
     {
-      "floor": 3,
-      "stage": 6,
-      "name": "越走越窄的过道",
-      "enemy_id": "enemy_missing_segment_guide",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 46,
-      "sprite": "enemy_short_guide",
+      "floor": 3, "stage": 6, "name": "越走越窄的过道",
+      "enemy_id": "enemy_missing_segment_guide", "elite": false, "boss": false, "scrap": 3, "coins": 46, "sprite": "enemy_short_guide",
       "enemy_id_by_room_type": { "fight": "enemy_missing_segment_guide", "elite": "elite_empty_cuff_master_of_ceremonies" },
-      "sprite_by_room_type": { "fight": "enemy_short_guide", "elite": "elite_empty_cuff_master" }
+      "sprite_by_room_type": { "fight": "enemy_short_guide", "elite": "elite_empty_cuff_master" },
+      "ambience": "两边墙面在呼吸之间向内挤拢，你只能侧着肩贴着漆面往前蹭。"
     },
     {
-      "floor": 3,
-      "stage": 7,
-      "name": "回声比脚步早的暗室",
-      "enemy_id": "enemy_sideways_wall_thing",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 48,
-      "sprite": "enemy_sideways_wall"
+      "floor": 3, "stage": 7, "name": "回声比脚步早的暗室",
+      "enemy_id": "enemy_sideways_wall_thing", "elite": false, "boss": false, "scrap": 3, "coins": 48, "sprite": "enemy_sideways_wall",
+      "ambience": "你的靴子还没落下，走廊深处已经先替你响了一声踏步。"
     },
     {
-      "floor": 3,
-      "stage": 8,
-      "name": "门后还是一扇门",
-      "enemy_id": "enemy_sideways_wall_thing",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 50,
-      "sprite": "enemy_sideways_wall"
+      "floor": 3, "stage": 8, "name": "门后还是一扇门",
+      "enemy_id": "enemy_sideways_wall_thing", "elite": false, "boss": false, "scrap": 3, "coins": 50, "sprite": "enemy_sideways_wall",
+      "ambience": "推开这扇门，门框里紧贴着另一扇锁孔位置完全不同的门。"
     },
     {
-      "floor": 3,
-      "stage": 9,
-      "name": "没有把手的内室",
-      "enemy_id": "enemy_sideways_wall_thing",
-      "elite": false,
-      "boss": false,
-      "scrap": 3,
-      "coins": 52,
-      "sprite": "enemy_sideways_wall",
+      "floor": 3, "stage": 9, "name": "没有把手的内室",
+      "enemy_id": "enemy_sideways_wall_thing", "elite": false, "boss": false, "scrap": 3, "coins": 52, "sprite": "enemy_sideways_wall",
       "enemy_id_by_room_type": { "fight": "enemy_sideways_wall_thing", "elite": "elite_empty_cuff_master_of_ceremonies" },
-      "sprite_by_room_type": { "fight": "enemy_sideways_wall", "elite": "elite_empty_cuff_master" }
+      "sprite_by_room_type": { "fight": "enemy_sideways_wall", "elite": "elite_empty_cuff_master" },
+      "ambience": "门板上光滑得连锁舌都没有，它却在你走近时自己向内敞开了。"
     },
     {
-      "floor": 3,
-      "stage": 10,
-      "name": "最底下那一间",
-      "enemy_id": "boss_seated_below",
-      "elite": true,
-      "boss": true,
-      "scrap": 8,
-      "coins": 80,
-      "sprite": "boss_seated_below"
+      "floor": 3, "stage": 10, "name": "最底下那一间",
+      "enemy_id": "boss_seated_below", "elite": true, "boss": true, "scrap": 8, "coins": 80, "sprite": "boss_seated_below",
+      "ambience": "楼梯彻底断了。底下的东西早已算准你会坐到它对面。"
+    },
+    {
+      "floor": 4, "stage": 1, "name": "门外无名之厅",
+      "enemy_id": "outer_god_clockmaker", "elite": true, "boss": true, "outer_god": true, "scrap": 15, "coins": 0, "sprite": "boss_seated_below",
+      "ambience": "门轴已经不再连着墙面。你迈出的一步落在了时间之外。"
     }
   ]
 }

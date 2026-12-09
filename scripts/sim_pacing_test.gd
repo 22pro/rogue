@@ -14,11 +14,11 @@ func _run() -> int:
 		return 1
 
 	var f1_stats := _simulate_runs(db, 30, 1)
-	var f3_stats := _simulate_runs(db, 15, 3)
+	var f3_stats := _simulate_runs(db, 20, 3)
 
 	print("=== FLOOR 1 (30 RUNS, 10 ROOMS EACH) ===")
 	_print_stats(f1_stats)
-	print("=== FULL 3 FLOORS (15 RUNS, UP TO 30 ROOMS EACH) ===")
+	print("=== FULL 3 FLOORS + OUTER GOD (20 RUNS) ===")
 	_print_stats(f3_stats)
 	return 0
 
@@ -31,6 +31,9 @@ func _simulate_runs(db: Content, run_count: int, max_floor: int) -> Dictionary:
 	var run_combat_secs: Array = []
 	var run_est_minutes: Array = []
 	var win_est_minutes: Array = []
+	var og_unlocked := 0
+	var og_wins := 0
+	var og_times: Array = []
 	var death_stages: Array = []
 
 	for r in run_count:
@@ -112,6 +115,15 @@ func _simulate_runs(db: Content, run_count: int, max_floor: int) -> Dictionary:
 		if alive and flow.phase == "clear" and flow.floor >= max_floor:
 			wins += 1
 			win_est_minutes.append(total_real_s / 60.0)
+			if max_floor >= 3 and flow.can_enter_outer_god():
+				og_unlocked += 1
+				if flow.enter_outer_god():
+					_optimize_chain(flow)
+					_trim_caps(flow)
+					if flow.confirm_prep():
+						og_times.append(float(flow.last_result.get("time", 0.0)))
+						if bool(flow.last_result.win):
+							og_wins += 1
 		run_combat_secs.append(total_combat_s)
 		run_est_minutes.append(total_real_s / 60.0)
 
@@ -125,6 +137,9 @@ func _simulate_runs(db: Content, run_count: int, max_floor: int) -> Dictionary:
 		"avg_total_combat_s": _avg(run_combat_secs),
 		"avg_est_minutes": _avg(run_est_minutes),
 		"avg_win_minutes": _avg(win_est_minutes),
+		"og_unlocked": og_unlocked,
+		"og_wins": og_wins,
+		"avg_og_s": _avg(og_times),
 		"deaths": death_stages,
 	}
 
@@ -290,5 +305,7 @@ func _print_stats(st: Dictionary) -> void:
 	print("  win_rate = %d/%d (%.1f%%)" % [st.wins, st.runs, float(st.win_rate) * 100.0])
 	print("  avg_normal_fight = %.1fs | avg_elite_fight = %.1fs | avg_boss_fight = %.1fs" % [st.avg_normal_s, st.avg_elite_s, st.avg_boss_s])
 	print("  avg_total_combat = %.1fs | est_all_runs = %.1f min | est_win_run = %.1f min" % [st.avg_total_combat_s, st.avg_est_minutes, st.avg_win_minutes])
+	if int(st.get("og_unlocked", 0)) > 0:
+		print("  outer_god = unlocked %d, wins %d, avg_fight = %.1fs" % [st.og_unlocked, st.og_wins, st.avg_og_s])
 	if not st.deaths.is_empty():
 		print("  deaths = ", st.deaths)
