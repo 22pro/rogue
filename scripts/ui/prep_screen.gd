@@ -43,6 +43,14 @@ func _rebuild() -> void:
 	header.add_child(Kit.badge("旧铜币 %d" % flow.coins, Color("e6c98a")))
 	header.add_child(Kit.badge("残屑 %d" % int(flow.meta.get("scrap", 0)), Color("c8c0b4")))
 	header.add_child(Kit.badge("流派：%s" % str(profile.get("label", "待成型")), Color("9cc4ff")))
+	var top_go := Kit.button("开始自动战斗 →", 36)
+	top_go.custom_minimum_size = Vector2(150, 36)
+	top_go.disabled = not flow.can_confirm()
+	top_go.pressed.connect(func():
+		if flow.confirm_prep():
+			confirmed.emit()
+	)
+	header.add_child(top_go)
 	box.add_child(header)
 
 	var ambience := str(room.get("ambience", ""))

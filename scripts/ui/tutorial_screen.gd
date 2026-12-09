@@ -91,7 +91,7 @@ func _build_step_chain(box: VBoxContainer) -> void:
 			if idx > 0:
 				seq_row.add_child(Kit.label_fit("→", 20, Color("f2d08b")))
 			var item: Dictionary = ordered[idx]
-			seq_row.add_child(Kit.badge("%s（%s）" % [str(item.get("name", "")), str(item.get("effect_text", ""))], Kit.rarity_color(str(item.get("rarity", "white")))))
+			seq_row.add_child(Kit.badge("%s [%s]" % [str(item.get("name", "")), str(item.get("effect_text", ""))], Kit.rarity_color(str(item.get("rarity", "white")))))
 		d_col.add_child(seq_row)
 		var ver_txt := "当前单发最终伤害：%d 点  %s" % [
 			int(preview.shown_damage),

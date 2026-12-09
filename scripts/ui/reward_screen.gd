@@ -135,7 +135,7 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Di
 		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
 		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
 		if w_locked:
-			b_row.add_child(Kit.badge("限槽特效", Color("ff7875")))
+			b_row.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
 		if matches_arch:
 			b_row.add_child(Kit.badge("契合当前流派", Color("68cc7d")))
 		t_col.add_child(b_row)

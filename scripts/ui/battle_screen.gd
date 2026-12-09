@@ -343,10 +343,12 @@ func _spawn_float_text(anchor: Control, txt: String, col: Color, fsize: int, y_o
 	lbl.text = txt
 	lbl.add_theme_font_size_override("font_size", fsize)
 	lbl.add_theme_color_override("font_color", col)
-	lbl.position = Vector2(-10, y_off)
+	lbl.add_theme_color_override("font_outline_color", Color("0b0d14"))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.position = Vector2(-10, y_off + 14.0)
 	anchor.add_child(lbl)
 	var tw := create_tween()
-	tw.tween_property(lbl, "position:y", y_off - 32.0, 0.55)
+	tw.tween_property(lbl, "position:y", y_off - 14.0, 0.55)
 	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.55)
 	tw.tween_callback(func():
 		if is_instance_valid(lbl):
