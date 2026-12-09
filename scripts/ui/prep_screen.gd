@@ -5,6 +5,7 @@ const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 
 signal confirmed
+signal fallen_ending
 
 var flow: RunFlow
 
@@ -22,6 +23,7 @@ func _rebuild() -> void:
 		child.free()
 
 	var box := Kit.page(self)
+	box.add_theme_constant_override("separation", 6)
 	var room := flow.current_room()
 	var enemy := flow.current_enemy()
 	var weapon := flow.current_weapon()
@@ -38,16 +40,26 @@ func _rebuild() -> void:
 	elif flow.room_type == "boss":
 		header.add_child(Kit.badge("层主 Boss", Color("ff9c42")))
 	header.add_child(Kit.badge("生命 %d/%d" % [flow.hp, flow.max_hp()], Color("7dba8a")))
+	header.add_child(Kit.badge("理智眼瞳 %d/3" % flow.sanity_eyes if not flow.fallen_god_mode else "外神堕落 · 虚无眼瞳", Color("ff9c42") if not flow.fallen_god_mode else Color("d475ff")))
 	header.add_child(Kit.badge("旧铜币 %d" % flow.coins, Color("e6c98a")))
 	header.add_child(Kit.badge("残屑 %d" % int(flow.meta.get("scrap", 0)), Color("c8c0b4")))
-	var top_go := Kit.button("开始自动战斗 →", 36)
-	top_go.custom_minimum_size = Vector2(150, 36)
-	top_go.disabled = not flow.can_confirm()
-	top_go.pressed.connect(func():
-		if flow.confirm_prep():
-			confirmed.emit()
-	)
-	header.add_child(top_go)
+	if flow.can_enter_fallen_ending():
+		var ascend_top := Kit.button("回归神的怀抱 →", 36)
+		ascend_top.custom_minimum_size = Vector2(160, 36)
+		ascend_top.pressed.connect(func():
+			if flow.enter_fallen_god_ending():
+				fallen_ending.emit()
+		)
+		header.add_child(ascend_top)
+	else:
+		var top_go := Kit.button("推门开战 →", 36)
+		top_go.custom_minimum_size = Vector2(140, 36)
+		top_go.disabled = not flow.can_confirm()
+		top_go.pressed.connect(func():
+			if flow.enter_action_battle():
+				confirmed.emit()
+		)
+		header.add_child(top_go)
 	box.add_child(header)
 
 	if str(room.get("ambience", "")) != "":
@@ -64,7 +76,7 @@ func _rebuild() -> void:
 	var foe := Kit.card(false, "red" if flow.floor >= 4 else ("purple" if is_aberration else ""))
 	foe.size_flags_stretch_ratio = 1.0
 	var foe_body := Kit.row(10)
-	var foe_sprite := Kit.sprite(flow.current_sprite(), 64)
+	var foe_sprite := Kit.sprite(flow.current_sprite(), 52)
 	if str(enemy.get("sprite_tint", "")) != "":
 		foe_sprite.modulate = Color(str(enemy.get("sprite_tint", "#ffffff")))
 	foe_body.add_child(foe_sprite)
@@ -87,7 +99,7 @@ func _rebuild() -> void:
 	var arm := Kit.card(true, w_rarity)
 	arm.size_flags_stretch_ratio = 1.0
 	var arm_body := Kit.row(10)
-	arm_body.add_child(Kit.weapon_icon(weapon, 56))
+	arm_body.add_child(Kit.weapon_icon(weapon, 48))
 	var arm_text := Kit.column(4)
 	var w_title := Kit.row(6)
 	w_title.add_child(Kit.badge(Kit.rarity_name(w_rarity), Kit.rarity_color(w_rarity)))
@@ -111,13 +123,21 @@ func _rebuild() -> void:
 	loadout.setup(flow, true)
 	box.add_child(loadout)
 
-	var go := Kit.button("确认布置 · 开始自动战斗", 46)
-	go.disabled = not flow.can_confirm()
-	go.pressed.connect(func():
-		if flow.confirm_prep():
-			confirmed.emit()
-	)
-	box.add_child(go)
+	if flow.can_enter_fallen_ending():
+		var ascend := Kit.button("外神之肉共鸣已成 · 跳过头目直接「回归神的怀抱」（局外残屑 -70%）", 46)
+		ascend.pressed.connect(func():
+			if flow.enter_fallen_god_ending():
+				fallen_ending.emit()
+		)
+		box.add_child(ascend)
+	else:
+		var go := Kit.button("确认载匣布置 · 推门进入实时深廊战", 38)
+		go.disabled = not flow.can_confirm()
+		go.pressed.connect(func():
+			if flow.enter_action_battle():
+				confirmed.emit()
+		)
+		box.add_child(go)
 
 
 func _progress_strip() -> Control:

@@ -40,6 +40,16 @@ var elites_defeated := 0
 var outer_god_id := ""
 var outer_god_cleared := false
 var active_enemy_id := ""
+var sanity_eyes := 3
+var overdrive_100_count := 0
+var max_hp_penalty_ratio := 0.0
+var lantern_angle_bonus := 0.0
+var lantern_range_bonus := 0.0
+var aberration_gain_mul := 1.0
+var fallen_god_mode := false
+var fallen_ending := false
+var overdrive_note := ""
+var scrap_fraction_acc := 0.0
 
 
 func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash: Dictionary = {}) -> void:
@@ -91,6 +101,20 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	outer_god_id = ""
 	outer_god_cleared = false
 	active_enemy_id = ""
+	sanity_eyes = 3
+	overdrive_100_count = 0
+	max_hp_penalty_ratio = 0.0
+	lantern_angle_bonus = 0.0
+	lantern_range_bonus = 0.0
+	aberration_gain_mul = 1.0
+	fallen_god_mode = false
+	fallen_ending = false
+	overdrive_note = ""
+	scrap_fraction_acc = 0.0
+	for p in equipped_passive_defs():
+		for eff in p.get("effects", []):
+			if str(eff.get("type", "")) == "outer_god_ascension":
+				fallen_god_mode = true
 	_record_seen("weapons", weapon_id)
 	_record_seen("enemies", current_enemy_id())
 
@@ -128,7 +152,30 @@ func max_hp() -> int:
 	if _meta_has("meta_hp_2"):
 		total += 15
 	total += 15 * _count_equipped("pas_missing_notes")
-	return total
+	return effective_max_hp(max_hp_penalty_ratio, total)
+
+
+func effective_max_hp(penalty_ratio := -1.0, base_override := -1) -> int:
+	var total := base_override
+	if total < 0:
+		total = int(db.balance.player_max_hp)
+		if _meta_has("meta_hp_1"):
+			total += 10
+		if _meta_has("meta_hp_2"):
+			total += 15
+		total += 15 * _count_equipped("pas_missing_notes")
+	var pen := max_hp_penalty_ratio if penalty_ratio < 0.0 else penalty_ratio
+	return maxi(int(round(float(total) * (1.0 - clampf(pen, 0.0, 0.75)))), 20)
+
+
+func action_compile_context() -> Dictionary:
+	return {
+		"floor_num": floor,
+		"run_coins": coins,
+		"lantern_angle_bonus": lantern_angle_bonus,
+		"lantern_range_bonus": lantern_range_bonus,
+		"aberration_gain_mul": aberration_gain_mul,
+	}
 
 
 func bonus_damage_for(wid: String) -> int:
@@ -354,7 +401,7 @@ func preview() -> Dictionary:
 
 
 func equip_link(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	if chain.has(uid) or chain.size() >= chain_slot_cap():
 		return
@@ -364,7 +411,7 @@ func equip_link(uid: String) -> void:
 
 
 func unequip_chain(index: int) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	if index < 0 or index >= chain.size():
 		return
@@ -372,7 +419,7 @@ func unequip_chain(index: int) -> void:
 
 
 func move_chain(index: int, direction: int) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	var other := index + direction
 	if index < 0 or other < 0 or index >= chain.size() or other >= chain.size():
@@ -383,7 +430,7 @@ func move_chain(index: int, direction: int) -> void:
 
 
 func swap_chain_slots(a: int, b: int) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	if a < 0 or b < 0 or a >= chain.size() or b >= chain.size() or a == b:
 		return
@@ -393,7 +440,7 @@ func swap_chain_slots(a: int, b: int) -> void:
 
 
 func unequip_link_uid(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	var idx := chain.find(uid)
 	if idx >= 0:
@@ -401,7 +448,7 @@ func unequip_link_uid(uid: String) -> void:
 
 
 func place_link_in_slot(uid: String, slot_index: int) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	if _find_link(uid).is_empty():
 		return
@@ -423,7 +470,7 @@ func place_link_in_slot(uid: String, slot_index: int) -> void:
 
 
 func toggle_passive(uid: String) -> void:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
 	var index := equipped_passives.find(uid)
 	if index >= 0:
@@ -454,6 +501,82 @@ func equip_new_weapon(new_id: String) -> bool:
 	var cap := chain_slot_cap()
 	while chain.size() > cap:
 		chain.pop_back()
+	return true
+
+
+func enter_action_battle() -> bool:
+	if not can_confirm():
+		return false
+	_record_seen("enemies", current_enemy_id())
+	entry_hp = hp
+	phase = "battle"
+	return true
+
+
+func apply_action_battle_result(report: Dictionary) -> void:
+	sanity_eyes = int(report.get("sanity_eyes", sanity_eyes))
+	overdrive_100_count = int(report.get("overdrive_count", overdrive_100_count))
+	max_hp_penalty_ratio = float(report.get("max_hp_penalty_ratio", max_hp_penalty_ratio))
+	overdrive_note = str(report.get("overdrive_note", ""))
+	if bool(report.get("fallen_god", false)):
+		fallen_god_mode = true
+	hp = clampi(int(report.get("player_hp", 0)), 0, max_hp())
+	last_result = report
+	if bool(report.get("win", false)):
+		var room := current_room()
+		if room_type == "elite":
+			elites_defeated += 1
+		if floor >= 4:
+			outer_god_cleared = true
+			var og_list: Array = meta.get("outer_gods_defeated", [])
+			if not og_list.has(outer_god_id):
+				og_list.append(outer_god_id)
+				meta["outer_gods_defeated"] = og_list
+		var raw_scrap := (3 if room_type == "elite" else int(room.get("scrap", 1))) + int(report.get("scrap_earned", 0))
+		if bool(current_enemy().get("is_aberration", false)):
+			raw_scrap += 1
+		scrap_notice = _award_scrap(raw_scrap)
+		coins_notice = int(room.get("coins", 15)) + (12 if room_type == "elite" else 0) + int(report.get("coins_earned", 0))
+		if bool(current_enemy().get("is_aberration", false)):
+			coins_notice += 10
+		coins += coins_notice
+		if floor >= 4 or (floor == 3 and room_type == "boss"):
+			if floor == 3:
+				meta.runs_cleared = int(meta.get("runs_cleared", 0)) + 1
+			phase = "clear"
+		else:
+			_setup_post_combat_rewards()
+	else:
+		scrap_notice = 0
+		coins_notice = 0
+		phase = "defeat"
+
+
+func _award_scrap(raw_amount: int) -> int:
+	if raw_amount <= 0:
+		return 0
+	var granted := raw_amount
+	if fallen_god_mode:
+		scrap_fraction_acc += float(raw_amount) * 0.30
+		granted = int(floor(scrap_fraction_acc))
+		scrap_fraction_acc -= float(granted)
+	if granted > 0:
+		meta.scrap = int(meta.get("scrap", 0)) + granted
+	return granted
+
+
+func can_enter_fallen_ending() -> bool:
+	return fallen_god_mode and floor == 3 and stage == 10 and (phase == "prep" or phase == "clear")
+
+
+func enter_fallen_god_ending() -> bool:
+	if not can_enter_fallen_ending():
+		return false
+	fallen_ending = true
+	outer_god_cleared = true
+	scrap_notice = _award_scrap(5)
+	meta.runs_cleared = int(meta.get("runs_cleared", 0)) + 1
+	phase = "clear"
 	return true
 
 
@@ -651,9 +774,21 @@ func rest_expand_slot() -> String:
 		return "此武器因禁忌特效封死了卡口，无法扩槽。"
 	if chain_slot_cap() >= 10:
 		return "武器连携槽已达上限（10 格）。"
-	weapon_bonus_slots_by_id[weapon_id] = bonus_slots_for(weapon_id) + 1
+	var step := 2 if str(current_weapon().get("apparatus_type", "")) == "prism_box" and chain_slot_cap() <= 8 else 1
+	weapon_bonus_slots_by_id[weapon_id] = bonus_slots_for(weapon_id) + step
 	rest_used = true
-	rest_note = "为 %s 凿开了新的连携卡口，槽位 +1（当前 %d 格）。" % [str(current_weapon().name), chain_slot_cap()]
+	rest_note = "为 %s 凿开了新的连携卡口，槽位 +%d（当前 %d 格）。" % [str(current_weapon().name), step, chain_slot_cap()]
+	return rest_note
+
+
+func rest_tune_lantern() -> String:
+	if phase != "non_combat" or room_type != "rest" or rest_used:
+		return "现在无法校光调谐。"
+	lantern_angle_bonus += 12.0
+	lantern_range_bonus += 55.0
+	aberration_gain_mul *= 0.90
+	rest_used = true
+	rest_note = "擦净提灯棱镜并配比镇静灯油：光锥张角 +12° · 射程 +55 · 畸变积攒 -10%。"
 	return rest_note
 
 
@@ -1151,6 +1286,10 @@ func _try_equip_passive(uid: String) -> bool:
 func _equip_passive_new(uid: String) -> bool:
 	var before := max_hp()
 	equipped_passives.append(uid)
+	var pdef := db.passive(_passive_id(uid))
+	for eff in pdef.get("effects", []):
+		if str(eff.get("type", "")) == "outer_god_ascension":
+			fallen_god_mode = true
 	var after := max_hp()
 	if after > before and not notes_healed.get(uid, false):
 		hp += after - before

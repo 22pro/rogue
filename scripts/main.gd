@@ -2,7 +2,7 @@ extends Control
 
 const HouseScreen = preload("res://scripts/ui/house_screen.gd")
 const PrepScreen = preload("res://scripts/ui/prep_screen.gd")
-const BattleScreen = preload("res://scripts/ui/battle_screen.gd")
+const ArenaScreenScript = preload("res://scripts/action/arena_screen.gd")
 const RewardScreen = preload("res://scripts/ui/reward_screen.gd")
 const ResultScreen = preload("res://scripts/ui/result_screen.gd")
 const NonCombatScreen = preload("res://scripts/ui/non_combat_screen.gd")
@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "reward_weapon" or shot_mode == "route" or shot_mode == "shop":
+	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "arena" or shot_mode == "arena_prism" or shot_mode == "reward_weapon" or shot_mode == "route" or shot_mode == "shop":
 		_start_run()
 		if shot_mode == "prep10":
 			flow.equip_new_weapon("weapon_unspoken_choir")
@@ -79,11 +79,39 @@ func _ready() -> void:
 				flow.equip_link(flow._add_link(lid))
 			flow.active_enemy_id = "ab_mold_guest_spore"
 			_show_prep()
-		elif shot_mode == "battle":
-			for lid in ["link_mirror_shard", "link_brass_mag", "link_crimson_amplifier", "link_chapel_clasp"]:
+		elif shot_mode == "battle" or shot_mode == "arena":
+			for lid in ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"]:
 				flow.equip_link(flow._add_link(lid))
-			flow.confirm_prep()
+			flow.enter_action_battle()
 			_show_battle()
+			if current is ArenaScreenScript:
+				var ar := current as ArenaScreenScript
+				if ar.enemies.size() >= 1:
+					ar.enemies[0]["pos"] = ar.player_pos + Vector2(280.0, 0.0)
+				ar.sim_fire_held = true
+				for _s in 6:
+					ar.step_sim(0.05)
+				ar.spawn_enemy_bullet(ar.player_pos + Vector2(330.0, -40.0), Vector2(-1.0, 0.1), 190.0, 6, Color("ff6e66"), false)
+				ar._sync_visuals()
+		elif shot_mode == "arena_prism":
+			flow.equip_new_weapon("weapon_biphase_prism")
+			for lid in [
+				"link_mirror_shard", "link_burnt_page", "link_chapel_clasp", "link_void_conduit",
+				"link_dark_inkstone", "link_black_tape", "link_redirect_gear", "link_salt_needle",
+			]:
+				flow.equip_link(flow._add_link(lid))
+			flow.enter_action_battle()
+			_show_battle()
+			if current is ArenaScreenScript:
+				var ar2 := current as ArenaScreenScript
+				ar2.player_pos = Vector2(600.0, 380.0)
+				if ar2.enemies.size() >= 2:
+					ar2.enemies[0]["pos"] = Vector2(880.0, 375.0)
+					ar2.enemies[1]["pos"] = Vector2(310.0, 385.0)
+				ar2.sim_fire_held = true
+				for _s in 5:
+					ar2.step_sim(0.05)
+				ar2._sync_visuals()
 		elif shot_mode == "reward_weapon":
 			flow.phase = "reward_weapon"
 			flow.weapon_choices = [GameData.db.weapon("weapon_abyssal_monolith"), GameData.db.weapon("weapon_nether_harp")]
@@ -239,14 +267,21 @@ func _show_prep() -> void:
 	var screen := PrepScreen.new()
 	screen.setup(flow)
 	screen.confirmed.connect(func(): call_deferred("_show_battle"))
+	screen.fallen_ending.connect(func():
+		MetaState.save_state()
+		call_deferred("_show_result", true)
+	)
 	_mount(screen)
 
 
 func _show_battle() -> void:
 	_use_battle_room(true)
-	var screen := BattleScreen.new()
+	var screen := ArenaScreenScript.new()
 	screen.setup(flow)
-	screen.finished.connect(func(): call_deferred("_after_battle"))
+	screen.finished.connect(func(report: Dictionary):
+		flow.apply_action_battle_result(report)
+		call_deferred("_after_battle")
+	)
 	_mount(screen)
 
 

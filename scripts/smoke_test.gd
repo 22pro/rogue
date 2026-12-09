@@ -9,6 +9,7 @@ const NonCombatScreenScript = preload("res://scripts/ui/non_combat_screen.gd")
 const ResultScreenScript = preload("res://scripts/ui/result_screen.gd")
 const TutorialScreenScript = preload("res://scripts/ui/tutorial_screen.gd")
 const CodexScreenScript = preload("res://scripts/ui/codex_screen.gd")
+const ArenaScreenScript = preload("res://scripts/action/arena_screen.gd")
 const GameDataScript = preload("res://scripts/autoload/game_data.gd")
 const MetaStateScript = preload("res://scripts/autoload/meta_state.gd")
 const SfxPlayerScript = preload("res://scripts/autoload/sfx_player.gd")
@@ -46,6 +47,7 @@ func _run() -> int:
 	_check_altar_constraints(db)
 	_check_floor1_10stage_and_rooms(db)
 	_check_stage_a2_content_and_mechanics(db)
+	_check_v2_action_systems(db)
 	await _check_ui_screens(db)
 
 	if failures.is_empty():
@@ -419,6 +421,120 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	_check(ab_res.win and ab_res.player_hp > 0, "侵蚀+血祭构筑成功击杀异形体（用时 %.1fs）" % ab_res.time)
 
 
+func _check_v2_action_systems(db: Content) -> void:
+	# 1. SpellCompiler 5 大载匣编译校验
+	var rev_plan := SpellCompiler.compile(
+		db.weapon("weapon_revolver_old"),
+		[db.link("link_burnt_page"), db.link("link_damp_detonator"), db.link("link_dark_tide_core")],
+		[], 0, db.fusions
+	)
+	_check(rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.is_empty() and not rev_plan.disposable_proc_summons.is_empty(),
+		"左轮载匣仅直发弹道并允许命中触发短命召唤（proc=%d）" % rev_plan.disposable_proc_summons.size())
+
+	var lamp_plan := SpellCompiler.compile(db.weapon("weapon_kerosene_lamp"), [db.link("link_brass_mag")], [], 0, db.fusions)
+	_check(bool(lamp_plan.clip_to_cone) and bool(lamp_plan.auto_fire_in_cone), "煤油提灯开启光域自动脉动与光外消散约束")
+
+	var gram_plan := SpellCompiler.compile(db.weapon("weapon_brass_gramophone"), [db.link("link_burnt_page")], [], 0, db.fusions)
+	_check(gram_plan.front_projectiles.size() >= 2, "手摇留声机单发并发 %d 组弹道" % gram_plan.front_projectiles.size())
+
+	var spec_plan := SpellCompiler.compile(
+		db.weapon("weapon_living_specimen_box"),
+		[db.link("link_dark_tide_core"), db.link("link_burnt_page")],
+		[], 0, db.fusions
+	)
+	_check(bool(spec_plan.direct_fire_blocked) and spec_plan.front_projectiles.is_empty() and spec_plan.summon_payload_projectiles.size() == 1,
+		"活体标本箱禁止本体直发并将弹道以 0.40× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
+
+	var prism_dual := SpellCompiler.compile(
+		db.weapon("weapon_biphase_prism"),
+		[
+			db.link("link_brass_mag"), db.link("link_chapel_clasp"), db.link("link_burnt_page"), db.link("link_silver_rail"),
+			db.link("link_dark_inkstone"), db.link("link_black_tape"), db.link("link_redirect_gear"), db.link("link_salt_needle"),
+		],
+		[], 0, db.fusions
+	)
+	_check(bool(prism_dual.is_dual_face) and bool(prism_dual.dual_resonance) and prism_dual.front_projectiles.size() >= 1 and prism_dual.back_projectiles.size() >= 1,
+		"双相棱镜盒 4|镜|4 对称镜像解析成功（双侧共鸣 ab=%.2f）" % float(prism_dual.aberration_cost))
+
+	var prism_single := SpellCompiler.compile(
+		db.weapon("weapon_biphase_prism"),
+		[db.link("link_burnt_page")],
+		[], 0, db.fusions
+	)
+	_check(bool(prism_single.single_side_boost) and float(prism_single.interval) < float(prism_dual.interval),
+		"双相棱镜盒单侧空置时触发 +20% 射速过渡保护")
+
+	# 2. 5 档畸变 + 3 眼瞳 + 5 秒狂战 + 铅封理智阀 + 外神之肉
+	var ab := AberrationState.new()
+	ab.configure_from_run(3, 0, 0.0, false, false)
+	var e50 := ab.add_aberration(52.0, true)
+	var e50_dup := ab.add_aberration(5.0, true)
+	_check(ab.tier() == 2 and bool(e50.mutate_one) and not bool(e50_dup.mutate_one), "50% 身体变异单房只触发 1 次单怪异化")
+	var e75 := ab.add_aberration(24.0, true)
+	_check(ab.tier() == 3 and bool(e75.mutate_all) and ab.wobble_deg() >= 30.0 and ab.homing_mul() <= 0.45,
+		"75% 深度畸变触发余怪全异化且追踪效能大幅衰减")
+	var e100 := ab.add_aberration(30.0, true)
+	_check(bool(e100.entered_berserk) and ab.berserk_active and not ab.dead, "第 1 次触及 100% 进入 5 秒彻底畸变肉战")
+	var clr := ab.on_room_clear()
+	_check(bool(clr.survived_overdrive) and ab.sanity_eyes == 2 and ab.max_hp_penalty_ratio >= 0.09, "5秒内清图存活：碎裂1眼瞳并永久惩罚生命上限")
+	ab.reset_room_flags()
+	ab.add_aberration(65.0, true)
+	ab.on_room_clear()
+	ab.reset_room_flags()
+	var e_third := ab.add_aberration(70.0, true)
+	_check(bool(e_third.died) and ab.dead and ab.sanity_eyes == 0, "第 3 次触及 100% 理智眼瞳全碎当场即死")
+
+	var ab_timeout := AberrationState.new()
+	ab_timeout.configure_from_run(3, 0, 0.0, false, false)
+	ab_timeout.add_aberration(100.0, true)
+	var ev_to := ab_timeout.tick(5.2, true, false)
+	_check(bool(ev_to.died) and ab_timeout.dead, "彻底畸变 5 秒倒计时超时未清图即死")
+
+	var ab_99 := AberrationState.new()
+	ab_99.configure_from_run(3, 0, 0.0, true, false)
+	ab_99.add_aberration(150.0, true)
+	_check(ab_99.value == 99.0 and not ab_99.berserk_active and not ab_99.dead, "铅封理智阀永久锁定上限 99% 不触发即死")
+
+	# 3. 外神之肉隐藏结局与 -70% 残屑惩罚
+	var god_flow := RunFlow.new()
+	god_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": ["pas_outer_god_flesh"], "upgrades": {}}, 909)
+	_check(god_flow.fallen_god_mode, "持有外神之肉后自动开启堕落异变模式")
+	god_flow.floor = 3
+	god_flow.stage = 10
+	god_flow.room_type = "boss"
+	god_flow.phase = "prep"
+	_check(god_flow.can_enter_fallen_ending() and god_flow.enter_fallen_god_ending() and god_flow.fallen_ending and int(god_flow.meta.scrap) <= 2,
+		"外神之肉第3层尽头免战触发「回归神的怀抱」且局外残屑 -70%%（产出 %d）" % int(god_flow.meta.scrap))
+
+	# 4. ArenaScreen Headless 实时动作闭环与光锥曝露判定
+	var af := RunFlow.new()
+	af.setup(db, {"scrap": 5, "weapon_id": "weapon_revolver_old", "stash_links": ["link_burnt_page", "link_mirror_shard"], "stash_passives": [], "upgrades": {}}, 321)
+	_check(af.enter_action_battle(), "RunFlow 进入实时动作战斗阶段")
+	var arena := ArenaScreenScript.new()
+	arena.setup(af, true)
+	arena._init_combat_state()
+	_check(not arena.enemies.is_empty(), "ArenaScreen 成功生成实时波次怪物（%d 只）" % arena.enemies.size())
+	arena.enemies[0]["pos"] = arena.player_pos + Vector2(240.0, 0.0)
+	arena.aim_dir = Vector2.RIGHT
+	arena.sim_fire_held = true
+	var saw_exposed := false
+	for _t in 12:
+		arena.step_sim(0.05)
+		for e in arena.enemies:
+			if bool(e.exposed):
+				saw_exposed = true
+	_check(saw_exposed, "提灯光锥精确照亮并挂上「曝露」状态")
+	_check(arena.trigger_dash_action(), "Space 翻滚冲刺触发无敌帧")
+	# Simulate clearing room and applying battle result back to RunFlow
+	for e in arena.enemies:
+		e["hp"] = 0.0
+	arena._cleanup_dead_enemies()
+	arena._complete_room_and_advance()
+	af.apply_action_battle_result(arena.build_report())
+	_check(af.phase == "reward_link", "实时清图结算后正确流入连携三选一（phase=%s）" % af.phase)
+	arena.free()
+
+
 func _check_ui_screens(db: Content) -> void:
 	var meta := {
 		"scrap": 10,
@@ -498,7 +614,7 @@ func _check_ui_screens(db: Content) -> void:
 
 	# 7. SfxPlayer + MetaState 收集与静音 + TutorialScreen + CodexScreen
 	var sfx_node := root.get_node_or_null("SfxPlayer")
-	_check(sfx_node != null and sfx_node.streams.size() == 9, "SfxPlayer 程序化合成 9 种复古音效")
+	_check(sfx_node != null and sfx_node.streams.size() >= 12, "SfxPlayer 程序化合成 12 种动作与交互音效")
 	sfx_node.play("crit")
 	var ms_node := root.get_node_or_null("MetaState")
 	ms_node.reset_progress()
@@ -525,8 +641,8 @@ func _check_ui_screens(db: Content) -> void:
 		_check(codex.get_child_count() > 0, "CodexScreen 页签 %d 成功构建" % ti)
 	codex.free()
 
-	# 8. v1.1 反馈专项验证：3把起始武器/祭坛不跨局/按武器扩槽隔离/无限背包/三合一/终局Boss直结/控场防硬直/4新传导
-	_check(db.weapons_by_warehouse_tier(false).size() == 3, "仓库起始武器严格为 3 把")
+	# 8. v2.0 仓库 5 大载匣底座 & v1.1 反馈回归项
+	_check(db.weapons_by_warehouse_tier(false).size() == 5, "仓库起始 5 大载匣底盘完整就绪（左轮/提灯/留声机/标本箱/双相棱镜盒）")
 	ms_node.data.stash_links = ["link_brass_mag"]
 	ms_node.data.stash_passives = ["pas_silver_ring"]
 	var stash_once: Dictionary = ms_node.consume_stash()

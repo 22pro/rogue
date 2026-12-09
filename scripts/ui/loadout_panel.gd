@@ -62,7 +62,7 @@ func setup(run: RunFlow, show_title := true) -> void:
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 5)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if flow != null:
 		_rebuild()
@@ -78,14 +78,24 @@ func _rebuild() -> void:
 	if selected_slot >= flow.chain.size():
 		selected_slot = -1
 
+	if flow.fallen_god_mode:
+		var god_warn := Kit.card(true, "red")
+		god_warn.add_child(Kit.label("【外神之肉已吞噬一切】你的畸变永久锁死 100%（全图常明 · 眼瞳虚无 · 载匣与常规道具失效），抵达第 3 层尽头可直接「回归神的怀抱」（残屑产出 -70%）。", 14, Color("ff7875")))
+		add_child(god_warn)
+
 	# 1. 连携链标题与辅助微调条
+	var w_def := flow.current_weapon()
+	var atype := str(w_def.get("apparatus_type", "revolver"))
 	var preview_data := flow.preview()
+	var compiled_plan := SpellCompiler.compile(w_def, flow.chain_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), db.fusions, flow.fallen_god_mode, flow.action_compile_context())
 	var steps: Array = preview_data.get("slot_steps", [])
 	var chain_head := Kit.row(8)
-	if show_header:
-		chain_head.add_child(Kit.label("武器连携链（%d/%d 槽 · 左键拖拽重排/换位 · 右键单击快速上下场）" % [flow.chain.size(), slot_cap], 16, Color("f0e2c4")))
-	else:
-		chain_head.add_child(Kit.label("连携链（%d/%d 槽 · 拖拽换位 / 右键卸下）" % [flow.chain.size(), slot_cap], 15, Color("f0e2c4")))
+	var chain_title := "载匣术式槽（%d/%d · 左键拖拽重排 · 右键上下场）" % [flow.chain.size(), slot_cap]
+	if atype == "prism_box":
+		chain_title = "双相棱镜槽（%d/%d · 左半区→朝前 | 【镜】 | ←右半区朝后）" % [flow.chain.size(), slot_cap]
+	elif not show_header:
+		chain_title = "载匣槽（%d/%d · 拖拽换位 / 右键卸下）" % [flow.chain.size(), slot_cap]
+	chain_head.add_child(Kit.label(chain_title, 15, Color("f0e2c4")))
 	if selected_slot >= 0 and selected_slot < flow.chain.size():
 		var left_btn := Kit.button("← 左移", 28)
 		left_btn.disabled = selected_slot <= 0
@@ -112,19 +122,27 @@ func _rebuild() -> void:
 		chain_head.add_child(off_btn)
 	add_child(chain_head)
 
-	# 2. 可拖拽连携槽（4-10 槽，>=6 自动两行）
-	var per_row := 5 if slot_cap >= 6 else slot_cap
+	# 2. 可拖拽连携槽（双相棱镜盒按中轴对称；其余 4-10 槽 >=6 两行）
+	var per_row := (slot_cap / 2) if atype == "prism_box" else (5 if slot_cap >= 6 else slot_cap)
 	var slots_col := Kit.column(6)
 	var cur_row := Kit.row(6)
 	for idx in slot_cap:
-		if idx > 0 and idx % per_row == 0:
+		if atype == "prism_box" and idx == per_row:
+			cur_row.add_child(Kit.badge("【镜 · 中轴折射 0.75×】", Color("a8d8ff")))
+			slots_col.add_child(cur_row)
+			cur_row = Kit.row(6)
+			var mirror_lbl := Kit.label_fit("←背向镜像", 13, Color("9cc4ff"))
+			mirror_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cur_row.add_child(mirror_lbl)
+		elif idx > 0 and idx % per_row == 0:
 			slots_col.add_child(cur_row)
 			cur_row = Kit.row(6)
 			var wrap_arrow := Kit.label_fit("↳", 18, Color("8d8794"))
 			wrap_arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			cur_row.add_child(wrap_arrow)
 		elif idx > 0:
-			var arrow := Kit.label_fit("→", 18, Color("8d8794"))
+			var arrow_sym := "←" if (atype == "prism_box" and idx > per_row) else "→"
+			var arrow := Kit.label_fit(arrow_sym, 18, Color("8d8794"))
 			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			cur_row.add_child(arrow)
 		var step_info: Dictionary = steps[idx] if idx < steps.size() else {}
@@ -132,22 +150,27 @@ func _rebuild() -> void:
 	slots_col.add_child(cur_row)
 	add_child(slots_col)
 
-	# 3. 实时输出、已激活传导链路与仪式反应胶囊（悬停出说明）
-	var est_dps := float(preview_data.damage) * (1.0 + float(preview_data.crit) * (float(preview_data.crit_mult) - 1.0)) * float(preview_data.multicast) / maxf(float(preview_data.interval), 0.3)
-	var stats_text := "单发 %d × %d 连射 · 间隔 %s · 暴击 %s（%.2fx） · 估算 DPS %.1f" % [
-		int(preview_data.shown_damage),
-		int(preview_data.multicast),
-		Kit.seconds(float(preview_data.interval)),
-		Kit.percent(float(preview_data.crit)),
-		float(preview_data.crit_mult),
-		est_dps,
+	# 3. 实时术式编译状态 + 已激活传导链路与仪式反应胶囊（悬停出说明）
+	var front_n: int = (compiled_plan.get("front_projectiles", []) as Array).size()
+	var back_n: int = (compiled_plan.get("back_projectiles", []) as Array).size()
+	var sum_n: int = (compiled_plan.get("summon_spawns", []) as Array).size()
+	var payload_n: int = (compiled_plan.get("summon_payload_projectiles", []) as Array).size()
+	var stats_text := "单发冷却 %s · 每次激发 +%s%% 畸变" % [
+		Kit.seconds(float(compiled_plan.get("interval", 0.8))),
+		"%.1f" % float(compiled_plan.get("aberration_cost", 4.0)),
 	]
-	if float(preview_data.dot_dps) > 0.0:
-		stats_text += " · 腐化 %.1f/秒" % float(preview_data.dot_dps)
-	if float(preview_data.delay) > 0.0:
-		stats_text += " · 推迟 %.2f秒" % float(preview_data.delay)
-	if int(preview_data.on_fire_armor) > 0:
-		stats_text += " · 开火+%d甲" % int(preview_data.on_fire_armor)
+	if atype == "prism_box":
+		stats_text += " · 正向术式 %d / 背面镜像 %d" % [front_n, back_n]
+		if bool(compiled_plan.get("dual_resonance", false)):
+			stats_text += "（双相共鸣 +25%伤 +15%程）"
+	elif atype == "specimen_box":
+		stats_text += " · 每次孵2只(共%d类) · 造物继承弹道 %d(0.40×)" % [sum_n, payload_n]
+	else:
+		stats_text += " · 主发弹道 %d · 召唤物 %d" % [front_n, sum_n]
+	if bool(compiled_plan.get("clip_to_cone", false)):
+		stats_text += " · 光锥自动脉动（光外消散）"
+	if int(compiled_plan.get("on_fire_armor", 0)) > 0:
+		stats_text += " · 开火+%d甲" % int(compiled_plan.get("on_fire_armor", 0))
 
 	var summary_panel := Kit.card(false, "")
 	var sum_col := Kit.column(5)
@@ -188,7 +211,7 @@ func _rebuild() -> void:
 			var empty_tile := DragTile.new()
 			var est := _tile_style(false, "")
 			empty_tile.add_theme_stylebox_override("panel", est)
-			empty_tile.custom_minimum_size = Vector2(52, 52)
+			empty_tile.custom_minimum_size = Vector2(44, 44)
 			empty_tile.tooltip_text = GlossaryScript.passive_tooltip({})
 			empty_tile.accept_kinds = ["bag_passive"]
 			empty_tile.on_drop_cb = func(data: Dictionary):
@@ -300,7 +323,7 @@ func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap:
 
 	var tile := DragTile.new()
 	tile.add_theme_stylebox_override("panel", _tile_style(index == selected_slot, rarity))
-	tile.custom_minimum_size = Vector2(130, 74) if slot_cap >= 6 else Vector2(146, 78)
+	tile.custom_minimum_size = Vector2(142, 60) if slot_cap >= 6 else Vector2(154, 64)
 	tile.tooltip_text = GlossaryScript.link_tooltip(item, db, step_info)
 	tile.accept_kinds = ["chain_slot", "bag_link"]
 	if filled:
@@ -344,17 +367,18 @@ func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap:
 		row.add_child(sw)
 		var col := Kit.column(1)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm := Kit.label("%d.%s" % [index + 1, str(item.get("name", ""))], 13, Kit.rarity_color(rarity))
+		var sk := str(item.get("spell_kind", "modifier"))
+		var sk_prefix := "[投]" if sk == "projectile" else ("[召]" if sk == "summon" else ("[触]" if sk == "trigger" else "[修]"))
+		var nm := Kit.label_fit("%d.%s%s" % [index + 1, sk_prefix, str(item.get("name", ""))], 12)
+		nm.add_theme_color_override("font_color", Kit.rarity_color(rarity))
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size = Vector2(92, 0)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(nm)
-		var sub := "→%d" % int(step_info.get("damage_after", 0)) if not step_info.is_empty() else ""
-		if float(step_info.get("amp", 1.0)) > 1.01:
-			sub += " ×%.1f" % float(step_info.get("amp", 1.0))
-		if int(step_info.get("split_in", 0)) > 0:
-			sub += " 分裂"
-		if bool(step_info.get("echoed", false)) or bool(step_info.get("repeated", false)):
-			sub += " 复读"
-		var sub_lbl := Kit.label(sub, 12, Color("e6c98a"))
+		var sub := _short_slot_summary(item)
+		var sub_lbl := Kit.label_fit(sub, 11, Color("e6c98a"))
+		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub_lbl.custom_minimum_size = Vector2(92, 0)
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(sub_lbl)
 		row.add_child(col)
@@ -373,7 +397,7 @@ func _build_equipped_passive_icon(uid: String, item: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var tile := DragTile.new()
 	tile.add_theme_stylebox_override("panel", _tile_style(true, rarity))
-	tile.custom_minimum_size = Vector2(52, 52)
+	tile.custom_minimum_size = Vector2(44, 44)
 	tile.tooltip_text = GlossaryScript.passive_tooltip(item)
 	tile.on_right_cb = func():
 		flow.toggle_passive(uid)
@@ -461,3 +485,47 @@ func _ignore_mouse_tree(node: Control) -> void:
 func _emit_rebuild() -> void:
 	changed.emit()
 	call_deferred("_rebuild")
+
+
+func _short_slot_summary(item: Dictionary) -> String:
+	var sk := str(item.get("spell_kind", "modifier"))
+	var sp: Dictionary = item.get("action_spec", {})
+	match sk:
+		"projectile":
+			var ex := ""
+			if int(sp.get("pierce", 0)) > 0:
+				ex += "·穿"
+			if float(sp.get("aoe", 0.0)) > 0.0:
+				ex += "·爆"
+			if bool(sp.get("glow", false)):
+				ex += "·光"
+			return "威力%d%s" % [int(sp.get("damage", 12)), ex]
+		"summon":
+			return "召唤:%s" % str(sp.get("name", "造物")).substr(0, 5)
+		"trigger":
+			var tk := str(sp.get("trigger_kind", ""))
+			if float(sp.get("vent_aberration", 0.0)) > 0.0:
+				return "泄压-%.0f%%" % float(sp.vent_aberration)
+			if tk == "on_dash_trigger":
+				return "翻滚触发"
+			if tk == "trigger_on_kill":
+				return "击杀→右"
+			if tk.begins_with("trigger_on"):
+				return "命中→右"
+			return "触发仪式"
+		_:
+			if float(sp.get("amplify_next", 1.0)) > 1.0:
+				return "右×%.1f" % float(sp.amplify_next)
+			if float(sp.get("charge_next", 1.0)) > 1.0:
+				return "右蓄×%.1f" % float(sp.charge_next)
+			if bool(sp.get("echo_prev", false)):
+				return "复读左格"
+			if int(sp.get("split_next", 0)) > 0 or int(sp.get("split", 0)) > 0:
+				return "分裂+%d" % maxi(int(sp.get("split_next", 0)), int(sp.get("split", 0)))
+			if bool(sp.get("trigger_on_hit", false)):
+				return "命中→右"
+			if float(sp.get("dmg_mul", 1.0)) > 1.0:
+				return "伤×%.2f" % float(sp.dmg_mul)
+			if float(sp.get("per_fusion_dmg", 0.0)) > 0.0:
+				return "仪式增伤"
+			return "冷却×%.2f" % float(sp.get("interval_mul", 1.0))

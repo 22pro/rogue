@@ -1,5 +1,5 @@
 {
-  "_note": "90 种魔法工艺式连携道具（白18/绿18/蓝18/紫15/橙13/红8），覆盖全部 16 大流派。",
+  "_note": "90 种魔法工艺式槽内术式（投射24 / 召唤16 / 修饰传导34 / 触发仪式16），覆盖 16 隐藏流派与双相镜像。",
   "items": [
     {
       "id": "link_brass_mag",
@@ -18,7 +18,26 @@
           "type": "add_damage",
           "value": 5
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "bullet",
+        "damage": 16,
+        "speed": 640,
+        "range": 520,
+        "radius": 6,
+        "color": "f2d08b",
+        "glow": false,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 16）"
     },
     {
       "id": "link_black_tape",
@@ -36,7 +55,14 @@
           "type": "mul_interval",
           "value": 0.9
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.88,
+        "speed_mul": 1.12,
+        "note": "冷却间隔 ×0.88、弹速 +12%"
+      },
+      "action_text": "【修饰/传导类】冷却间隔 ×0.88、弹速 +12%"
     },
     {
       "id": "link_copper_pipe",
@@ -59,7 +85,26 @@
           "type": "tag",
           "tag": "pipe"
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "slug",
+        "damage": 18,
+        "speed": 560,
+        "range": 500,
+        "radius": 7,
+        "color": "d99a6c",
+        "glow": false,
+        "pierce": 1,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 18，穿透+1）"
     },
     {
       "id": "link_salt_packet",
@@ -82,7 +127,15 @@
           "type": "tag",
           "tag": "salt"
         }
-      ]
+      ],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "vent_valve",
+        "vent_aberration": 4.5,
+        "slow_aura": 0.25,
+        "note": "【泄压触发】每次激发降低 4.5% 畸变并轻度减速近身敌怪"
+      },
+      "action_text": "【触发/仪式类】【泄压触发】每次激发降低 4.5% 畸变并轻度减速近身敌怪"
     },
     {
       "id": "link_empty_vial",
@@ -105,7 +158,23 @@
           "type": "tag",
           "tag": "vessel"
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "vial_homunculus",
+        "name": "玻璃小人",
+        "hp": 36,
+        "attack_interval": 1.35,
+        "damage": 11,
+        "duration": 16.0,
+        "max_cap": 10,
+        "glow": true,
+        "light_radius": 75,
+        "color": "9cc4ff",
+        "speed": 105,
+        "range": 260
+      },
+      "action_text": "【召唤类】召唤「玻璃小人」（伤 11 · 1.35秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_damp_detonator",
@@ -129,7 +198,14 @@
           "type": "tag",
           "tag": "damp"
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "trigger_on_hit": true,
+        "dot_dps": 3.5,
+        "note": "【命中传导】子弹或造物命中时，现场释放紧邻右侧的术式"
+      },
+      "action_text": "【修饰/传导类】【命中传导】子弹或造物命中时，现场释放紧邻右侧的术式"
     },
     {
       "id": "link_cracked_lens",
@@ -148,7 +224,14 @@
           "type": "add_crit",
           "value": 0.14
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "crit_bonus": 0.14,
+        "homing": 0.38,
+        "note": "暴击率 +14%，赋予投射物轻度追踪锁敌"
+      },
+      "action_text": "【修饰/传导类】暴击率 +14%，赋予投射物轻度追踪锁敌"
     },
     {
       "id": "link_formula_scrap",
@@ -167,7 +250,14 @@
           "type": "add_interval",
           "value": -0.1
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.9,
+        "speed_mul": 1.25,
+        "note": "冷却间隔 ×0.90、弹速 +25%"
+      },
+      "action_text": "【修饰/传导类】冷却间隔 ×0.90、弹速 +25%"
     },
     {
       "id": "link_iron_plate_rivet",
@@ -190,7 +280,23 @@
           "type": "armor_burst",
           "ratio": 0.25
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "coffin_guard",
+        "name": "棺铆铁卫",
+        "hp": 72,
+        "attack_interval": 1.45,
+        "damage": 14,
+        "duration": 18.0,
+        "max_cap": 8,
+        "glow": false,
+        "light_radius": 0,
+        "color": "96a8c4",
+        "speed": 85,
+        "range": 190
+      },
+      "action_text": "【召唤类】召唤「棺铆铁卫」（伤 14 · 1.45秒/次）"
     },
     {
       "id": "link_lead_primer",
@@ -211,7 +317,15 @@
           "add_crit": 0.1,
           "fallback_damage": 2
         }
-      ]
+      ],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "first_slot_burst",
+        "dmg_mul": 1.28,
+        "crit_bonus": 0.12,
+        "note": "【首格引信】放在首格时全链首发射伤害 ×1.28、暴击 +12%"
+      },
+      "action_text": "【触发/仪式类】【首格引信】放在首格时全链首发射伤害 ×1.28、暴击 +12%"
     },
     {
       "id": "link_chapel_clasp",
@@ -233,7 +347,15 @@
           "type": "mul_damage",
           "value": 1.22
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "dmg_mul": 1.22,
+        "glow": true,
+        "light_radius": 72,
+        "note": "伤害 ×1.22 并附魔圣光（弹体沿途照亮曝露敌人）"
+      },
+      "action_text": "【修饰/传导类】伤害 ×1.22 并附魔圣光（弹体沿途照亮曝露敌人）"
     },
     {
       "id": "link_fishhooks",
@@ -252,7 +374,23 @@
           "type": "multicast",
           "value": 1
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "hook_worm",
+        "name": "倒钩蠕虫",
+        "hp": 42,
+        "attack_interval": 1.25,
+        "damage": 14,
+        "duration": 16.0,
+        "max_cap": 10,
+        "glow": false,
+        "light_radius": 0,
+        "color": "d4b27a",
+        "speed": 115,
+        "range": 270
+      },
+      "action_text": "【召唤类】召唤「倒钩蠕虫」（伤 14 · 1.25秒/次）"
     },
     {
       "id": "link_mirror_shard",
@@ -280,7 +418,15 @@
           "type": "add_crit",
           "value": 0.08
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "split_next": 1,
+        "bounce": 1,
+        "crit_bonus": 0.08,
+        "note": "使右侧术式额外分裂 +1 发、弹墙反弹 +1 次"
+      },
+      "action_text": "【修饰/传导类】使右侧术式额外分裂 +1 发、弹墙反弹 +1 次"
     },
     {
       "id": "link_redirect_gear",
@@ -299,7 +445,13 @@
           "type": "amplify_next",
           "value": 1.55
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "amplify_next": 1.55,
+        "note": "使右侧紧邻一格术式的伤害与修饰强度 ×1.55"
+      },
+      "action_text": "【修饰/传导类】使右侧紧邻一格术式的伤害与修饰强度 ×1.55"
     },
     {
       "id": "link_salt_needle",
@@ -323,7 +475,26 @@
           "type": "conditional_vs_dot",
           "mul": 1.3
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "needle",
+        "damage": 17,
+        "speed": 720,
+        "range": 540,
+        "radius": 5,
+        "color": "d8f0ff",
+        "glow": true,
+        "pierce": 1,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 3.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 17，发光曝露 / 穿透+1）"
     },
     {
       "id": "link_silver_spoon",
@@ -350,7 +521,26 @@
           "type": "tag",
           "tag": "silver"
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "blade",
+        "damage": 24,
+        "speed": 680,
+        "range": 480,
+        "radius": 8,
+        "color": "dce8f8",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 6,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 24，发光曝露）"
     },
     {
       "id": "link_burnt_page",
@@ -369,7 +559,26 @@
           "type": "mul_damage",
           "value": 1.32
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "fireball",
+        "damage": 26,
+        "speed": 510,
+        "range": 470,
+        "radius": 9,
+        "color": "ff8a4c",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 58,
+        "dot_dps": 2.5,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 26，发光曝露 / 爆炸58）"
     },
     {
       "id": "link_echo_prism",
@@ -386,7 +595,13 @@
         {
           "type": "echo_prev"
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "echo_prev": true,
+        "note": "完整复读左侧紧邻术式/修饰一次"
+      },
+      "action_text": "【修饰/传导类】完整复读左侧紧邻术式/修饰一次"
     },
     {
       "id": "link_wax_seal",
@@ -407,7 +622,15 @@
           "armor": 4,
           "fallback_mul": 1.12
         }
-      ]
+      ],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "last_slot_seal",
+        "dmg_mul": 1.35,
+        "armor": 5,
+        "note": "【末格收束】置于末尾时本次激发 ×1.35 伤并获 5 点护甲"
+      },
+      "action_text": "【触发/仪式类】【末格收束】置于末尾时本次激发 ×1.35 伤并获 5 点护甲"
     },
     {
       "id": "link_boiling_bile",
@@ -431,7 +654,26 @@
           "type": "dot_detonate",
           "ratio": 0.55
         }
-      ]
+      ],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "bile_orb",
+        "damage": 30,
+        "speed": 470,
+        "range": 450,
+        "radius": 10,
+        "color": "88d86b",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 64,
+        "dot_dps": 6.0,
+        "corrupt": 1,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 30，发光曝露 / 爆炸64 / 侵蚀+1）"
     },
     {
       "id": "link_silver_rail",
@@ -454,7 +696,16 @@
           "type": "amplify_next",
           "value": 2.0
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "dmg_mul": 1.18,
+        "pierce": 1,
+        "amplify_next": 1.9,
+        "speed_mul": 1.2,
+        "note": "赋予穿透 +1，并令右侧术式威力 ×1.90"
+      },
+      "action_text": "【修饰/传导类】赋予穿透 +1，并令右侧术式威力 ×1.90"
     },
     {
       "id": "link_clockwork_escapement",
@@ -477,7 +728,14 @@
           "type": "delay_enemy",
           "value": 0.3
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.84,
+        "slow": 0.45,
+        "note": "攻速加快（×0.84），命中大幅减速敌人 45%"
+      },
+      "action_text": "【修饰/传导类】攻速加快（×0.84），命中大幅减速敌人 45%"
     },
     {
       "id": "link_void_conduit",
@@ -504,7 +762,17 @@
           "type": "amplify_next",
           "value": 1.65
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "split": 1,
+        "dmg_mul": 1.3,
+        "amplify_next": 1.65,
+        "glow": true,
+        "light_radius": 68,
+        "note": "多重齐射 +1、伤害 ×1.30、右侧数值 ×1.65"
+      },
+      "action_text": "【修饰/传导类】多重齐射 +1、伤害 ×1.30、右侧数值 ×1.65"
     },
     {
       "id": "link_nameless_sigil",
@@ -531,7 +799,23 @@
           "type": "armor_burst",
           "ratio": 0.4
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "nameless_tendril",
+        "name": "无名触手丛",
+        "hp": 92,
+        "attack_interval": 1.1,
+        "damage": 26,
+        "duration": 22.0,
+        "max_cap": 10,
+        "glow": true,
+        "light_radius": 95,
+        "color": "ff7875",
+        "speed": 55,
+        "range": 310
+      },
+      "action_text": "【召唤类】召唤「无名触手丛」（伤 26 · 1.1秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_parasite_tick",
@@ -554,7 +838,23 @@
           "type": "delay_enemy",
           "value": 0.1
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "tick_beetle",
+        "name": "节拍甲虫",
+        "hp": 45,
+        "attack_interval": 1.15,
+        "damage": 13,
+        "duration": 16.0,
+        "max_cap": 10,
+        "glow": false,
+        "light_radius": 0,
+        "color": "68bfa8",
+        "speed": 130,
+        "range": 250
+      },
+      "action_text": "【召唤类】召唤「节拍甲虫」（伤 13 · 1.15秒/次）"
     },
     {
       "id": "link_dark_tide_core",
@@ -574,7 +874,23 @@
           "armor": 5,
           "add_crit": 0.15
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "abyss_tentacle",
+        "name": "黑潮触手",
+        "hp": 65,
+        "attack_interval": 1.25,
+        "damage": 19,
+        "duration": 18.0,
+        "max_cap": 10,
+        "glow": false,
+        "light_radius": 0,
+        "color": "926be6",
+        "speed": 45,
+        "range": 290
+      },
+      "action_text": "【召唤类】召唤「黑潮触手」（伤 19 · 1.25秒/次）"
     },
     {
       "id": "link_reverse_needle",
@@ -597,7 +913,15 @@
           "type": "execute_missing_hp",
           "per_10pct": 0.04
         }
-      ]
+      ],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "reverse_causality",
+        "execute_ratio": 0.5,
+        "crit_bonus": 0.1,
+        "note": "【逆因果阀】敌人已损生命越多，本次穿透直伤越恐怖"
+      },
+      "action_text": "【触发/仪式类】【逆因果阀】敌人已损生命越多，本次穿透直伤越恐怖"
     },
     {
       "id": "link_door_whisper",
@@ -617,7 +941,14 @@
           "add_damage": 6,
           "add_crit": 0.04
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "scale_left_dmg": 6,
+        "scale_left_crit": 0.04,
+        "note": "左侧每已装 1 格术式，伤害 +6、暴击 +4%"
+      },
+      "action_text": "【修饰/传导类】左侧每已装 1 格术式，伤害 +6、暴击 +4%"
     },
     {
       "id": "link_phase_mirror",
@@ -639,7 +970,15 @@
           "type": "amplify_next",
           "value": 1.75
         }
-      ]
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "echo_prev": true,
+        "amplify_next": 1.75,
+        "bounce": 1,
+        "note": "复读左侧并增幅右侧 ×1.75，附加弹墙反弹 +1"
+      },
+      "action_text": "【修饰/传导类】复读左侧并增幅右侧 ×1.75，附加弹墙反弹 +1"
     },
     {
       "id": "link_unspoken_loop",
@@ -668,7 +1007,23 @@
           "armor": 0,
           "fallback_mul": 1.0
         }
-      ]
+      ],
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "echo_wraith",
+        "name": "回环幻影炮台",
+        "hp": 88,
+        "attack_interval": 1.05,
+        "damage": 28,
+        "duration": 22.0,
+        "max_cap": 10,
+        "glow": true,
+        "light_radius": 115,
+        "color": "d475ff",
+        "speed": 95,
+        "range": 330
+      },
+      "action_text": "【召唤类】召唤「回环幻影炮台」（伤 28 · 1.05秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_copper_coin_hole",
@@ -691,7 +1046,26 @@
         }
       ],
       "icon": "link_copper_coin_hole",
-      "glyph": "钱"
+      "glyph": "钱",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "coin",
+        "damage": 14,
+        "speed": 650,
+        "range": 480,
+        "radius": 6,
+        "color": "ffd369",
+        "glow": false,
+        "pierce": 0,
+        "bounce": 1,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 4
+      },
+      "action_text": "【投射类】发射弹道（基础威力 14，反弹+1）"
     },
     {
       "id": "link_blood_gauze",
@@ -718,7 +1092,26 @@
         }
       ],
       "icon": "link_blood_gauze",
-      "glyph": "纱"
+      "glyph": "纱",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "dart",
+        "damage": 16,
+        "speed": 700,
+        "range": 510,
+        "radius": 5,
+        "color": "e66c75",
+        "glow": false,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.02,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 16）"
     },
     {
       "id": "link_dry_ink_drop",
@@ -745,7 +1138,27 @@
         }
       ],
       "icon": "link_dry_ink_drop",
-      "glyph": "墨"
+      "glyph": "墨",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "ink_orb",
+        "damage": 17,
+        "speed": 520,
+        "range": 460,
+        "radius": 7,
+        "color": "8a99ff",
+        "glow": false,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "slow": 0.25,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 17）"
     },
     {
       "id": "link_ash_shard",
@@ -772,7 +1185,26 @@
         }
       ],
       "icon": "link_ash_shard",
-      "glyph": "隙"
+      "glyph": "隙",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "shard",
+        "damage": 15,
+        "speed": 610,
+        "range": 500,
+        "radius": 6,
+        "color": "b784ff",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 2,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 15，发光曝露 / 侵蚀+2）"
     },
     {
       "id": "link_rusted_file",
@@ -795,7 +1227,26 @@
         }
       ],
       "icon": "link_rusted_file",
-      "glyph": "锉"
+      "glyph": "锉",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "shrapnel",
+        "damage": 18,
+        "speed": 590,
+        "range": 410,
+        "radius": 7,
+        "color": "c9a788",
+        "glow": false,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 5,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 18）"
     },
     {
       "id": "link_thorn_wire",
@@ -818,7 +1269,23 @@
         }
       ],
       "icon": "link_thorn_wire",
-      "glyph": "刺"
+      "glyph": "刺",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "thorn_golem",
+        "name": "荆棘傀儡",
+        "hp": 68,
+        "attack_interval": 1.4,
+        "damage": 13,
+        "duration": 18.0,
+        "max_cap": 8,
+        "glow": false,
+        "light_radius": 0,
+        "color": "b08968",
+        "speed": 80,
+        "range": 210
+      },
+      "action_text": "【召唤类】召唤「荆棘傀儡」（伤 13 · 1.4秒/次）"
     },
     {
       "id": "link_peephole_glass",
@@ -841,7 +1308,15 @@
         }
       ],
       "icon": "link_peephole_glass",
-      "glyph": "眼"
+      "glyph": "眼",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "trigger_on_crit_or_exposed",
+        "dmg_ratio": 0.65,
+        "crit_bonus": 0.12,
+        "note": "【曝露追击阀】暴击或击中「曝露」怪时自动激发右侧子术式"
+      },
+      "action_text": "【触发/仪式类】【曝露追击阀】暴击或击中「曝露」怪时自动激发右侧子术式"
     },
     {
       "id": "link_wooden_clapper",
@@ -864,7 +1339,15 @@
         }
       ],
       "icon": "link_wooden_clapper",
-      "glyph": "梆"
+      "glyph": "梆",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "on_dash_trigger",
+        "vent_aberration": 2.5,
+        "knockback": 120.0,
+        "note": "【翻滚触发器】Space 翻滚时在起点炸出震退波并降低 2.5% 畸变"
+      },
+      "action_text": "【触发/仪式类】【翻滚触发器】Space 翻滚时在起点炸出震退波并降低 2.5% 畸变"
     },
     {
       "id": "link_double_fuse",
@@ -888,7 +1371,26 @@
         }
       ],
       "icon": "link_double_fuse",
-      "glyph": "引"
+      "glyph": "引",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "ember",
+        "damage": 17,
+        "speed": 540,
+        "range": 460,
+        "radius": 7,
+        "color": "ff9f43",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 36,
+        "dot_dps": 3.5,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 17，发光曝露 / 爆炸36）"
     },
     {
       "id": "link_pawn_ticket",
@@ -911,7 +1413,15 @@
         }
       ],
       "icon": "link_pawn_ticket",
-      "glyph": "票"
+      "glyph": "票",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "dmg_mul": 1.12,
+        "bounce": 1,
+        "coins_on_kill": 7,
+        "note": "伤害 ×1.12、反弹 +1、击杀多掉铜币"
+      },
+      "action_text": "【修饰/传导类】伤害 ×1.12、反弹 +1、击杀多掉铜币"
     },
     {
       "id": "link_crimson_needle",
@@ -935,7 +1445,15 @@
         }
       ],
       "icon": "link_crimson_needle",
-      "glyph": "针"
+      "glyph": "针",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "dmg_mul": 1.22,
+        "homing": 0.42,
+        "hp_cost": 2,
+        "note": "耗血换高伤并赋予弹幕血嗅追踪"
+      },
+      "action_text": "【修饰/传导类】耗血换高伤并赋予弹幕血嗅追踪"
     },
     {
       "id": "link_flesh_wax",
@@ -958,7 +1476,23 @@
         }
       ],
       "icon": "link_flesh_wax",
-      "glyph": "膏"
+      "glyph": "膏",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "candle_homunculus",
+        "name": "烛泪畸胎",
+        "hp": 48,
+        "attack_interval": 1.3,
+        "damage": 15,
+        "duration": 16.0,
+        "max_cap": 10,
+        "glow": true,
+        "light_radius": 95,
+        "color": "f2c179",
+        "speed": 105,
+        "range": 260
+      },
+      "action_text": "【召唤类】召唤「烛泪畸胎」（伤 15 · 1.3秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_dark_inkstone",
@@ -985,7 +1519,26 @@
         }
       ],
       "icon": "link_dark_inkstone",
-      "glyph": "砚"
+      "glyph": "砚",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "ink_bolt",
+        "damage": 21,
+        "speed": 580,
+        "range": 500,
+        "radius": 7,
+        "color": "7c8cff",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 2,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 21，发光曝露 / 侵蚀+2）"
     },
     {
       "id": "link_salt_spike",
@@ -1008,7 +1561,26 @@
         }
       ],
       "icon": "link_salt_spike",
-      "glyph": "楔"
+      "glyph": "楔",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "spear",
+        "damage": 23,
+        "speed": 660,
+        "range": 530,
+        "radius": 6,
+        "color": "e6f2ff",
+        "glow": false,
+        "pierce": 1,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 6,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 23，穿透+1）"
     },
     {
       "id": "link_chain_hook",
@@ -1031,7 +1603,15 @@
         }
       ],
       "icon": "link_chain_hook",
-      "glyph": "钩"
+      "glyph": "钩",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "execute_trigger",
+        "execute_ratio": 0.4,
+        "shred": 4,
+        "note": "【残血钩锁阀】敌血越低伤越高（最高 +40%）并破甲"
+      },
+      "action_text": "【触发/仪式类】【残血钩锁阀】敌血越低伤越高（最高 +40%）并破甲"
     },
     {
       "id": "link_amber_bell",
@@ -1058,7 +1638,23 @@
         }
       ],
       "icon": "link_amber_bell",
-      "glyph": "铃"
+      "glyph": "铃",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "lantern_moth",
+        "name": "提灯飞蛾",
+        "hp": 40,
+        "attack_interval": 1.3,
+        "damage": 13,
+        "duration": 20.0,
+        "max_cap": 8,
+        "glow": true,
+        "light_radius": 145,
+        "color": "fff090",
+        "speed": 145,
+        "range": 290
+      },
+      "action_text": "【召唤类】召唤「提灯飞蛾」（伤 13 · 1.3秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_double_barrel_clamp",
@@ -1081,7 +1677,14 @@
         }
       ],
       "icon": "link_double_barrel_clamp",
-      "glyph": "箍"
+      "glyph": "箍",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "split": 1,
+        "interval_mul": 0.94,
+        "note": "并管分裂 +1 发，间隔 ×0.94"
+      },
+      "action_text": "【修饰/传导类】并管分裂 +1 发，间隔 ×0.94"
     },
     {
       "id": "link_mirror_oil",
@@ -1104,7 +1707,15 @@
         }
       ],
       "icon": "link_mirror_oil",
-      "glyph": "银"
+      "glyph": "银",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "vent_detonate",
+        "vent_aberration": 3.5,
+        "detonate_ratio": 0.35,
+        "note": "【清浊引爆阀】降低 3.5% 畸变并引爆范围腐化伤害"
+      },
+      "action_text": "【触发/仪式类】【清浊引爆阀】降低 3.5% 畸变并引爆范围腐化伤害"
     },
     {
       "id": "link_counterweight_plate",
@@ -1132,7 +1743,14 @@
         }
       ],
       "icon": "link_counterweight_plate",
-      "glyph": "铅"
+      "glyph": "铅",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "charge_next": 1.35,
+        "on_fire_armor": 5,
+        "note": "右侧蓄能过载 ×1.35，开火 +5 护甲"
+      },
+      "action_text": "【修饰/传导类】右侧蓄能过载 ×1.35，开火 +5 护甲"
     },
     {
       "id": "link_echo_tuning_fork",
@@ -1156,7 +1774,15 @@
         }
       ],
       "icon": "link_echo_tuning_fork",
-      "glyph": "叉"
+      "glyph": "叉",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "amplify_next": 1.35,
+        "cadence_n": 3,
+        "cadence_mul": 1.28,
+        "note": "增幅右侧 ×1.35，每第 3 次激发全链共鸣 ×1.28"
+      },
+      "action_text": "【修饰/传导类】增幅右侧 ×1.35，每第 3 次激发全链共鸣 ×1.28"
     },
     {
       "id": "link_abyss_ink_bottle",
@@ -1183,7 +1809,14 @@
         }
       ],
       "icon": "link_abyss_ink_bottle",
-      "glyph": "瓶"
+      "glyph": "瓶",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "per_fusion_dmg": 0.12,
+        "homing": 0.35,
+        "note": "秘墨微追踪，激活仪式反应越多伤害越高"
+      },
+      "action_text": "【修饰/传导类】秘墨微追踪，激活仪式反应越多伤害越高"
     },
     {
       "id": "link_black_coral_spore",
@@ -1207,7 +1840,26 @@
         }
       ],
       "icon": "link_black_coral_spore",
-      "glyph": "孢"
+      "glyph": "孢",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "spore_bomb",
+        "damage": 25,
+        "speed": 430,
+        "range": 450,
+        "radius": 9,
+        "color": "68d69a",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 65,
+        "dot_dps": 6.0,
+        "corrupt": 3,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 25，发光曝露 / 爆炸65 / 侵蚀+3）"
     },
     {
       "id": "link_guild_coin_die",
@@ -1230,7 +1882,15 @@
         }
       ],
       "icon": "link_guild_coin_die",
-      "glyph": "模"
+      "glyph": "模",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "crit_bonus": 0.12,
+        "homing": 0.3,
+        "coins_on_kill": 12,
+        "note": "暴击 +12%、轻追踪、击杀 +12 旧铜币"
+      },
+      "action_text": "【修饰/传导类】暴击 +12%、轻追踪、击杀 +12 旧铜币"
     },
     {
       "id": "link_blood_siphon_tube",
@@ -1257,7 +1917,23 @@
         }
       ],
       "icon": "link_blood_siphon_tube",
-      "glyph": "囊"
+      "glyph": "囊",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "blood_leech",
+        "name": "虹吸血蛭",
+        "hp": 50,
+        "attack_interval": 1.2,
+        "damage": 17,
+        "duration": 16.0,
+        "max_cap": 10,
+        "glow": false,
+        "light_radius": 0,
+        "color": "e65567",
+        "speed": 120,
+        "range": 260
+      },
+      "action_text": "【召唤类】召唤「虹吸血蛭」（伤 17 · 1.2秒/次）"
     },
     {
       "id": "link_cold_iron_shackle",
@@ -1280,7 +1956,14 @@
         }
       ],
       "icon": "link_cold_iron_shackle",
-      "glyph": "拷"
+      "glyph": "拷",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "slow": 0.38,
+        "on_fire_armor": 6,
+        "note": "命中强减速并获 6 点开火护甲"
+      },
+      "action_text": "【修饰/传导类】命中强减速并获 6 点开火护甲"
     },
     {
       "id": "link_bone_chisel",
@@ -1303,7 +1986,26 @@
         }
       ],
       "icon": "link_bone_chisel",
-      "glyph": "凿"
+      "glyph": "凿",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "chisel",
+        "damage": 26,
+        "speed": 700,
+        "range": 540,
+        "radius": 6,
+        "color": "f4ede2",
+        "glow": false,
+        "pierce": 2,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 9,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 26，穿透+2）"
     },
     {
       "id": "link_obsidian_trigger",
@@ -1326,7 +2028,15 @@
         }
       ],
       "icon": "link_obsidian_trigger",
-      "glyph": "扣"
+      "glyph": "扣",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.84,
+        "crit_bonus": 0.12,
+        "speed_mul": 1.25,
+        "note": "间隔 ×0.84、暴击 +12%、弹速 +25%"
+      },
+      "action_text": "【修饰/传导类】间隔 ×0.84、暴击 +12%、弹速 +25%"
     },
     {
       "id": "link_revolving_spindle",
@@ -1349,7 +2059,14 @@
         }
       ],
       "icon": "link_revolving_spindle",
-      "glyph": "轴"
+      "glyph": "轴",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "split": 1,
+        "add_damage": 6,
+        "note": "分裂 +1 发并附加 +6 基础伤"
+      },
+      "action_text": "【修饰/传导类】分裂 +1 发并附加 +6 基础伤"
     },
     {
       "id": "link_ambush_primer",
@@ -1373,7 +2090,15 @@
         }
       ],
       "icon": "link_ambush_primer",
-      "glyph": "雷"
+      "glyph": "雷",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "ambush_trigger",
+        "first_shot_mul": 1.6,
+        "dash_reset_bonus": 0.3,
+        "note": "【先手突袭阀】入场首击与翻滚后下一发伤害 ×1.60"
+      },
+      "action_text": "【触发/仪式类】【先手突袭阀】入场首击与翻滚后下一发伤害 ×1.60"
     },
     {
       "id": "link_blight_detonator",
@@ -1396,7 +2121,14 @@
         }
       ],
       "icon": "link_blight_detonator",
-      "glyph": "疫"
+      "glyph": "疫",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "trigger_on_kill",
+        "corrupt_burst": 1,
+        "note": "【击杀传导阀】击杀敌人时立刻在尸体处激发右侧子术式并叠侵蚀"
+      },
+      "action_text": "【触发/仪式类】【击杀传导阀】击杀敌人时立刻在尸体处激发右侧子术式并叠侵蚀"
     },
     {
       "id": "link_mirror_anchor",
@@ -1416,7 +2148,23 @@
         }
       ],
       "icon": "link_mirror_anchor",
-      "glyph": "锚"
+      "glyph": "锚",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "prism_pylon",
+        "name": "照影棱柱",
+        "hp": 78,
+        "attack_interval": 1.25,
+        "damage": 18,
+        "duration": 20.0,
+        "max_cap": 8,
+        "glow": true,
+        "light_radius": 120,
+        "color": "a8d8ff",
+        "speed": 0,
+        "range": 320
+      },
+      "action_text": "【召唤类】召唤「照影棱柱」（伤 18 · 1.25秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_silver_ward_plate",
@@ -1443,7 +2191,23 @@
         }
       ],
       "icon": "link_silver_ward_plate",
-      "glyph": "盾"
+      "glyph": "盾",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "silver_sentinel",
+        "name": "圣银守望像",
+        "hp": 85,
+        "attack_interval": 1.3,
+        "damage": 19,
+        "duration": 20.0,
+        "max_cap": 8,
+        "glow": true,
+        "light_radius": 110,
+        "color": "dce8fa",
+        "speed": 90,
+        "range": 270
+      },
+      "action_text": "【召唤类】召唤「圣银守望像」（伤 19 · 1.3秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_corrupt_nucleus",
@@ -1466,7 +2230,16 @@
         }
       ],
       "icon": "link_corrupt_nucleus",
-      "glyph": "核"
+      "glyph": "核",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "trigger_on_hit_high_ab",
+        "min_tier": 1,
+        "ab_threshold": 50.0,
+        "corrupt": 4,
+        "note": "【高畸变触发核】畸变≥50%时每次命中必激发右侧子术式并引爆范围渊爆"
+      },
+      "action_text": "【触发/仪式类】【高畸变触发核】畸变≥50%时每次命中必激发右侧子术式并引爆范围渊爆"
     },
     {
       "id": "link_blood_altar_chalice",
@@ -1494,7 +2267,16 @@
         }
       ],
       "icon": "link_blood_altar_chalice",
-      "glyph": "杯"
+      "glyph": "杯",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "sacrifice_vent",
+        "hp_cost": 3,
+        "dmg_mul": 1.42,
+        "vent_on_kill": 5.0,
+        "note": "【血祭泄压杯】每次开火耗 3 血换 ×1.42 伤，击杀降低 5% 畸变"
+      },
+      "action_text": "【触发/仪式类】【血祭泄压杯】每次开火耗 3 血换 ×1.42 伤，击杀降低 5% 畸变"
     },
     {
       "id": "link_gold_tooth_key",
@@ -1517,7 +2299,26 @@
         }
       ],
       "icon": "link_gold_tooth_key",
-      "glyph": "牙"
+      "glyph": "牙",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "gold_bolt",
+        "damage": 29,
+        "speed": 690,
+        "range": 550,
+        "radius": 7,
+        "color": "ffe073",
+        "glow": true,
+        "pierce": 1,
+        "bounce": 0,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 16
+      },
+      "action_text": "【投射类】发射弹道（基础威力 29，发光曝露 / 穿透+1）"
     },
     {
       "id": "link_ritual_astrolabe",
@@ -1544,7 +2345,14 @@
         }
       ],
       "icon": "link_ritual_astrolabe",
-      "glyph": "盘"
+      "glyph": "盘",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "per_fusion_dmg": 0.15,
+        "split": 1,
+        "note": "齐射分裂 +1，仪式共鸣大幅增伤"
+      },
+      "action_text": "【修饰/传导类】齐射分裂 +1，仪式共鸣大幅增伤"
     },
     {
       "id": "link_guillotine_latch",
@@ -1571,7 +2379,15 @@
         }
       ],
       "icon": "link_guillotine_latch",
-      "glyph": "铡"
+      "glyph": "铡",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "execute_crit_echo",
+        "execute_ratio": 0.55,
+        "crit_mult_bonus": 0.45,
+        "note": "【断头追击阀】残血最高 +55% 伤且暴击触发额外斩杀波"
+      },
+      "action_text": "【触发/仪式类】【断头追击阀】残血最高 +55% 伤且暴击触发额外斩杀波"
     },
     {
       "id": "link_armor_crusher_vice",
@@ -1594,7 +2410,15 @@
         }
       ],
       "icon": "link_armor_crusher_vice",
-      "glyph": "钳"
+      "glyph": "钳",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "shred_trigger",
+        "shred": 14,
+        "vs_exposed_mul": 1.35,
+        "note": "【破甲碎壳阀】重度剥甲并使对无甲/曝露怪伤害 ×1.35"
+      },
+      "action_text": "【触发/仪式类】【破甲碎壳阀】重度剥甲并使对无甲/曝露怪伤害 ×1.35"
     },
     {
       "id": "link_chrono_cog",
@@ -1617,7 +2441,14 @@
         }
       ],
       "icon": "link_chrono_cog",
-      "glyph": "轮"
+      "glyph": "轮",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.78,
+        "split": 1,
+        "note": "间隔 ×0.78 且齐射分裂 +1"
+      },
+      "action_text": "【修饰/传导类】间隔 ×0.78 且齐射分裂 +1"
     },
     {
       "id": "link_thunder_bell_clapper",
@@ -1644,7 +2475,27 @@
         }
       ],
       "icon": "link_thunder_bell_clapper",
-      "glyph": "震"
+      "glyph": "震",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "flash_orb",
+        "damage": 27,
+        "speed": 600,
+        "range": 500,
+        "radius": 9,
+        "color": "fff28f",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 55,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "slow": 0.35,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 27，发光曝露 / 爆炸55）"
     },
     {
       "id": "link_gorgon_scale",
@@ -1667,7 +2518,26 @@
         }
       ],
       "icon": "link_gorgon_scale",
-      "glyph": "鳞"
+      "glyph": "鳞",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "shard",
+        "damage": 28,
+        "speed": 570,
+        "range": 480,
+        "radius": 8,
+        "color": "b7cedc",
+        "glow": false,
+        "pierce": 1,
+        "bounce": 1,
+        "aoe": 0,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 4,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 28，穿透+1 / 反弹+1）"
     },
     {
       "id": "link_twin_echo_lens",
@@ -1694,7 +2564,16 @@
         }
       ],
       "icon": "link_twin_echo_lens",
-      "glyph": "双"
+      "glyph": "双",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "echo_prev": true,
+        "split_next": 1,
+        "bounce": 1,
+        "crit_bonus": 0.1,
+        "note": "复读左侧 + 折射分裂右侧 +1 + 弹墙反弹"
+      },
+      "action_text": "【修饰/传导类】复读左侧 + 折射分裂右侧 +1 + 弹墙反弹"
     },
     {
       "id": "link_seething_vitriol",
@@ -1718,7 +2597,26 @@
         }
       ],
       "icon": "link_seething_vitriol",
-      "glyph": "酸"
+      "glyph": "酸",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "acid_orb",
+        "damage": 31,
+        "speed": 480,
+        "range": 470,
+        "radius": 10,
+        "color": "9ef058",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 70,
+        "dot_dps": 11.0,
+        "corrupt": 0,
+        "shred": 4,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 31，发光曝露 / 爆炸70）"
     },
     {
       "id": "link_elder_corrupt_seal",
@@ -1745,7 +2643,23 @@
         }
       ],
       "icon": "link_elder_corrupt_seal",
-      "glyph": "圣"
+      "glyph": "圣",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "elder_spawn",
+        "name": "古神幼嗣",
+        "hp": 80,
+        "attack_interval": 1.15,
+        "damage": 24,
+        "duration": 20.0,
+        "max_cap": 10,
+        "glow": true,
+        "light_radius": 85,
+        "color": "c97aff",
+        "speed": 125,
+        "range": 300
+      },
+      "action_text": "【召唤类】召唤「古神幼嗣」（伤 24 · 1.15秒/次（自带照明光环曝露敌怪））"
     },
     {
       "id": "link_crimson_pact_heart",
@@ -1773,7 +2687,15 @@
         }
       ],
       "icon": "link_crimson_pact_heart",
-      "glyph": "心"
+      "glyph": "心",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "dmg_mul": 1.55,
+        "lifesteal": 0.08,
+        "hp_cost": 4,
+        "note": "高额血契倍率增伤并附带 8% 生命汲取"
+      },
+      "action_text": "【修饰/传导类】高额血契倍率增伤并附带 8% 生命汲取"
     },
     {
       "id": "link_miser_abyss_vault",
@@ -1800,7 +2722,23 @@
         }
       ],
       "icon": "link_miser_abyss_vault",
-      "glyph": "库"
+      "glyph": "库",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "coin_rat_pack",
+        "name": "噬币鼠群",
+        "hp": 52,
+        "attack_interval": 1.0,
+        "damage": 16,
+        "duration": 18.0,
+        "max_cap": 12,
+        "glow": false,
+        "light_radius": 0,
+        "color": "ffd369",
+        "speed": 155,
+        "range": 220
+      },
+      "action_text": "【召唤类】召唤「噬币鼠群」（伤 16 · 1.0秒/次）"
     },
     {
       "id": "link_crimson_amplifier",
@@ -1820,7 +2758,14 @@
         }
       ],
       "icon": "link_crimson_amplifier",
-      "glyph": "红"
+      "glyph": "红",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "charge_next": 1.85,
+        "crit_bonus": 0.12,
+        "note": "对右侧紧邻格超强蓄能（数值 ×1.85、暴击 +12%）"
+      },
+      "action_text": "【修饰/传导类】对右侧紧邻格超强蓄能（数值 ×1.85、暴击 +12%）"
     },
     {
       "id": "link_executioner_pendulum",
@@ -1847,7 +2792,15 @@
         }
       ],
       "icon": "link_executioner_pendulum",
-      "glyph": "锤"
+      "glyph": "锤",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "exposed_execute",
+        "vs_exposed_mul": 1.45,
+        "crit_bonus": 0.18,
+        "note": "【光域斩杀摆锤】对光锥内「曝露」及半血以下目标伤害 ×1.45"
+      },
+      "action_text": "【触发/仪式类】【光域斩杀摆锤】对光锥内「曝露」及半血以下目标伤害 ×1.45"
     },
     {
       "id": "link_barrage_drum",
@@ -1870,7 +2823,14 @@
         }
       ],
       "icon": "link_barrage_drum",
-      "glyph": "巢"
+      "glyph": "巢",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "split": 2,
+        "interval_mul": 0.86,
+        "note": "多重分裂 +2 发、间隔 ×0.86"
+      },
+      "action_text": "【修饰/传导类】多重分裂 +2 发、间隔 ×0.86"
     },
     {
       "id": "link_astral_ink_codex",
@@ -1897,7 +2857,16 @@
         }
       ],
       "icon": "link_astral_ink_codex",
-      "glyph": "典"
+      "glyph": "典",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "per_fusion_dmg": 0.2,
+        "pierce": 1,
+        "glow": true,
+        "light_radius": 80,
+        "note": "附魔穿透与星光照明，且随仪式反应次数增伤"
+      },
+      "action_text": "【修饰/传导类】附魔穿透与星光照明，且随仪式反应次数增伤"
     },
     {
       "id": "link_void_sunder_claw",
@@ -1920,7 +2889,26 @@
         }
       ],
       "icon": "link_void_sunder_claw",
-      "glyph": "爪"
+      "glyph": "爪",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "crescent",
+        "damage": 36,
+        "speed": 640,
+        "range": 460,
+        "radius": 12,
+        "color": "c97aff",
+        "glow": true,
+        "pierce": 2,
+        "bounce": 0,
+        "aoe": 40,
+        "dot_dps": 0.0,
+        "corrupt": 2,
+        "shred": 18,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 36，发光曝露 / 穿透+2 / 爆炸40 / 侵蚀+2）"
     },
     {
       "id": "link_fortress_iron_core",
@@ -1943,7 +2931,23 @@
         }
       ],
       "icon": "link_fortress_iron_core",
-      "glyph": "壁"
+      "glyph": "壁",
+      "spell_kind": "summon",
+      "action_spec": {
+        "summon_id": "bell_colossus",
+        "name": "重钟铁偶",
+        "hp": 115,
+        "attack_interval": 1.45,
+        "damage": 23,
+        "duration": 22.0,
+        "max_cap": 6,
+        "glow": false,
+        "light_radius": 0,
+        "color": "8fa9cc",
+        "speed": 70,
+        "range": 240
+      },
+      "action_text": "【召唤类】召唤「重钟铁偶」（伤 23 · 1.45秒/次）"
     },
     {
       "id": "link_stasis_hourglass",
@@ -1971,7 +2975,15 @@
         }
       ],
       "icon": "link_stasis_hourglass",
-      "glyph": "凝"
+      "glyph": "凝",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "charge_next": 1.35,
+        "homing": 0.45,
+        "slow": 0.45,
+        "note": "赋予追踪与减速，并为右侧蓄能 ×1.35"
+      },
+      "action_text": "【修饰/传导类】赋予追踪与减速，并为右侧蓄能 ×1.35"
     },
     {
       "id": "link_venom_caldera",
@@ -1995,7 +3007,26 @@
         }
       ],
       "icon": "link_venom_caldera",
-      "glyph": "釜"
+      "glyph": "釜",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "caldera",
+        "damage": 35,
+        "speed": 420,
+        "range": 450,
+        "radius": 11,
+        "color": "67df7c",
+        "glow": true,
+        "pierce": 0,
+        "bounce": 0,
+        "aoe": 86,
+        "dot_dps": 14.0,
+        "corrupt": 2,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 35，发光曝露 / 爆炸86 / 侵蚀+2）"
     },
     {
       "id": "link_nyarlath_prism",
@@ -2022,7 +3053,16 @@
         }
       ],
       "icon": "link_nyarlath_prism",
-      "glyph": "千"
+      "glyph": "千",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "echo_prev": true,
+        "split_next": 1,
+        "homing": 0.55,
+        "bounce": 2,
+        "note": "红阶混沌棱镜：复读 + 分裂 + 强追踪 + 反弹 2 次"
+      },
+      "action_text": "【修饰/传导类】红阶混沌棱镜：复读 + 分裂 + 强追踪 + 反弹 2 次"
     },
     {
       "id": "link_outer_corrupt_eye",
@@ -2049,7 +3089,26 @@
         }
       ],
       "icon": "link_outer_corrupt_eye",
-      "glyph": "瞳"
+      "glyph": "瞳",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "beam_orb",
+        "damage": 44,
+        "speed": 780,
+        "range": 620,
+        "radius": 10,
+        "color": "d455ff",
+        "glow": true,
+        "pierce": 3,
+        "bounce": 0,
+        "aoe": 50,
+        "dot_dps": 4.0,
+        "corrupt": 7,
+        "shred": 0,
+        "lifesteal": 0.0,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 44，发光曝露 / 穿透+3 / 爆炸50 / 侵蚀+7）"
     },
     {
       "id": "link_eternal_blood_grail",
@@ -2081,7 +3140,26 @@
         }
       ],
       "icon": "link_eternal_blood_grail",
-      "glyph": "圣"
+      "glyph": "圣",
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "blood_orb",
+        "damage": 42,
+        "speed": 580,
+        "range": 520,
+        "radius": 11,
+        "color": "ff4f5e",
+        "glow": true,
+        "pierce": 1,
+        "bounce": 0,
+        "aoe": 60,
+        "dot_dps": 0.0,
+        "corrupt": 0,
+        "shred": 0,
+        "lifesteal": 0.12,
+        "coins": 0
+      },
+      "action_text": "【投射类】发射弹道（基础威力 42，发光曝露 / 穿透+1 / 爆炸60）"
     },
     {
       "id": "link_kings_gold_scale",
@@ -2110,7 +3188,15 @@
         }
       ],
       "icon": "link_kings_gold_scale",
-      "glyph": "秤"
+      "glyph": "秤",
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "gold_scale_finale",
+        "dmg_mul": 1.5,
+        "coins_on_kill": 36,
+        "note": "【末格秤锤阀】大幅放大末格总伤，击杀掉落大量旧铜币"
+      },
+      "action_text": "【触发/仪式类】【末格秤锤阀】大幅放大末格总伤，击杀掉落大量旧铜币"
     },
     {
       "id": "link_apocalypse_codex",
@@ -2141,7 +3227,16 @@
         }
       ],
       "icon": "link_apocalypse_codex",
-      "glyph": "真"
+      "glyph": "真",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "per_fusion_dmg": 0.28,
+        "pierce": 2,
+        "glow": true,
+        "light_radius": 95,
+        "note": "红阶终末秘典：全弹穿透 +2、强照明、巨额仪式增伤"
+      },
+      "action_text": "【修饰/传导类】红阶终末秘典：全弹穿透 +2、强照明、巨额仪式增伤"
     },
     {
       "id": "link_abyss_time_anchor",
@@ -2169,7 +3264,16 @@
         }
       ],
       "icon": "link_abyss_time_anchor",
-      "glyph": "永"
+      "glyph": "永",
+      "spell_kind": "modifier",
+      "action_spec": {
+        "interval_mul": 0.74,
+        "slow": 0.4,
+        "cadence_n": 3,
+        "cadence_mul": 1.45,
+        "note": "极速冷却、强减速、每 3 发节拍共振 ×1.45"
+      },
+      "action_text": "【修饰/传导类】极速冷却、强减速、每 3 发节拍共振 ×1.45"
     }
   ]
 }

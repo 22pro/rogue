@@ -1,5 +1,5 @@
 {
-  "_note": "32 把魔法工艺/Noita式武器：4~10 个连携槽位（含 4 把禁忌限槽高倍特化武器），覆盖全部 16 大流派。",
+  "_note": "36 把秘仪载匣（含5大原型初始底盘：左轮/煤油提灯/留声机/活体标本箱/双相棱镜盒），4~10 槽。",
   "items": [
     {
       "id": "weapon_revolver_old",
@@ -11,8 +11,8 @@
         "rapid"
       ],
       "flavor": "转轮有点涩。打完要扳一下，像在跟谁确认「可以了」。",
-      "trait_name": "尾弹重击",
-      "trait_text": "每第 3 次开火伤害 ×1.35",
+      "trait_name": "热膛尾弹",
+      "trait_text": "【左轮底盘】仅限投射弹道作为主发，第 6 发伤害 +40% 且必暴（高畸变下微泄压 -8%）",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
@@ -28,13 +28,20 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "weapon_old_revolver",
-      "glyph": "枪"
+      "glyph": "枪",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_folding_knife",
       "name": "折叠刀",
       "rarity": "white",
-      "warehouse_tier": "primary",
+      "warehouse_tier": "mid",
       "archetypes": [
         "rapid",
         "crit"
@@ -56,13 +63,20 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "weapon_folding_knife",
-      "glyph": "刃"
+      "glyph": "刃",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_flashlight_baton",
       "name": "手电棍",
-      "rarity": "white",
-      "warehouse_tier": "primary",
+      "rarity": "green",
+      "warehouse_tier": "mid",
       "archetypes": [
         "control",
         "armor"
@@ -86,7 +100,14 @@
         "flash"
       ],
       "icon": "weapon_flashlight_baton",
-      "glyph": "棍"
+      "glyph": "棍",
+      "apparatus_type": "lantern",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
     },
     {
       "id": "weapon_rusty_shotgun",
@@ -113,7 +134,14 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "霰"
+      "glyph": "霰",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_salt_censer",
@@ -145,7 +173,14 @@
         "vessel"
       ],
       "icon": "",
-      "glyph": "炉"
+      "glyph": "炉",
+      "apparatus_type": "lantern",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
     },
     {
       "id": "weapon_pendulum_club",
@@ -174,7 +209,14 @@
       "start_armor": 2,
       "innate_tags": [],
       "icon": "",
-      "glyph": "锤"
+      "glyph": "锤",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_brass_needle_gun",
@@ -201,7 +243,14 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "针"
+      "glyph": "针",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_surgical_saw",
@@ -230,7 +279,14 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "锯"
+      "glyph": "锯",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_whisper_bell",
@@ -261,7 +317,14 @@
         "flash"
       ],
       "icon": "",
-      "glyph": "铃"
+      "glyph": "铃",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_iron_reliquary",
@@ -289,7 +352,14 @@
       "start_armor": 14,
       "innate_tags": [],
       "icon": "",
-      "glyph": "匣"
+      "glyph": "匣",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_inverted_hourglass",
@@ -312,13 +382,20 @@
       "attack_interval": 0.95,
       "crit_chance": 0.12,
       "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "漏"
+      "glyph": "漏",
+      "apparatus_type": "prism_box",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 54.0,
+      "cone_range": 345.0,
+      "projectile_speed_mul": 1.08,
+      "recoil": 0.7
     },
     {
       "id": "weapon_flesh_spindle",
@@ -350,7 +427,14 @@
         "damp"
       ],
       "icon": "",
-      "glyph": "梭"
+      "glyph": "梭",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_mirror_lancet",
@@ -371,7 +455,7 @@
       "attack_interval": 0.88,
       "crit_chance": 0.16,
       "crit_multiplier": 2.25,
-      "link_slots": 6,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -379,7 +463,14 @@
         "mirror"
       ],
       "icon": "",
-      "glyph": "镜"
+      "glyph": "镜",
+      "apparatus_type": "prism_box",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 54.0,
+      "cone_range": 345.0,
+      "projectile_speed_mul": 1.08,
+      "recoil": 0.7
     },
     {
       "id": "weapon_keymaster_lantern",
@@ -411,7 +502,14 @@
         "salt"
       ],
       "icon": "",
-      "glyph": "灯"
+      "glyph": "灯",
+      "apparatus_type": "lantern",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
     },
     {
       "id": "weapon_starless_carbine",
@@ -439,7 +537,14 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "星"
+      "glyph": "星",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_unspoken_choir",
@@ -474,7 +579,14 @@
         "damp"
       ],
       "icon": "",
-      "glyph": "喉"
+      "glyph": "喉",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 10.5,
+      "multicast_blocks": 3,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_bone_metronome",
@@ -504,7 +616,14 @@
       "start_armor": 0,
       "innate_tags": [],
       "icon": "",
-      "glyph": "拍"
+      "glyph": "拍",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_abyssal_prism",
@@ -536,7 +655,14 @@
         "damp"
       ],
       "icon": "",
-      "glyph": "棱"
+      "glyph": "棱",
+      "apparatus_type": "prism_box",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 54.0,
+      "cone_range": 345.0,
+      "projectile_speed_mul": 1.08,
+      "recoil": 0.7
     },
     {
       "id": "weapon_flesh_belltower",
@@ -569,7 +695,14 @@
         "vessel"
       ],
       "icon": "",
-      "glyph": "钟"
+      "glyph": "钟",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 10.5,
+      "multicast_blocks": 3,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_void_loom",
@@ -600,7 +733,14 @@
         "mirror"
       ],
       "icon": "",
-      "glyph": "织"
+      "glyph": "织",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_copper_abacus",
@@ -631,7 +771,14 @@
         "ink"
       ],
       "icon": "weapon_copper_abacus",
-      "glyph": "算"
+      "glyph": "算",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_leach_syringe",
@@ -662,7 +809,14 @@
         "blood"
       ],
       "icon": "weapon_leach_syringe",
-      "glyph": "血"
+      "glyph": "血",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_chitin_crowbar",
@@ -693,7 +847,14 @@
         "silver"
       ],
       "icon": "weapon_chitin_crowbar",
-      "glyph": "撬"
+      "glyph": "撬",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_ledger_quill",
@@ -714,7 +875,7 @@
       "attack_interval": 0.98,
       "crit_chance": 0.1,
       "crit_multiplier": 2.05,
-      "link_slots": 7,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
@@ -723,7 +884,14 @@
         "vessel"
       ],
       "icon": "weapon_ledger_quill",
-      "glyph": "笔"
+      "glyph": "笔",
+      "apparatus_type": "prism_box",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 54.0,
+      "cone_range": 345.0,
+      "projectile_speed_mul": 1.08,
+      "recoil": 0.7
     },
     {
       "id": "weapon_abyssal_monolith",
@@ -753,7 +921,14 @@
         "void"
       ],
       "icon": "weapon_abyssal_monolith",
-      "glyph": "碑"
+      "glyph": "碑",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_brimstone_organ",
@@ -783,7 +958,14 @@
         "damp"
       ],
       "icon": "weapon_brimstone_organ",
-      "glyph": "管"
+      "glyph": "管",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_severed_sundial",
@@ -813,7 +995,14 @@
         "silver"
       ],
       "icon": "weapon_severed_sundial",
-      "glyph": "晷"
+      "glyph": "晷",
+      "apparatus_type": "revolver",
+      "aberration_per_cast": 3.4,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 56.0,
+      "cone_range": 430.0,
+      "projectile_speed_mul": 1.38,
+      "recoil": 1.0
     },
     {
       "id": "weapon_vermin_flute",
@@ -845,7 +1034,14 @@
         "ink"
       ],
       "icon": "weapon_vermin_flute",
-      "glyph": "笛"
+      "glyph": "笛",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_silver_candelabra",
@@ -877,7 +1073,14 @@
         "flash"
       ],
       "icon": "weapon_silver_candelabra",
-      "glyph": "烛"
+      "glyph": "烛",
+      "apparatus_type": "lantern",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
     },
     {
       "id": "weapon_crimson_rosary",
@@ -908,7 +1111,14 @@
         "vessel"
       ],
       "icon": "weapon_crimson_rosary",
-      "glyph": "珠"
+      "glyph": "珠",
+      "apparatus_type": "specimen_box",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
     },
     {
       "id": "weapon_nether_harp",
@@ -939,7 +1149,14 @@
         "void"
       ],
       "icon": "weapon_nether_harp",
-      "glyph": "琴"
+      "glyph": "琴",
+      "apparatus_type": "gramophone",
+      "aberration_per_cast": 10.5,
+      "multicast_blocks": 3,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
     },
     {
       "id": "weapon_azath_censer",
@@ -971,7 +1188,161 @@
         "blood"
       ],
       "icon": "weapon_azath_censer",
-      "glyph": "炉"
+      "glyph": "炉",
+      "apparatus_type": "lantern",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
+    },
+    {
+      "id": "weapon_kerosene_lamp",
+      "name": "旧煤油提灯",
+      "rarity": "white",
+      "warehouse_tier": "primary",
+      "apparatus_type": "lantern",
+      "archetypes": [
+        "control",
+        "dot"
+      ],
+      "flavor": "灯芯一跳一跳的，只要光锥圈住黑暗里的东西，灯油就会自己往外吐火。",
+      "trait_name": "光域脉动",
+      "trait_text": "【提灯底盘】光锥内有怪时自动脉动施法（0.65秒拍）；光外术式消散 0 伤害，畸变越高越快但光锥微收窄",
+      "trait": {
+        "type": "bonus_delay",
+        "value": 0.05
+      },
+      "base_damage": 11,
+      "attack_interval": 0.65,
+      "crit_chance": 0.05,
+      "crit_multiplier": 2.0,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 4,
+      "innate_tags": [
+        "flash"
+      ],
+      "icon": "weapon_flashlight_baton",
+      "glyph": "灯",
+      "aberration_per_cast": 2.6,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 68.0,
+      "cone_range": 335.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 0.2
+    },
+    {
+      "id": "weapon_brass_gramophone",
+      "name": "手摇留声机",
+      "rarity": "white",
+      "warehouse_tier": "primary",
+      "apparatus_type": "gramophone",
+      "archetypes": [
+        "salvo",
+        "burst"
+      ],
+      "flavor": "铜喇叭上刻着磨损的音符。摇动一次，相邻几格术式会挤在同一拍里吼出来。",
+      "trait_name": "双块共振",
+      "trait_text": "【留声机底盘】每次激发同时触发 2 组法术块并共享修饰；单次畸变增幅高、后摇偏长",
+      "trait": {
+        "type": "escalating_salvo",
+        "step": 0.12
+      },
+      "base_damage": 12,
+      "attack_interval": 1.12,
+      "crit_chance": 0.05,
+      "crit_multiplier": 2.0,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 1,
+      "start_armor": 0,
+      "innate_tags": [
+        "pipe"
+      ],
+      "icon": "link_church_copper_button",
+      "glyph": "音",
+      "aberration_per_cast": 8.6,
+      "multicast_blocks": 2,
+      "cone_angle_deg": 64.0,
+      "cone_range": 370.0,
+      "projectile_speed_mul": 1.0,
+      "recoil": 1.3
+    },
+    {
+      "id": "weapon_living_specimen_box",
+      "name": "活体标本箱",
+      "rarity": "white",
+      "warehouse_tier": "primary",
+      "apparatus_type": "specimen_box",
+      "archetypes": [
+        "corrupt",
+        "armor"
+      ],
+      "flavor": "木框里装的福尔马林早干了，里面的软体东西还在隔着玻璃往外吐刺。",
+      "trait_name": "异体巢母",
+      "trait_text": "【标本箱底盘】禁本体直发弹道；左键每次孵 2 只造物并装填槽内弹道（0.40×伤，1.3秒/射）；每只垫 +4.5% 畸变底线",
+      "trait": {
+        "type": "stacking_dot",
+        "dps": 1.5
+      },
+      "base_damage": 10,
+      "attack_interval": 1.25,
+      "crit_chance": 0.04,
+      "crit_multiplier": 2.0,
+      "link_slots": 5,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 3,
+      "innate_tags": [
+        "vessel"
+      ],
+      "icon": "link_empty_vial",
+      "glyph": "箱",
+      "aberration_per_cast": 6.8,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 60.0,
+      "cone_range": 355.0,
+      "projectile_speed_mul": 0.95,
+      "recoil": 0.4
+    },
+    {
+      "id": "weapon_biphase_prism",
+      "name": "双相棱镜盒",
+      "rarity": "white",
+      "warehouse_tier": "primary",
+      "apparatus_type": "prism_box",
+      "archetypes": [
+        "chain_echo",
+        "crit"
+      ],
+      "flavor": "背在身后的镜面总比你先看见走廊后面的东西。戴久了，连影子都会长出第二张脸。",
+      "trait_name": "双面镜像",
+      "trait_text": "【双相棱镜盒】8槽双侧镜像（4|镜|4）：化作双面人投射前后双光锥，左区正向朝前、右区逆向朝后，齐发 1.25× 畸变且双侧共鸣 +25% 伤",
+      "trait": {
+        "type": "repeat_first_slot"
+      },
+      "base_damage": 11,
+      "attack_interval": 0.92,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.0,
+      "link_slots": 8,
+      "base_multicast": 1,
+      "multicast_cap_bonus": 0,
+      "start_armor": 0,
+      "innate_tags": [
+        "mirror"
+      ],
+      "icon": "link_cracked_lens",
+      "glyph": "镜",
+      "aberration_per_cast": 4.2,
+      "multicast_blocks": 1,
+      "cone_angle_deg": 54.0,
+      "cone_range": 345.0,
+      "projectile_speed_mul": 1.08,
+      "recoil": 0.7
     }
   ]
 }

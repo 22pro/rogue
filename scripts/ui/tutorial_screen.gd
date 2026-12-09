@@ -69,44 +69,17 @@ func _rebuild() -> void:
 
 
 func _build_step_chain(box: VBoxContainer) -> void:
-	var db := Kit.db()
 	var card := Kit.card(true, "blue")
 	var col := Kit.column(10)
-	col.add_child(Kit.badge("法则一 · 魔法工艺式有序连携链", Color("9cc4ff")))
-	col.add_child(Kit.label("武器本身提供 4~10 个连携卡槽，结算严格按照【从左到右】依次触发。", 17, Color("f3ecdf")))
-	col.add_child(Kit.label("• 「先加伤再乘算」通常明显强于「先乘算再加伤」；「放大镜/折返齿轮」只增幅右侧紧邻下一格。\n• 另有少数 4~5 槽「禁忌限槽」武器不可在休息室扩槽，但自带全局翻倍或必定暴击等恐怖特性。", 15, Color("d9d0c2")))
-
-	if db != null:
-		var revolver := db.weapon("weapon_revolver_old")
-		var brass := db.link("link_brass_mag")
-		var chapel := db.link("link_chapel_clasp")
-		var ordered := [chapel, brass] if swapped_order else [brass, chapel]
-		var preview := CombatSim.build_shot(revolver, ordered, [], 0, [], {}, db.fusions)
-
-		var demo := Kit.card(false, "orange" if not swapped_order else "white")
-		var d_col := Kit.column(8)
-		d_col.add_child(Kit.label("现场演算演示（武器：旧左轮 基础伤害 12）：", 16, Color("f0e2c4")))
-		var seq_row := Kit.row(8)
-		for idx in ordered.size():
-			if idx > 0:
-				seq_row.add_child(Kit.label_fit("→", 20, Color("f2d08b")))
-			var item: Dictionary = ordered[idx]
-			seq_row.add_child(Kit.badge("%s [%s]" % [str(item.get("name", "")), str(item.get("effect_text", ""))], Kit.rarity_color(str(item.get("rarity", "white")))))
-		d_col.add_child(seq_row)
-		var ver_txt := "当前单发最终伤害：%d 点  %s" % [
-			int(preview.shown_damage),
-			"（先 +5 再 ×1.22，多打 1 点核心收益！）" if not swapped_order else "（先 ×1.22 再 +5，乘法没吃到加法基数）"
-		]
-		d_col.add_child(Kit.label(ver_txt, 17, Color("68cc7d") if not swapped_order else Color("f2d08b")))
-		var flip_btn := Kit.button("点击交换两格顺序对比伤害", 38)
-		flip_btn.pressed.connect(func():
-			swapped_order = not swapped_order
-			call_deferred("_rebuild")
-		)
-		d_col.add_child(flip_btn)
-		demo.add_child(d_col)
-		col.add_child(demo)
-
+	col.add_child(Kit.badge("法则一 · 顶视角实时动作 × 5大载匣 × 4类术式", Color("9cc4ff")))
+	col.add_child(Kit.label("本作已进化为顶视角实时动作肉鸽！WASD 移动、鼠标瞄准并按住左键施法、Space 翻滚冲刺（含无敌帧），战后按 Tab 调整载匣：", 17, Color("f3ecdf")))
+	var lines := [
+		"• 【载匣（怎么放）× 术式（放什么）】：5 大原型底盘各有独特法则——左轮纯弹道热膛尾弹、煤油提灯自动光域脉动、留声机多块共振、活体标本箱纯召唤指挥、双相棱镜盒「双面人」前后双光锥镜像解析。",
+		"• 【槽内 4 大类术式】：投射弹道、召唤造物（如提灯飞蛾自带移动照明）、修饰传导（分裂/穿透/反弹/追踪/命中触发右侧）、触发仪式（泄压阀/翻滚触发器/曝露斩杀）。",
+		"• 【同阶三合一与自由拖拽】：背包无限容量，左键拖拽即可调整排序（双相棱镜盒按中央「镜」轴对称解析）。",
+	]
+	for line in lines:
+		col.add_child(Kit.label(line, 15, Color("d9d0c2")))
 	card.add_child(col)
 	box.add_child(card)
 
@@ -114,13 +87,12 @@ func _build_step_chain(box: VBoxContainer) -> void:
 func _build_step_world(box: VBoxContainer) -> void:
 	var card := Kit.card(true, "purple")
 	var col := Kit.column(10)
-	col.add_child(Kit.badge("法则二 · 16 大流派、异形体与仪式合成", Color("d475ff")))
-	col.add_child(Kit.label("深廊共三层（每层 10 间，五种房型），随层数深入越发不可名状：", 17, Color("f3ecdf")))
+	col.add_child(Kit.badge("法则二 · 提灯光锥曝露与 5 档畸变博弈", Color("d475ff")))
+	col.add_child(Kit.label("不拼传统蓝条——你的每次施法都在推动【畸变槽】，同时手中提灯划开暗影：", 17, Color("f3ecdf")))
 	var lines := [
-		"1. 【16 大构筑流派与智能武器】：速射、散射、暴击、斩杀、爆发、腐化、引爆、控制、护甲、反伤、破甲、回响、仪式、血祭、贪婪、侵蚀。高阶掉落武器会自动倾向你正在成型的流派！",
-		"2. 【6 阶品质（白 → 绿 → 蓝 → 紫 → 橙 → 红）】：越往深层、精英房与 Boss 越容易掉高阶器物；每场战斗自动结算，你只需在战前自由排列连携槽顺序。",
-		"3. 【同外形异形体】：走廊里 20 种诡异生物均带独特技能，还可能随机异变出带自愈、反刺、窃甲或深渊护罩的「异形体」，击杀额外赏赐残屑与铜币。",
-		"4. 【仪式标签合成与终局外神】：凑齐武器与连携上的隐藏标签（flash/salt/pipe/blood/ink/void 等）可激活额外异象反应；三层通关且满足高阶条件后，可挑战第 4 幕终局外神！",
+		"1. 【提灯光锥曝露】：未照亮的暗处敌人减伤 30%（带发光眼点）；被光锥、发光弹幕或提灯飞蛾照亮 ≥0.25 秒即陷入「曝露」，破盾且受额外 15% 伤害！",
+		"2. 【5 档畸变（0-24 / 25-49 / 50-74 / 75-99 / 100%）】：越狂乱伤害与移速越飙升，但弹道越来越飘、造物会嗜血偏航甚至炸毒池，且在 50%/75% 现场将走廊怪异化成高收益异形体并持续掉血！",
+		"3. 【3 枚理智眼瞳与 5 秒肉身狂战】：每次触及 100% 强制进入 5 秒近战肉搏清图倒计时——清光即可碎裂 1 枚眼瞳并扣血上限存活；超时或整局第 3 次触及 100% 当场即死！（亦可寻找「铅封理智阀」锁在 99%，或吞下「外神之肉」彻底堕落！）",
 	]
 	for line in lines:
 		col.add_child(Kit.label(line, 15, Color("d9d0c2")))

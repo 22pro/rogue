@@ -3,6 +3,21 @@ extends RefCounted
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 
+const APPARATUS_INFO := {
+	"revolver": {"name": "左轮底盘", "color": "f2d08b", "tip": "【左轮转轮载匣】仅能使用投射弹道作为主发（可接命中触发召唤）；第 6 发「热膛尾弹」+40% 伤必暴，高畸变下微泄压 -8%。"},
+	"lantern": {"name": "煤油提灯底盘", "color": "ffe79e", "tip": "【煤油提灯载匣】光锥内存在敌人时自动按节拍脉动施法，光外消散 0 伤害；畸变越高频率越快，但光锥会略微收窄。"},
+	"gramophone": {"name": "留声机底盘", "color": "ff9c42", "tip": "【手摇留声机/风琴】单次激发同时释放 2–3 组法术块并共享修饰；单位时间倾泻多标签，代价是较高畸变增量。"},
+	"specimen_box": {"name": "活体标本箱", "color": "68bfa8", "tip": "【活体标本箱】禁用主角手射弹道，改为每击孵 2 只造物并装填槽内弹道（0.40×伤、1.3s/射）；每只常驻造物垫 +4.5% 畸变底线。"},
+	"prism_box": {"name": "双相棱镜盒", "color": "a8d8ff", "tip": "【双相棱镜盒】角色异化为「双面人」并投射前后双光锥：左区正向朝前、右区逆向朝后（紧邻镜修饰 0.75× 折射），双侧齐发 1.25× 畸变且共鸣 +25% 伤。"},
+}
+
+const SPELL_KIND_INFO := {
+	"projectile": {"name": "投射类", "color": "f2d08b"},
+	"summon": {"name": "召唤类", "color": "68bfa8"},
+	"modifier": {"name": "修饰传导类", "color": "9cc4ff"},
+	"trigger": {"name": "触发仪式类", "color": "d475ff"},
+}
+
 const TAG_DEFS := {
 	"flash": {"name": "强光", "color": "f2e28b", "desc": "强光类仪式标签。可与粗盐/裂镜/受潮/虚空激活反应。"},
 	"salt": {"name": "粗盐", "color": "d8e6f2", "desc": "粗盐类仪式标签。可与强光/空瓶/裂镜/虚空激活反应。"},
@@ -89,6 +104,11 @@ static func weapon_trait_pills(weapon: Dictionary, db: Content = null) -> HFlowC
 	flow_box.add_theme_constant_override("v_separation", 4)
 	flow_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var atype := str(weapon.get("apparatus_type", ""))
+	if APPARATUS_INFO.has(atype):
+		var adef: Dictionary = APPARATUS_INFO[atype]
+		flow_box.add_child(tag_pill(str(adef.name), str(adef.tip), Color(str(adef.color))))
+
 	var tname := str(weapon.get("trait_name", "武器特性"))
 	var ttext := str(weapon.get("trait_text", ""))
 	if tname != "":
@@ -133,9 +153,12 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 	if item.is_empty():
 		return "空连携槽\n从下方背包左键拖入一件连携件，或右键单击下方背包图标直接装配。"
 	var rarity := str(item.get("rarity", "white"))
+	var sk := str(item.get("spell_kind", ""))
+	var sk_txt := str(SPELL_KIND_INFO.get(sk, {}).get("name", ""))
+	var action_desc := str(item.get("action_text", item.get("effect_text", "")))
 	var lines: Array[String] = [
-		"[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))],
-		str(item.get("effect_text", "")),
+		"[%s%s] %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", str(item.get("name", ""))],
+		action_desc,
 	]
 	if not step_info.is_empty():
 		var note := "当前槽位结算：该格后单发 %d" % int(step_info.get("damage_after", 0))
@@ -169,9 +192,12 @@ static func passive_tooltip(item: Dictionary) -> String:
 	if item.is_empty():
 		return "空被动栏\n右键单击下方被动图标即可装备（最多上场 6 件）。"
 	var rarity := str(item.get("rarity", "white"))
+	var sk := str(item.get("spell_kind", ""))
+	var sk_txt := str(SPELL_KIND_INFO.get(sk, {}).get("name", ""))
+	var action_desc := str(item.get("action_text", item.get("effect_text", "")))
 	var lines: Array[String] = [
-		"[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))],
-		str(item.get("effect_text", "")),
+		"[%s%s] %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", str(item.get("name", ""))],
+		action_desc,
 	]
 	for eff in item.get("effects", []):
 		var kind := str(eff.get("type", ""))

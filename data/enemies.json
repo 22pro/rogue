@@ -16,7 +16,15 @@
           "value": 0.05
         }
       ],
-      "sprite": "enemy_basic_01"
+      "sprite": "enemy_basic_01",
+      "ai_pattern": "melee_lunge",
+      "secondary_pattern": "",
+      "action_hp": 52,
+      "move_speed": 120.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_hall_shadow",
@@ -33,7 +41,15 @@
           "value": 4
         }
       ],
-      "sprite": "enemy_basic_02"
+      "sprite": "enemy_basic_02",
+      "ai_pattern": "dark_stalker",
+      "secondary_pattern": "",
+      "action_hp": 74,
+      "move_speed": 120.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_pantry_thing",
@@ -53,7 +69,15 @@
           "value": 5
         }
       ],
-      "sprite": "enemy_basic_01"
+      "sprite": "enemy_basic_01",
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "",
+      "action_hp": 99,
+      "move_speed": 92.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_side_aisle",
@@ -73,7 +97,15 @@
           "duration": 2
         }
       ],
-      "sprite": "enemy_basic_02"
+      "sprite": "enemy_basic_02",
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "",
+      "action_hp": 130,
+      "move_speed": 92.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "elite_white_glove",
@@ -95,7 +127,15 @@
           "hits": 2
         }
       ],
-      "sprite": "elite_white_glove_waiter_bright"
+      "sprite": "elite_white_glove_waiter_bright",
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "fan_shot",
+      "action_hp": 260,
+      "move_speed": 118.0,
+      "contact_damage": 11,
+      "bullet_damage": 8,
+      "bullet_speed": 225.0,
+      "sprite_scale": 1.18
     },
     {
       "id": "enemy_floor1_stage6",
@@ -113,7 +153,15 @@
         }
       ],
       "floor": 1,
-      "sprite": "enemy_floor1_stage6"
+      "sprite": "enemy_floor1_stage6",
+      "ai_pattern": "homing_orb",
+      "secondary_pattern": "",
+      "action_hp": 59,
+      "move_speed": 92.0,
+      "contact_damage": 7,
+      "bullet_damage": 6,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_floor1_stage7",
@@ -131,7 +179,15 @@
         }
       ],
       "floor": 1,
-      "sprite": "enemy_floor1_stage7"
+      "sprite": "enemy_floor1_stage7",
+      "ai_pattern": "poison_pool",
+      "secondary_pattern": "",
+      "action_hp": 70,
+      "move_speed": 92.0,
+      "contact_damage": 7,
+      "bullet_damage": 6,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_floor1_stage8",
@@ -152,7 +208,15 @@
         }
       ],
       "floor": 1,
-      "sprite": "enemy_floor1_stage8"
+      "sprite": "enemy_floor1_stage8",
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "",
+      "action_hp": 81,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_floor1_stage9",
@@ -172,7 +236,15 @@
         }
       ],
       "floor": 1,
-      "sprite": "enemy_floor1_stage9"
+      "sprite": "enemy_floor1_stage9",
+      "ai_pattern": "summoner",
+      "secondary_pattern": "",
+      "action_hp": 92,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "boss_floor1_stage10",
@@ -195,7 +267,15 @@
         }
       ],
       "floor": 1,
-      "sprite": "boss_floor1_stage10"
+      "sprite": "boss_floor1_stage10",
+      "ai_pattern": "ring_shot",
+      "secondary_pattern": "summoner",
+      "action_hp": 688,
+      "move_speed": 104.0,
+      "contact_damage": 14,
+      "bullet_damage": 10,
+      "bullet_speed": 235.0,
+      "sprite_scale": 1.35
     },
     {
       "id": "enemy_tide_resident",
@@ -216,7 +296,15 @@
         }
       ],
       "floor": 2,
-      "sprite": "enemy_tide_resident"
+      "sprite": "enemy_tide_resident",
+      "ai_pattern": "death_split",
+      "secondary_pattern": "",
+      "action_hp": 186,
+      "move_speed": 92.0,
+      "contact_damage": 10,
+      "bullet_damage": 8,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_backward_servant",
@@ -236,7 +324,15 @@
         }
       ],
       "floor": 2,
-      "sprite": "enemy_backward_servant"
+      "sprite": "enemy_backward_servant",
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "",
+      "action_hp": 222,
+      "move_speed": 120.0,
+      "contact_damage": 13,
+      "bullet_damage": 11,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_multi_finger_scribe",
@@ -257,7 +353,15 @@
       ],
       "floor": 2,
       "hit_count": 2,
-      "sprite": "enemy_multifinger_scribe"
+      "sprite": "enemy_multifinger_scribe",
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "",
+      "action_hp": 280,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_salt_shell_nightwatch",
@@ -278,7 +382,15 @@
         }
       ],
       "floor": 2,
-      "sprite": "enemy_salt_nightwatch"
+      "sprite": "enemy_salt_nightwatch",
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "",
+      "action_hp": 319,
+      "move_speed": 92.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "elite_empty_plate_steward",
@@ -301,7 +413,15 @@
         }
       ],
       "floor": 2,
-      "sprite": "elite_empty_tray_butler_clean"
+      "sprite": "elite_empty_tray_butler_clean",
+      "ai_pattern": "ring_shot",
+      "secondary_pattern": "melee_lunge",
+      "action_hp": 870,
+      "move_speed": 118.0,
+      "contact_damage": 11,
+      "bullet_damage": 8,
+      "bullet_speed": 225.0,
+      "sprite_scale": 1.18
     },
     {
       "id": "boss_long_table_master",
@@ -324,7 +444,15 @@
         }
       ],
       "floor": 2,
-      "sprite": "boss_long_table_master"
+      "sprite": "boss_long_table_master",
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "poison_pool",
+      "action_hp": 1722,
+      "move_speed": 104.0,
+      "contact_damage": 14,
+      "bullet_damage": 10,
+      "bullet_speed": 235.0,
+      "sprite_scale": 1.35
     },
     {
       "id": "enemy_late_step_shadow",
@@ -344,7 +472,15 @@
         }
       ],
       "floor": 3,
-      "sprite": "enemy_late_shadow"
+      "sprite": "enemy_late_shadow",
+      "ai_pattern": "dark_stalker",
+      "secondary_pattern": "",
+      "action_hp": 471,
+      "move_speed": 120.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_inward_facing_gatekeeper",
@@ -364,7 +500,15 @@
         }
       ],
       "floor": 3,
-      "sprite": "enemy_inward_gatekeeper"
+      "sprite": "enemy_inward_gatekeeper",
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "",
+      "action_hp": 543,
+      "move_speed": 120.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_missing_segment_guide",
@@ -385,7 +529,15 @@
       ],
       "hit_count": 2,
       "floor": 3,
-      "sprite": "enemy_short_guide"
+      "sprite": "enemy_short_guide",
+      "ai_pattern": "death_split",
+      "secondary_pattern": "",
+      "action_hp": 615,
+      "move_speed": 92.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "enemy_sideways_wall_thing",
@@ -405,7 +557,15 @@
         }
       ],
       "floor": 3,
-      "sprite": "enemy_sideways_wall"
+      "sprite": "enemy_sideways_wall",
+      "ai_pattern": "homing_orb",
+      "secondary_pattern": "",
+      "action_hp": 687,
+      "move_speed": 92.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 0.94
     },
     {
       "id": "elite_empty_cuff_master_of_ceremonies",
@@ -427,7 +587,15 @@
         }
       ],
       "floor": 3,
-      "sprite": "elite_empty_cuff_master"
+      "sprite": "elite_empty_cuff_master",
+      "ai_pattern": "summoner",
+      "secondary_pattern": "ring_shot",
+      "action_hp": 1763,
+      "move_speed": 118.0,
+      "contact_damage": 11,
+      "bullet_damage": 8,
+      "bullet_speed": 225.0,
+      "sprite_scale": 1.18
     },
     {
       "id": "boss_seated_below",
@@ -450,7 +618,15 @@
         }
       ],
       "floor": 3,
-      "sprite": "boss_seated_below"
+      "sprite": "boss_seated_below",
+      "ai_pattern": "homing_orb",
+      "secondary_pattern": "ring_shot",
+      "action_hp": 2998,
+      "move_speed": 104.0,
+      "contact_damage": 14,
+      "bullet_damage": 10,
+      "bullet_speed": 235.0,
+      "sprite_scale": 1.35
     },
     {
       "id": "outer_god_clockmaker",
@@ -479,7 +655,15 @@
         }
       ],
       "floor": 4,
-      "sprite": "boss_seated_below"
+      "sprite": "boss_seated_below",
+      "ai_pattern": "ring_shot",
+      "secondary_pattern": "line_charge",
+      "action_hp": 2986,
+      "move_speed": 112.0,
+      "contact_damage": 16,
+      "bullet_damage": 12,
+      "bullet_speed": 250.0,
+      "sprite_scale": 1.45
     },
     {
       "id": "outer_god_salt_sea",
@@ -508,7 +692,15 @@
         }
       ],
       "floor": 4,
-      "sprite": "boss_long_table_master"
+      "sprite": "boss_long_table_master",
+      "ai_pattern": "poison_pool",
+      "secondary_pattern": "summoner",
+      "action_hp": 3338,
+      "move_speed": 112.0,
+      "contact_damage": 16,
+      "bullet_damage": 12,
+      "bullet_speed": 250.0,
+      "sprite_scale": 1.45
     },
     {
       "id": "outer_god_hollow_choir",
@@ -539,7 +731,15 @@
         }
       ],
       "floor": 4,
-      "sprite": "boss_floor1_stage10"
+      "sprite": "boss_floor1_stage10",
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "homing_orb",
+      "action_hp": 3074,
+      "move_speed": 112.0,
+      "contact_damage": 16,
+      "bullet_damage": 12,
+      "bullet_speed": 250.0,
+      "sprite_scale": 1.45
     },
     {
       "id": "ab_mold_guest_spore",
@@ -569,7 +769,15 @@
           "action": "on_hit_delay_player_next",
           "value": 0.07
         }
-      ]
+      ],
+      "ai_pattern": "melee_lunge",
+      "secondary_pattern": "ring_shot",
+      "action_hp": 55,
+      "move_speed": 120.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_hall_shadow_thorn",
@@ -598,7 +806,15 @@
           "action": "enemy_thorns",
           "value": 3
         }
-      ]
+      ],
+      "ai_pattern": "dark_stalker",
+      "secondary_pattern": "fan_shot",
+      "action_hp": 84,
+      "move_speed": 120.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_pantry_salt_shell",
@@ -624,7 +840,15 @@
           "action": "steal_player_armor",
           "value": 4
         }
-      ]
+      ],
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "dark_stalker",
+      "action_hp": 113,
+      "move_speed": 92.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_side_aisle_frenzy",
@@ -651,7 +875,15 @@
           "damage_mul": 1.2,
           "interval_mul": 0.88
         }
-      ]
+      ],
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "poison_pool",
+      "action_hp": 148,
+      "move_speed": 92.0,
+      "contact_damage": 6,
+      "bullet_damage": 5,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_white_glove_void",
@@ -684,7 +916,15 @@
           "value": 0.72,
           "hits": 2
         }
-      ]
+      ],
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "fan_shot",
+      "action_hp": 260,
+      "move_speed": 118.0,
+      "contact_damage": 11,
+      "bullet_damage": 8,
+      "bullet_speed": 225.0,
+      "sprite_scale": 1.18
     },
     {
       "id": "ab_stage6_leech",
@@ -714,7 +954,15 @@
           "action": "enemy_thorns",
           "value": 4
         }
-      ]
+      ],
+      "ai_pattern": "homing_orb",
+      "secondary_pattern": "summoner",
+      "action_hp": 67,
+      "move_speed": 92.0,
+      "contact_damage": 7,
+      "bullet_damage": 6,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_stage7_ash",
@@ -744,7 +992,15 @@
           "action": "on_hit_delay_player_next",
           "value": 0.12
         }
-      ]
+      ],
+      "ai_pattern": "poison_pool",
+      "secondary_pattern": "death_split",
+      "action_hp": 80,
+      "move_speed": 92.0,
+      "contact_damage": 7,
+      "bullet_damage": 6,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_stage8_mirror",
@@ -775,7 +1031,15 @@
           "action": "corrupt_drain",
           "value": 3
         }
-      ]
+      ],
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "dark_stalker",
+      "action_hp": 93,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_stage9_chitin",
@@ -805,7 +1069,15 @@
           "action": "enemy_thorns",
           "value": 5
         }
-      ]
+      ],
+      "ai_pattern": "summoner",
+      "secondary_pattern": "melee_lunge",
+      "action_hp": 106,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_tide_bloated",
@@ -836,7 +1108,15 @@
           "action": "steal_player_armor",
           "value": 6
         }
-      ]
+      ],
+      "ai_pattern": "death_split",
+      "secondary_pattern": "line_charge",
+      "action_hp": 215,
+      "move_speed": 92.0,
+      "contact_damage": 10,
+      "bullet_damage": 8,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_backward_void",
@@ -867,7 +1147,15 @@
           "damage_mul": 1.18,
           "interval_mul": 0.88
         }
-      ]
+      ],
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "homing_orb",
+      "action_hp": 258,
+      "move_speed": 120.0,
+      "contact_damage": 13,
+      "bullet_damage": 11,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_scribe_frenzy",
@@ -898,7 +1186,15 @@
           "value": 0.92
         }
       ],
-      "hit_count": 2
+      "hit_count": 2,
+      "ai_pattern": "fan_shot",
+      "secondary_pattern": "poison_pool",
+      "action_hp": 322,
+      "move_speed": 92.0,
+      "contact_damage": 8,
+      "bullet_damage": 7,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_salt_watch_core",
@@ -928,7 +1224,15 @@
           "action": "enemy_thorns",
           "value": 8
         }
-      ]
+      ],
+      "ai_pattern": "shield_guard",
+      "secondary_pattern": "dark_stalker",
+      "action_hp": 370,
+      "move_speed": 92.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_plate_steward_corrupt",
@@ -960,7 +1264,15 @@
           "ratio": 0.5,
           "shield": 60
         }
-      ]
+      ],
+      "ai_pattern": "ring_shot",
+      "secondary_pattern": "melee_lunge",
+      "action_hp": 974,
+      "move_speed": 118.0,
+      "contact_damage": 11,
+      "bullet_damage": 8,
+      "bullet_speed": 225.0,
+      "sprite_scale": 1.18
     },
     {
       "id": "ab_late_shadow_phase",
@@ -992,7 +1304,15 @@
           "action": "regen_hp",
           "value": 35
         }
-      ]
+      ],
+      "ai_pattern": "dark_stalker",
+      "secondary_pattern": "fan_shot",
+      "action_hp": 542,
+      "move_speed": 120.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     },
     {
       "id": "ab_gatekeeper_aegis",
@@ -1022,7 +1342,15 @@
           "action": "enemy_thorns",
           "value": 10
         }
-      ]
+      ],
+      "ai_pattern": "line_charge",
+      "secondary_pattern": "homing_orb",
+      "action_hp": 630,
+      "move_speed": 120.0,
+      "contact_damage": 14,
+      "bullet_damage": 12,
+      "bullet_speed": 205.0,
+      "sprite_scale": 1.05
     }
   ]
 }

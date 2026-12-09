@@ -101,9 +101,10 @@ func _build_rest(box: VBoxContainer) -> void:
 	var b3 := Kit.column(8)
 	b3.add_child(Kit.label("凿开卡口", 20))
 	var w_locked := bool(flow.current_weapon().get("slot_locked", false))
-	var expand_note := "当前武器因禁忌特性封死了卡口。" if w_locked else "当前武器连携槽位 +1（上限 10 格）。"
+	var is_prism := str(flow.current_weapon().get("apparatus_type", "")) == "prism_box"
+	var expand_note := "当前载匣因禁忌特性封死了卡口。" if w_locked else ("对称扩充左右各 1 槽（上限 10 格）。" if is_prism else "当前载匣术式槽 +1（上限 10 格）。")
 	b3.add_child(Kit.label(expand_note, 14, Color("d9d0c2")))
-	var btn_txt := "禁忌限槽" if w_locked else ("扩充 1 槽" if flow.chain_slot_cap() < 10 else "已达 10 槽上限")
+	var btn_txt := "禁忌限槽" if w_locked else (("对称扩 +2 槽" if is_prism and flow.chain_slot_cap() <= 8 else "扩充 1 槽") if flow.chain_slot_cap() < 10 else "已达 10 槽上限")
 	var btn3 := Kit.button(btn_txt, 40)
 	btn3.disabled = flow.rest_used or w_locked or flow.chain_slot_cap() >= 10
 	btn3.pressed.connect(func():
@@ -113,6 +114,20 @@ func _build_rest(box: VBoxContainer) -> void:
 	b3.add_child(btn3)
 	c3.add_child(b3)
 	actions.add_child(c3)
+
+	var c4 := Kit.card(false, "orange")
+	var b4 := Kit.column(8)
+	b4.add_child(Kit.label("校光调谐", 20))
+	b4.add_child(Kit.label("光锥张角 +12° · 射程 +55 · 本局畸变积攒 -10%。", 14, Color("d9d0c2")))
+	var btn4 := Kit.button("擦净棱镜灯罩", 40)
+	btn4.disabled = flow.rest_used
+	btn4.pressed.connect(func():
+		status_msg = flow.rest_tune_lantern()
+		call_deferred("_rebuild")
+	)
+	b4.add_child(btn4)
+	c4.add_child(b4)
+	actions.add_child(c4)
 	box.add_child(actions)
 
 	# 拆解区

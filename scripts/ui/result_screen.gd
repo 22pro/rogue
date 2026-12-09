@@ -32,7 +32,10 @@ func setup(run_or_clear, did_clear: bool = false, reached: int = 1, floor_in: in
 
 func _ready() -> void:
 	var box := Kit.page(self)
-	if cleared and flow != null and flow.outer_god_cleared:
+	if cleared and flow != null and flow.fallen_ending:
+		box.add_child(Kit.label("隐藏终局 · 回归神的怀抱", 34, Color("d475ff")))
+		box.add_child(Kit.label("外神之肉早已与你融为一体。深廊尽头的黑影向你俯首，黑暗不再遮蔽你的视线；作为代价，留在旧屋里的残屑产出缩减 70%。", 18, Color("f3ecdf")))
+	elif cleared and flow != null and flow.outer_god_cleared:
 		var og_enemy := flow.current_enemy()
 		box.add_child(Kit.label("终局破晓 · 门外再无回响", 34, Color("ff9c42")))
 		box.add_child(Kit.label("你直面并击溃了「%s」。整座深廊的潮痕与错位钟声同时静止。" % str(og_enemy.get("name", "外神")), 18, Color("f3ecdf")))
@@ -60,7 +63,7 @@ func _ready() -> void:
 			flow.equipped_passives.size(),
 			flow.elites_defeated,
 		], 15, Color("d9d0c2")))
-		if cleared and floor == 3 and not flow.outer_god_cleared:
+		if cleared and floor == 3 and not flow.outer_god_cleared and not flow.fallen_ending:
 			var og_status := flow.outer_god_condition_status()
 			if bool(og_status.get("unlocked", false)):
 				var reasons: Array = og_status.get("reasons", [])

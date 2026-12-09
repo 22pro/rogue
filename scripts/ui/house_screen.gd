@@ -47,14 +47,23 @@ func _rebuild() -> void:
 	tut_btn.pressed.connect(func(): open_tutorial.emit())
 	status_row.add_child(tut_btn)
 	var mute_btn := Kit.button("声音：静音" if bool(ms.data.get("muted", false)) else "声音：开", 38)
-	mute_btn.custom_minimum_size = Vector2(106, 38)
+	mute_btn.custom_minimum_size = Vector2(96, 38)
 	mute_btn.pressed.connect(func():
 		ms.toggle_mute()
 		call_deferred("_rebuild")
 	)
 	status_row.add_child(mute_btn)
-	var go_top := Kit.button("推门出发", 44)
-	go_top.custom_minimum_size = Vector2(130, 44)
+	var reset_btn := Kit.button("清档", 38)
+	reset_btn.custom_minimum_size = Vector2(64, 38)
+	reset_btn.tooltip_text = "清空局外永久存档与残屑记录"
+	reset_btn.pressed.connect(func():
+		Kit.meta_node().reset_progress()
+		_note = ""
+		call_deferred("_rebuild")
+	)
+	status_row.add_child(reset_btn)
+	var go_top := Kit.button("推门出发 →", 42)
+	go_top.custom_minimum_size = Vector2(130, 42)
 	go_top.pressed.connect(func(): start_run.emit())
 	status_row.add_child(go_top)
 	top_bar.add_child(status_row)
@@ -65,7 +74,7 @@ func _rebuild() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 
-	var box := Kit.column(12)
+	var box := Kit.column(8)
 	scroll.add_child(box)
 
 	var w_header := Kit.row(10)
@@ -79,7 +88,7 @@ func _rebuild() -> void:
 	var w_grid := GridContainer.new()
 	w_grid.columns = 3
 	w_grid.add_theme_constant_override("h_separation", 10)
-	w_grid.add_theme_constant_override("v_separation", 10)
+	w_grid.add_theme_constant_override("v_separation", 6)
 	w_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var available_weapons: Array = db.weapons_by_warehouse_tier(ms.allows_mid_weapons())
 	for w in available_weapons:
@@ -113,23 +122,6 @@ func _rebuild() -> void:
 	for up_def in db.balance.get("upgrades", []):
 		u_grid.add_child(_upgrade_card(up_def))
 	upgrade_col.add_child(u_grid)
-
-	var footer := Kit.row(12)
-	root.add_child(footer)
-	var go := Kit.button("推门出发", 44)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.size_flags_stretch_ratio = 3.0
-	go.pressed.connect(func(): start_run.emit())
-	footer.add_child(go)
-	var reset := Kit.button("清空局外存档", 44)
-	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reset.size_flags_stretch_ratio = 1.0
-	reset.pressed.connect(func():
-		Kit.meta_node().reset_progress()
-		_note = ""
-		call_deferred("_rebuild")
-	)
-	footer.add_child(reset)
 
 
 func _weapon_card(weapon: Dictionary) -> Control:

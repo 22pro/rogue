@@ -1,5 +1,5 @@
 {
-  "_note": "75 种魔法工艺级被动道具（白15/绿15/蓝15/紫12/橙11/红7），覆盖全部 16 大流派。",
+  "_note": "79 种遗物被动道具（含铅封理智阀与外神之肉等畸变流核心），6 阶品质。",
   "items": [
     {
       "id": "pas_stopped_watch",
@@ -1739,6 +1739,87 @@
       ],
       "icon": "pas_clockwork_god_heart",
       "glyph": "芯"
+    },
+    {
+      "id": "pas_lead_seal_valve",
+      "name": "铅封理智阀",
+      "rarity": "orange",
+      "archetypes": [
+        "corrupt",
+        "ritual"
+      ],
+      "icon": "passive_salt_crystal_vial",
+      "glyph": "阀",
+      "flavor": "一根灌满冷铅的铜阀锁死在太阳穴后，让你的癫狂永远停在决堤前的最后一毫米。",
+      "effect_text": "【畸变锁阀】畸变值永久锁定上限为 99%（不会触及 100% 即死线）；75–99% 档额外伤害 +12%",
+      "effects": [
+        {
+          "type": "lock_aberration_cap",
+          "value": 99
+        },
+        {
+          "type": "mul_damage",
+          "value": 1.12
+        }
+      ]
+    },
+    {
+      "id": "pas_outer_god_flesh",
+      "name": "外神之肉",
+      "rarity": "red",
+      "archetypes": [
+        "corrupt",
+        "blood"
+      ],
+      "icon": "passive_molar",
+      "glyph": "神",
+      "flavor": "温热、滑腻、带着盐海潮汐的肉块在你胃里跳动。主神已经看见了你，黑暗从此失去了意义。",
+      "effect_text": "【禁忌堕落】强制畸变锁定 100% 永久全异变肉身、理智眼瞳化作虚无、全图常明且其余道具/载匣全部失效；第3层终局免战直接「回归神的怀抱」，局外残屑产出 -70%",
+      "effects": [
+        {
+          "type": "outer_god_ascension",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "pas_whispering_bile",
+      "name": "低语黑胆囊",
+      "rarity": "blue",
+      "archetypes": [
+        "corrupt",
+        "blood"
+      ],
+      "icon": "passive_dry_ink_bottle",
+      "glyph": "囊",
+      "flavor": "越是神志恍惚，伤口愈合得越快。",
+      "effect_text": "处于畸变 ≥ 50% 档位时，每次击杀回复 3 点生命（对冲持续掉血）",
+      "effects": [
+        {
+          "type": "aberrant_kill_heal",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "pas_aberrant_tithe",
+      "name": "异化什一税",
+      "rarity": "green",
+      "archetypes": [
+        "greed",
+        "corrupt"
+      ],
+      "icon": "passive_faded_group_photo",
+      "glyph": "税",
+      "flavor": "那些当场扭曲变质的住客，身上总会掉下更值钱的铜渣。",
+      "effect_text": "击杀任意异化体/异形体敌人额外获得 +12 旧铜币与 +1 残屑",
+      "effects": [
+        {
+          "type": "aberrant_kill_tithe",
+          "coins": 12,
+          "scrap": 1
+        }
+      ]
     }
   ]
 }

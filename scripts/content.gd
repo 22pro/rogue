@@ -99,6 +99,38 @@ const EFFECT_TYPES := {
 	"thorns_armor": true,
 	"first_shot_double": true,
 	"steal_armor_periodic": true,
+	"lock_aberration_cap": true,
+	"outer_god_ascension": true,
+	"aberrant_kill_heal": true,
+	"aberrant_kill_tithe": true,
+}
+
+const VALID_APPARATUS_TYPES := {
+	"revolver": true,
+	"lantern": true,
+	"gramophone": true,
+	"specimen_box": true,
+	"prism_box": true,
+}
+
+const VALID_SPELL_KINDS := {
+	"projectile": true,
+	"summon": true,
+	"modifier": true,
+	"trigger": true,
+}
+
+const VALID_AI_PATTERNS := {
+	"melee_lunge": true,
+	"line_charge": true,
+	"fan_shot": true,
+	"ring_shot": true,
+	"homing_orb": true,
+	"poison_pool": true,
+	"shield_guard": true,
+	"summoner": true,
+	"death_split": true,
+	"dark_stalker": true,
 }
 
 
@@ -346,10 +378,18 @@ func _validate() -> void:
 		var slots := int(w.get("link_slots", 0))
 		if slots < 4 or slots > 10:
 			errors.append("武器槽位数超出 4~10 范围：%s (%d)" % [wid, slots])
+		var atype := str(w.get("apparatus_type", ""))
+		if not VALID_APPARATUS_TYPES.has(atype):
+			errors.append("载匣底盘非法：%s (%s)" % [wid, atype])
+		elif atype == "prism_box" and (slots < 8 or slots % 2 != 0):
+			errors.append("双相棱镜盒必须为 >=8 的偶数槽位：%s (%d)" % [wid, slots])
 		_check_archetypes(wid, w.get("archetypes", []))
 		for a in w.get("archetypes", []):
 			w_arch[str(a)] = true
 	for item in link_list:
+		var sk := str(item.get("spell_kind", ""))
+		if not VALID_SPELL_KINDS.has(sk):
+			errors.append("术式分类非法：%s (%s)" % [str(item.get("id", "")), sk])
 		for a in item.get("archetypes", []):
 			l_arch[str(a)] = true
 	for item in passive_list:
@@ -363,6 +403,9 @@ func _validate() -> void:
 	var og_count := 0
 	for e in enemy_list:
 		var eid := str(e.get("id", ""))
+		var ai_pat := str(e.get("ai_pattern", ""))
+		if not VALID_AI_PATTERNS.has(ai_pat):
+			errors.append("敌人 AI 模式非法：%s (%s)" % [eid, ai_pat])
 		var sp := str(e.get("sprite", ""))
 		var sp_path := "res://assets/sprites/%s.png" % sp
 		if sp != "" and not (ResourceLoader.exists(sp_path) or FileAccess.file_exists(sp_path)):

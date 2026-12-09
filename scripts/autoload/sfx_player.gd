@@ -58,6 +58,9 @@ func _build_all_streams() -> void:
 	streams["reward"] = _synth_arpeggio([523.25, 659.25, 783.99], 0.24, 0.42)
 	streams["victory"] = _synth_arpeggio([440.0, 554.37, 659.25, 880.0], 0.40, 0.45)
 	streams["defeat"] = _synth_arpeggio([293.66, 246.94, 196.0, 146.83], 0.45, 0.45)
+	streams["dash"] = _synth_tone(320.0, 680.0, 0.08, "triangle", 0.35)
+	streams["melee"] = _synth_tone(240.0, 85.0, 0.12, "saw", 0.50)
+	streams["mutate"] = _synth_chord([190.0, 275.0, 395.0], 0.22, "saw", 0.44)
 
 
 func _synth_tone(f0: float, f1: float, dur: float, wave: String, gain: float) -> AudioStreamWAV:

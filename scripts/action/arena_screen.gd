@@ -1,0 +1,1956 @@
+class_name ArenaScreen
+extends Control
+
+const Kit = preload("res://scripts/ui/ui_kit.gd")
+const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
+
+signal finished(report: Dictionary)
+
+const ARENA_W := 1280.0
+const ARENA_H := 720.0
+const FLOOR_RECT := Rect2(68.0, 114.0, 1144.0, 522.0)
+
+var flow: RunFlow
+var compiled := {}
+var aberration := AberrationState.new()
+var rng := RandomNumberGenerator.new()
+
+# Player live state
+var player_pos := Vector2(220.0, 360.0)
+var player_vel := Vector2.ZERO
+var aim_dir := Vector2.RIGHT
+var hp := 100.0
+var max_hp_val := 100
+var armor := 0.0
+var invuln_timer := 0.0
+var dash_timer := 0.0
+var dash_cd := 0.0
+var dash_dir := Vector2.RIGHT
+var fire_cd := 0.0
+var shot_counter := 0
+var first_shot_in_room := true
+var ambush_ready := true
+var cadence_counter := 0
+var devoured_bonus_mul := 1.0
+var hp_drain_acc := 0.0
+var screen_shake := 0.0
+var hitstop_timer := 0.0
+
+# Combat room state
+var pillars: Array = []
+var enemies: Array = []
+var summons: Array = []
+var player_bullets: Array = []
+var enemy_bullets: Array = []
+var poison_pools: Array = []
+var pending_spawns: Array = []
+var slash_arcs: Array = []
+var float_texts: Array = []
+var waves: Array = []
+var current_wave := 0
+var total_waves := 1
+var boss_summon_timer := 7.5
+var room_cleared := false
+var battle_over := false
+var battle_won := false
+var finish_delay := 0.0
+var emit_sent := false
+var next_uid := 1
+var room_coins_earned := 0
+var room_scrap_earned := 0
+var mutated_kills := 0
+var overdrive_survived_msg := ""
+var sim_elapsed := 0.0
+
+# Input simulation overrides (used both by real input and headless tests)
+var sim_move_input := Vector2.ZERO
+var sim_fire_held := false
+var headless_mode := false
+var show_loadout_drawer := false
+
+# Scene Nodes
+var viewport_container: SubViewportContainer
+var world_vp: SubViewport
+var world_root: Node2D
+var floor_sprite: Sprite2D
+var canvas_mod: CanvasModulate
+var front_light: PointLight2D
+var back_light: PointLight2D
+var halo_light: PointLight2D
+var moth_lights: Array = []
+var player_sprite: Sprite2D
+var mirror_sprite: Sprite2D
+var enemy_sprites := {}
+var fx_layer: Node2D
+
+# HUD Nodes
+var hp_bar: ProgressBar
+var hp_lbl: Label
+var armor_lbl: Label
+var ab_bar: ProgressBar
+var ab_fill_style: StyleBoxFlat
+var ab_lbl: Label
+var eyes_row: HBoxContainer
+var wave_lbl: Label
+var boss_bar_wrap: Control
+var boss_bar: ProgressBar
+var boss_lbl: Label
+var berserk_banner: Label
+var bottom_bar: Label
+var clear_overlay: PanelContainer
+var loadout_holder: PanelContainer
+var status_toast: Label
+var toast_timer := 0.0
+
+var _cone_tex: Texture2D
+var _halo_tex: Texture2D
+
+
+class ArenaFxLayer:
+	extends Node2D
+
+	var owner_arena: ArenaScreen
+
+	func _init(arena_ref: ArenaScreen) -> void:
+		owner_arena = arena_ref
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
+		z_index = 40
+
+	func _draw() -> void:
+		if owner_arena != null:
+			owner_arena._draw_world_fx(self)
+
+
+func setup(run: RunFlow, is_headless := false) -> void:
+	flow = run
+	headless_mode = is_headless
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	headless_mode = headless_mode or DisplayServer.get_name() == "headless"
+	rng.randomize()
+	_cone_tex = _make_cone_light_tex()
+	_halo_tex = _make_circle_light_tex()
+
+	_init_combat_state()
+	if not headless_mode:
+		_build_visual_tree()
+		_build_hud()
+		_sync_visuals()
+
+
+func _init_combat_state() -> void:
+	enemies.clear()
+	summons.clear()
+	player_bullets.clear()
+	enemy_bullets.clear()
+	poison_pools.clear()
+	pending_spawns.clear()
+	slash_arcs.clear()
+	float_texts.clear()
+	waves.clear()
+	room_cleared = false
+	battle_over = false
+	battle_won = false
+	emit_sent = false
+	sim_elapsed = 0.0
+	room_coins_earned = 0
+	room_scrap_earned = 0
+	mutated_kills = 0
+	overdrive_survived_msg = ""
+
+	var cap_99 := false
+	var is_fallen := flow.fallen_god_mode if flow != null else false
+	if flow != null:
+		for p in flow.equipped_passive_defs():
+			for eff in p.get("effects", []):
+				var et := str(eff.get("type", ""))
+				if et == "lock_aberration_cap":
+					cap_99 = true
+				elif et == "outer_god_ascension":
+					is_fallen = true
+					flow.fallen_god_mode = true
+
+	aberration.configure_from_run(
+		flow.sanity_eyes if flow != null else 3,
+		flow.overdrive_100_count if flow != null else 0,
+		flow.max_hp_penalty_ratio if flow != null else 0.0,
+		cap_99,
+		is_fallen
+	)
+	aberration.reset_room_flags()
+
+	if flow != null:
+		compiled = SpellCompiler.compile(
+			flow.current_weapon(),
+			flow.chain_defs(),
+			flow.equipped_passive_defs(),
+			flow.bonus_damage(),
+			flow.db.fusions,
+			aberration.fallen_god,
+			flow.action_compile_context()
+		)
+		max_hp_val = flow.effective_max_hp(aberration.max_hp_penalty_ratio)
+		hp = clampf(float(flow.hp), 1.0, float(max_hp_val))
+	else:
+		max_hp_val = 100
+		hp = 100.0
+
+	armor = float(int(compiled.get("on_fire_armor", 0)))
+	player_pos = Vector2(210.0, 360.0)
+	aim_dir = Vector2.RIGHT
+
+	_generate_pillars()
+	_build_waves()
+	_spawn_next_wave()
+
+
+func _generate_pillars() -> void:
+	pillars.clear()
+	var count := 2 if (flow != null and flow.room_type == "boss") else 3
+	var candidates := [
+		Rect2(420, 190, 56, 56),
+		Rect2(420, 460, 56, 56),
+		Rect2(790, 190, 56, 56),
+		Rect2(790, 460, 56, 56),
+		Rect2(610, 330, 60, 60),
+	]
+	for i in mini(count, candidates.size()):
+		var pick_idx := (i * 2 + (flow.stage if flow != null else 0)) % candidates.size()
+		var rect: Rect2 = candidates[pick_idx]
+		if not pillars.has(rect):
+			pillars.append(rect)
+
+
+func _build_waves() -> void:
+	if flow == null:
+		return
+	var e_def := flow.current_enemy()
+	var tags: Array = e_def.get("tags", [])
+	var is_boss := tags.has("boss") or tags.has("outer_god")
+	var is_elite := tags.has("elite")
+
+	if is_boss:
+		var minions := _pick_normal_pool_ids(flow.floor)
+		waves = [[{"def": e_def, "is_minion": false}]]
+		if not minions.is_empty():
+			for _m in 2:
+				var mdef := flow.db.enemy(str(minions[rng.randi_range(0, minions.size() - 1)]))
+				(waves[0] as Array).append({"def": mdef, "is_minion": true})
+	elif is_elite:
+		var minions := _pick_normal_pool_ids(flow.floor)
+		var w0: Array = [{"def": e_def, "is_minion": false}]
+		for _m in 2:
+			if not minions.is_empty():
+				var mdef := flow.db.enemy(str(minions[rng.randi_range(0, minions.size() - 1)]))
+				w0.append({"def": mdef, "is_minion": true})
+		waves = [w0]
+	else:
+		var pool_ids := _pick_normal_pool_ids(flow.floor)
+		var early := flow.floor == 1 and flow.stage <= 3
+		var w1_count := 3 if early else 3
+		var w1: Array = [{"def": e_def, "is_minion": false}]
+		for _i in range(1, w1_count):
+			var pick_id := str(pool_ids[rng.randi_range(0, pool_ids.size() - 1)]) if not pool_ids.is_empty() else str(e_def.get("id", ""))
+			w1.append({"def": flow.db.enemy(pick_id), "is_minion": false})
+		waves.append(w1)
+		if not early:
+			var w2: Array = []
+			var w2_count := 3 if flow.floor == 1 else 4
+			for _j in w2_count:
+				var pick_id := str(pool_ids[rng.randi_range(0, pool_ids.size() - 1)]) if not pool_ids.is_empty() else str(e_def.get("id", ""))
+				var ed := flow.db.enemy(pick_id)
+				w2.append({"def": ed, "is_minion": false})
+			waves.append(w2)
+
+	total_waves = waves.size()
+	current_wave = 0
+
+
+func _pick_normal_pool_ids(fnum: int) -> Array:
+	var out: Array = []
+	if flow == null or flow.db == null:
+		return out
+	for e in flow.db.enemy_list:
+		var tags: Array = e.get("tags", [])
+		if tags.has("boss") or tags.has("elite") or tags.has("outer_god"):
+			continue
+		if bool(e.get("is_aberration", false)) and fnum == 1:
+			continue
+		var eid := str(e.get("id", ""))
+		if fnum == 1 and (eid.begins_with("enemy_mold") or eid.begins_with("enemy_hall") or eid.begins_with("enemy_pantry") or eid.begins_with("enemy_side_aisle") or eid.begins_with("enemy_floor1")):
+			out.append(eid)
+		elif fnum == 2 and (eid.begins_with("enemy_tide") or eid.begins_with("enemy_backward") or eid.begins_with("enemy_multi") or eid.begins_with("enemy_salt")):
+			out.append(eid)
+		elif fnum >= 3:
+			out.append(eid)
+	if out.is_empty():
+		out.append("enemy_mold_guest")
+	return out
+
+
+func _spawn_next_wave() -> void:
+	if current_wave >= waves.size():
+		return
+	var wave_list: Array = waves[current_wave]
+	current_wave += 1
+	var immediate := current_wave == 1
+	for idx in wave_list.size():
+		var item: Dictionary = wave_list[idx]
+		var edef: Dictionary = item.get("def", {})
+		if edef.is_empty():
+			continue
+		var pos := _random_spawn_pos(idx, wave_list.size())
+		if immediate:
+			_spawn_enemy_unit(edef, pos, bool(item.get("is_minion", false)))
+		else:
+			pending_spawns.append({
+				"def": edef,
+				"pos": pos,
+				"is_minion": bool(item.get("is_minion", false)),
+				"timer": 1.2,
+			})
+
+
+func _random_spawn_pos(idx: int, total: int) -> Vector2:
+	var frac := (float(idx) + 0.5) / float(maxi(total, 1))
+	var px := lerpf(560.0, 940.0, rng.randf())
+	var py := lerpf(FLOOR_RECT.position.y + 40.0, FLOOR_RECT.end.y - 40.0, clampf(frac + rng.randf_range(-0.12, 0.12), 0.08, 0.92))
+	var p := Vector2(px, py)
+	for rect in pillars:
+		if (rect as Rect2).grow(34.0).has_point(p):
+			p.y = FLOOR_RECT.position.y + 60.0 if p.y > 360.0 else FLOOR_RECT.end.y - 60.0
+	return p
+
+
+func _spawn_enemy_unit(edef: Dictionary, pos: Vector2, is_minion := false) -> Dictionary:
+	var u := EnemyAI.make_unit(edef, pos, flow.floor if flow != null else 1, is_minion, next_uid)
+	next_uid += 1
+	if aberration.tier() >= 3 and not bool(u.is_boss) and not bool(u.is_elite):
+		EnemyAI.mutate_live(u)
+	enemies.append(u)
+	if not headless_mode and world_root != null:
+		_create_enemy_sprite(u)
+	return u
+
+
+func spawn_summoned_minion(pos: Vector2, fnum: int) -> void:
+	if flow == null or enemies.size() >= 12:
+		return
+	var base := flow.db.enemy("enemy_mold_guest" if fnum <= 1 else "enemy_tide_resident")
+	pending_spawns.append({
+		"def": base,
+		"pos": _clamp_to_floor(pos, 24.0),
+		"is_minion": true,
+		"timer": 1.2,
+	})
+
+
+func spawn_enemy_bullet(pos: Vector2, dir: Vector2, speed: float, dmg: int, color: Color, homing: bool) -> void:
+	enemy_bullets.append({
+		"pos": pos,
+		"vel": dir.normalized() * speed,
+		"speed": speed,
+		"dmg": dmg,
+		"radius": 6.0,
+		"color": color,
+		"homing": homing,
+		"homing_timer": 2.0 if homing else 0.0,
+		"life": 4.2,
+	})
+
+
+func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false) -> void:
+	poison_pools.append({
+		"pos": _clamp_to_floor(pos, radius * 0.5),
+		"radius": radius,
+		"dmg": dmg,
+		"timer": 4.5,
+		"tick_cd": 0.4,
+		"hurt_all": hurt_all,
+	})
+
+
+func _process(delta: float) -> void:
+	if headless_mode:
+		return
+	var dt := minf(delta, 0.05)
+	if toast_timer > 0.0:
+		toast_timer = maxf(toast_timer - dt, 0.0)
+		if toast_timer <= 0.0 and status_toast != null:
+			status_toast.visible = false
+
+	if battle_over:
+		if not emit_sent:
+			finish_delay -= dt
+			if finish_delay <= 0.0:
+				_emit_finish_if_ready()
+		return
+
+	if room_cleared:
+		canvas_mod.color = canvas_mod.color.lerp(Color.WHITE, minf(dt * 4.0, 1.0))
+		_sync_visuals()
+		return
+
+	_read_live_input()
+	step_sim(dt)
+	_sync_visuals()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if headless_mode or battle_over:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		if ke.keycode == KEY_SPACE and not room_cleared:
+			_try_dash()
+		elif ke.keycode == KEY_TAB and room_cleared:
+			_toggle_loadout_drawer()
+		elif (ke.keycode == KEY_E or ke.keycode == KEY_ENTER) and room_cleared:
+			_complete_room_and_advance()
+
+
+func _read_live_input() -> void:
+	var mv := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		mv.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		mv.y += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		mv.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		mv.x += 1.0
+	sim_move_input = mv.normalized() if mv.length_squared() > 0.0 else Vector2.ZERO
+
+	var local_mouse := get_local_mouse_position()
+	var sx := ARENA_W / maxf(size.x, 1.0)
+	var sy := ARENA_H / maxf(size.y, 1.0)
+	var world_mouse := Vector2(local_mouse.x * sx, local_mouse.y * sy)
+	var delta_m := world_mouse - player_pos
+	if delta_m.length_squared() > 4.0:
+		aim_dir = delta_m.normalized()
+
+	sim_fire_held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+func trigger_dash_action() -> bool:
+	return _try_dash()
+
+
+func _try_dash() -> bool:
+	if dash_cd > 0.0 or dash_timer > 0.0 or battle_over or room_cleared:
+		return false
+	dash_dir = sim_move_input if sim_move_input.length_squared() > 0.01 else aim_dir
+	dash_timer = 0.24
+	invuln_timer = maxf(invuln_timer, 0.28)
+	dash_cd = 0.85
+	ambush_ready = true
+	if not headless_mode:
+		Kit.play_sfx("dash")
+	# Execute dash trigger items (e.g. 打更木梆)
+	for trig in compiled.get("dash_triggers", []):
+		var vent_amt := float(trig.get("vent_aberration", 0.0))
+		if vent_amt > 0.0:
+			aberration.vent(vent_amt)
+		var kb := float(trig.get("knockback", 110.0))
+		slash_arcs.append({"pos": player_pos, "angle": 0.0, "arc": TAU, "radius": 92.0, "color": Color("f2d08b"), "timer": 0.22, "max_timer": 0.22})
+		for e in enemies:
+			var ep := e.pos as Vector2
+			if ep.distance_to(player_pos) <= 105.0:
+				var push_dir := (ep - player_pos).normalized()
+				e["pos"] = _resolve_circle_pillars(ep + push_dir * kb * 0.45, float(e.radius))
+				_damage_enemy(e, 10.0 * aberration.damage_mul(), push_dir, false)
+	return true
+
+
+func step_sim(dt: float) -> void:
+	if battle_over or room_cleared:
+		return
+	sim_elapsed += dt
+	if hitstop_timer > 0.0:
+		hitstop_timer = maxf(hitstop_timer - dt, 0.0)
+		return
+	if screen_shake > 0.0:
+		screen_shake = maxf(screen_shake - dt * 28.0, 0.0)
+
+	# Pending wave/minion spawns
+	for i in range(pending_spawns.size() - 1, -1, -1):
+		var ps: Dictionary = pending_spawns[i]
+		ps["timer"] = float(ps.timer) - dt
+		if float(ps.timer) <= 0.0:
+			_spawn_enemy_unit(ps.def, ps.pos, bool(ps.is_minion))
+			pending_spawns.remove_at(i)
+
+	# Timers & player movement
+	if invuln_timer > 0.0:
+		invuln_timer = maxf(invuln_timer - dt, 0.0)
+	if dash_cd > 0.0:
+		dash_cd = maxf(dash_cd - dt, 0.0)
+	if fire_cd > 0.0:
+		fire_cd = maxf(fire_cd - dt, 0.0)
+
+	if dash_timer > 0.0:
+		dash_timer = maxf(dash_timer - dt, 0.0)
+		player_vel = dash_dir * 580.0
+	else:
+		var move_spd := 218.0 * aberration.speed_mul()
+		player_vel = sim_move_input * move_spd
+
+	player_pos = _resolve_circle_pillars(_clamp_to_floor(player_pos + player_vel * dt, 16.0), 16.0)
+
+	# Aberration tick + continuous drain
+	var ab_ev := aberration.tick(dt, true, room_cleared)
+	_handle_aberration_events(ab_ev)
+	if battle_over:
+		return
+
+	var drain_ratio := aberration.hp_drain_per_sec()
+	if drain_ratio > 0.0:
+		hp_drain_acc += float(max_hp_val) * drain_ratio * dt
+		if hp_drain_acc >= 1.0:
+			var whole := int(floor(hp_drain_acc))
+			hp_drain_acc -= float(whole)
+			hp = maxf(hp - float(whole), 0.0)
+			if hp <= 0.0:
+				_trigger_defeat("躯体在深度畸变反噬中溃败。")
+				return
+
+	# Specimen Box aberration floor maintenance
+	if str(compiled.get("apparatus_type", "")) == "specimen_box":
+		var owned_sum_count := 0
+		for s in summons:
+			if not bool(s.get("disposable", false)):
+				owned_sum_count += 1
+		aberration.set_summon_floor(owned_sum_count, float(compiled.get("summon_floor_per_unit", 4.5)))
+
+	# Boss periodic minion pressure
+	var has_boss := false
+	for e in enemies:
+		if bool(e.get("is_boss", false)):
+			has_boss = true
+			break
+	if has_boss:
+		boss_summon_timer -= dt
+		if boss_summon_timer <= 0.0:
+			boss_summon_timer = 11.0
+			spawn_summoned_minion(Vector2(rng.randf_range(700, 1080), rng.randf_range(140, 560)), flow.floor if flow != null else 1)
+
+	# Firing logic
+	var wants_fire := sim_fire_held
+	if bool(compiled.get("auto_fire_in_cone", false)) and not aberration.berserk_active and not aberration.fallen_god:
+		wants_fire = _has_enemy_in_front_cone()
+	if wants_fire and fire_cd <= 0.0:
+		_perform_attack()
+
+	# Lighting & Exposure evaluation
+	_update_light_exposure()
+
+	# Step summons
+	_step_summons(dt)
+
+	# Step enemies
+	for e in enemies:
+		EnemyAI.step_enemy(e, player_pos, dt, self)
+		if float(e.dot_timer) > 0.0 and float(e.dot_dps) > 0.0:
+			e["dot_timer"] = maxf(float(e.dot_timer) - dt, 0.0)
+			_damage_enemy(e, float(e.dot_dps) * dt, Vector2.ZERO, false, false)
+		e["pos"] = _resolve_circle_pillars(_clamp_to_floor((e.pos as Vector2) + (e.vel as Vector2) * dt, float(e.radius)), float(e.radius))
+		# Contact damage
+		if (e.pos as Vector2).distance_to(player_pos) <= float(e.radius) + 15.0:
+			_damage_player(int(e.contact_damage))
+			if battle_over:
+				return
+
+	# Step projectiles, pools, visuals
+	_step_player_bullets(dt)
+	_step_enemy_bullets(dt)
+	_step_poison_pools(dt)
+	_step_fx(dt)
+
+	# Clean up dead enemies + trigger wave advance / clear
+	_cleanup_dead_enemies()
+
+
+func _has_enemy_in_front_cone() -> bool:
+	var spec := _front_cone_spec()
+	var crange := float(spec.range)
+	var half_rad := deg_to_rad(float(spec.angle_deg) * 0.5)
+	for e in enemies:
+		var v := (e.pos as Vector2) - player_pos
+		if v.length() <= crange + float(e.radius):
+			if absf(aim_dir.angle_to(v.normalized())) <= half_rad:
+				return true
+	return false
+
+
+func _front_cone_spec() -> Dictionary:
+	var angle_deg := float(compiled.get("cone_angle_deg", 60.0))
+	var crange := float(compiled.get("cone_range", 360.0))
+	if str(compiled.get("apparatus_type", "")) == "lantern":
+		var t := aberration.tier()
+		angle_deg = maxf(angle_deg - float(t) * 5.0, 34.0)
+		crange += float(t) * 24.0
+	return {"angle_deg": angle_deg, "range": crange}
+
+
+func _is_point_in_cone(pt: Vector2, cone_dir: Vector2, angle_deg: float, crange: float) -> bool:
+	var v := pt - player_pos
+	var d := v.length()
+	if d <= 0.001:
+		return true
+	if d > crange:
+		return false
+	return absf(cone_dir.angle_to(v / d)) <= deg_to_rad(angle_deg * 0.5)
+
+
+func _update_light_exposure() -> void:
+	if aberration.fallen_god or room_cleared:
+		for e in enemies:
+			e["lit_this_frame"] = true
+			e["exposed"] = true
+		return
+	var spec := _front_cone_spec()
+	var is_dual := bool(compiled.get("is_dual_face", false))
+	var cone_a := float(spec.angle_deg)
+	var cone_r := float(spec.range)
+
+	for e in enemies:
+		var ep := e.pos as Vector2
+		var er := float(e.radius)
+		var lit := false
+		# 1. Close halo
+		if ep.distance_to(player_pos) <= 105.0 + er:
+			lit = true
+		# 2. Front cone
+		elif _is_point_in_cone(ep, aim_dir, cone_a, cone_r + er):
+			lit = true
+		# 3. Back cone for Biphase Prism
+		elif is_dual and _is_point_in_cone(ep, -aim_dir, cone_a, cone_r + er):
+			lit = true
+		# 4. Glowing summons (lantern moths, pylons)
+		if not lit:
+			for s in summons:
+				if bool(s.get("glow", false)) and ep.distance_to(s.pos as Vector2) <= float(s.get("light_radius", 100.0)) + er:
+					lit = true
+					break
+		# 5. Glowing player projectiles
+		if not lit:
+			for pb in player_bullets:
+				if bool(pb.get("glow", false)) and ep.distance_to(pb.pos as Vector2) <= float(pb.get("light_radius", 68.0)) + er:
+					lit = true
+					break
+		e["lit_this_frame"] = lit
+
+
+func _perform_attack() -> void:
+	if aberration.berserk_active or aberration.fallen_god:
+		_perform_berserk_melee()
+		return
+
+	var base_cd := float(compiled.get("interval", 0.8)) / aberration.speed_mul()
+	if str(compiled.get("apparatus_type", "")) == "lantern":
+		base_cd = maxf(base_cd / (1.0 + float(aberration.tier()) * 0.12), 0.25)
+	fire_cd = maxf(base_cd, 0.20)
+	shot_counter += 1
+	cadence_counter += 1
+
+	var hp_cost := int(compiled.get("hp_cost_per_cast", 0))
+	if hp_cost > 0 and hp > float(hp_cost) + 1.0:
+		hp -= float(hp_cost)
+
+	var on_fire_arm := int(compiled.get("on_fire_armor", 0))
+	if on_fire_arm > 0:
+		armor = minf(armor + float(on_fire_arm), 60.0)
+
+	# Add aberration cost & handle venting
+	var ab_ev := aberration.add_aberration(float(compiled.get("aberration_cost", 4.0)), true)
+	_handle_aberration_events(ab_ev)
+	if battle_over:
+		return
+	var vent_amt := float(compiled.get("vent_per_cast", 0.0))
+	if vent_amt > 0.0:
+		aberration.vent(vent_amt)
+
+	# Revolver 6th shot bonus
+	var sixth_bonus := bool(compiled.get("sixth_shot_bonus", false)) and (shot_counter % 6 == 0)
+	if sixth_bonus and aberration.tier() >= 2:
+		aberration.vent(8.0)
+
+	if not headless_mode:
+		Kit.play_sfx("fire")
+
+	# Summons spawned by direct cast (Specimen box / Lantern / Gramophone / Prism)
+	for s_def in compiled.get("summon_spawns", []):
+		_spawn_summon_from_def(s_def)
+
+	# Direct projectiles blocked on Specimen Box!
+	if not bool(compiled.get("direct_fire_blocked", false)):
+		var wobble := aberration.wobble_deg()
+		var ambush_mul := 1.0
+		if first_shot_in_room or ambush_ready:
+			first_shot_in_room = false
+			ambush_ready = false
+		var ab_dmg_mul := aberration.damage_mul()
+		var clip_cone := bool(compiled.get("clip_to_cone", false))
+		var cone_spec := _front_cone_spec()
+
+		for p_def in compiled.get("front_projectiles", []):
+			_spawn_projectile_salvo(player_pos, aim_dir, p_def, ab_dmg_mul * ambush_mul, wobble, sixth_bonus, clip_cone, cone_spec, aim_dir)
+
+		for p_def in compiled.get("back_projectiles", []):
+			_spawn_projectile_salvo(player_pos, -aim_dir, p_def, ab_dmg_mul * ambush_mul, wobble, false, clip_cone, cone_spec, -aim_dir)
+
+
+func _perform_berserk_melee() -> void:
+	fire_cd = 0.36
+	var reach := 162.0
+	var half_arc := deg_to_rad(78.0)
+	var base_melee := 46.0 * (1.0 + float(aberration.tier()) * 0.25) * devoured_bonus_mul
+	if aberration.fallen_god:
+		base_melee = 64.0 + float(flow.floor if flow != null else 1) * 24.0
+	player_pos = _resolve_circle_pillars(_clamp_to_floor(player_pos + aim_dir * 26.0, 16.0), 16.0)
+	slash_arcs.append({
+		"pos": player_pos,
+		"angle": aim_dir.angle(),
+		"arc": deg_to_rad(156.0),
+		"radius": reach,
+		"color": Color("ff3b6b"),
+		"timer": 0.18,
+		"max_timer": 0.18,
+	})
+	if not headless_mode:
+		Kit.play_sfx("melee")
+	for e in enemies:
+		var v := (e.pos as Vector2) - player_pos
+		if v.length() <= reach + float(e.radius):
+			if v.length() < 20.0 or absf(aim_dir.angle_to(v.normalized())) <= half_arc:
+				_damage_enemy(e, base_melee, aim_dir, true)
+
+
+func _spawn_projectile_salvo(
+	origin: Vector2,
+	dir: Vector2,
+	p_def: Dictionary,
+	dmg_mul: float,
+	wobble_deg: float,
+	forced_crit: bool,
+	clip_cone: bool,
+	cone_spec: Dictionary,
+	cone_dir: Vector2
+) -> void:
+	var cnt := maxi(int(p_def.get("count", 1)), 1)
+	var spread_rad := deg_to_rad(float(p_def.get("spread_deg", 0.0)))
+	var base_a := dir.angle()
+	for i in cnt:
+		var frac := 0.0 if cnt == 1 else ((float(i) / float(cnt - 1)) - 0.5)
+		var jitter := deg_to_rad(rng.randf_range(-wobble_deg, wobble_deg)) if wobble_deg > 0.0 else 0.0
+		var angle := base_a + frac * spread_rad + jitter
+		var dmg := float(p_def.get("damage", 12.0)) * dmg_mul * (1.40 if forced_crit else 1.0)
+		var crit_c := 1.0 if forced_crit else float(p_def.get("crit_chance", 0.05))
+		player_bullets.append({
+			"pos": origin + Vector2.RIGHT.rotated(angle) * 14.0,
+			"dir": Vector2.RIGHT.rotated(angle),
+			"speed": float(p_def.get("speed", 560.0)),
+			"range_left": float(p_def.get("range", 500.0)),
+			"radius": float(p_def.get("radius", 6.0)),
+			"color": Color(str(p_def.get("color", "f2d08b"))),
+			"glow": bool(p_def.get("glow", false)),
+			"light_radius": float(p_def.get("light_radius", 65.0)),
+			"pierce": int(p_def.get("pierce", 0)),
+			"bounce": int(p_def.get("bounce", 0)),
+			"homing": float(p_def.get("homing", 0.0)) * aberration.homing_mul(),
+			"aoe": float(p_def.get("aoe", 0.0)),
+			"dot_dps": float(p_def.get("dot_dps", 0.0)) + float(compiled.get("dot_dps_bonus", 0.0)) * 0.4,
+			"corrupt": int(p_def.get("corrupt", 0)),
+			"shred": int(p_def.get("shred", 0)),
+			"slow": float(p_def.get("slow", 0.0)),
+			"lifesteal": float(p_def.get("lifesteal", 0.0)),
+			"coins_on_kill": int(p_def.get("coins_on_kill", 0)),
+			"damage": dmg,
+			"crit_chance": crit_c,
+			"crit_mult": float(p_def.get("crit_mult", 2.0)),
+			"vs_exposed_mul": float(p_def.get("vs_exposed_mul", 1.0)),
+			"execute_ratio": float(p_def.get("execute_ratio", 0.0)),
+			"clip_to_cone": clip_cone,
+			"cone_dir": cone_dir,
+			"cone_angle_deg": float(cone_spec.angle_deg),
+			"cone_range": float(cone_spec.range),
+			"on_hit_spawn": p_def.get("on_hit_spawn", {}),
+			"on_kill_spawn": p_def.get("on_kill_spawn", {}),
+			"on_hit_summon": p_def.get("on_hit_summon", {}),
+			"on_kill_summon": p_def.get("on_kill_summon", {}),
+			"hit_ids": {},
+		})
+
+
+func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
+	var batch := maxi(int(s_def.get("spawn_batch", 1)), 1)
+	var cap := maxi(int(s_def.get("max_cap", 8)), 1)
+	var is_disp := bool(s_def.get("disposable", false))
+	for _b in batch:
+		var same_count := 0
+		for s in summons:
+			if bool(s.get("disposable", false)) == is_disp:
+				same_count += 1
+		while same_count >= cap:
+			for idx in summons.size():
+				if bool(summons[idx].get("disposable", false)) == is_disp:
+					summons.remove_at(idx)
+					same_count -= 1
+					break
+			break
+		var dir_hint := -aim_dir if bool(s_def.get("spawn_back", false)) else aim_dir
+		var pos := at_pos
+		if pos == Vector2.ZERO:
+			pos = _clamp_to_floor(player_pos + dir_hint.rotated(rng.randf_range(-0.6, 0.6)) * rng.randf_range(34.0, 62.0), 14.0)
+		var max_hp_s := float(s_def.get("hp", 48.0))
+		summons.append({
+			"uid": next_uid,
+			"name": str(s_def.get("name", "造物")),
+			"pos": pos,
+			"hp": max_hp_s,
+			"max_hp": max_hp_s,
+			"damage": float(s_def.get("damage", 13.0)),
+			"attack_interval": float(s_def.get("attack_interval", 1.25)),
+			"cd": rng.randf_range(0.15, 0.55),
+			"duration": float(s_def.get("duration", 16.0)),
+			"glow": bool(s_def.get("glow", false)),
+			"light_radius": float(s_def.get("light_radius", 0.0)),
+			"color": Color(str(s_def.get("color", "9cc4ff"))),
+			"speed": float(s_def.get("speed", 105.0)),
+			"range": float(s_def.get("range", 260.0)),
+			"radius": 12.0,
+			"disposable": is_disp,
+			"inherits_payload": bool(s_def.get("inherits_payload", false)),
+		})
+		next_uid += 1
+
+
+func _step_summons(dt: float) -> void:
+	var flags := aberration.summon_behavior_flags()
+	for i in range(summons.size() - 1, -1, -1):
+		var s: Dictionary = summons[i]
+		s["duration"] = float(s.duration) - dt
+		if bool(flags.self_burn):
+			s["hp"] = float(s.hp) - float(s.max_hp) * 0.04 * dt
+		if float(s.duration) <= 0.0 or float(s.hp) <= 0.0:
+			if bool(flags.toxic_aftermath) and float(s.hp) <= 0.0:
+				spawn_poison_pool(s.pos as Vector2, 54.0, 9, true)
+			summons.remove_at(i)
+			continue
+
+		var sp := s.pos as Vector2
+		var target := _nearest_enemy(sp)
+		var move_spd := float(s.speed)
+		if move_spd > 0.0:
+			var goal := sp
+			if not target.is_empty():
+				var ep := target.pos as Vector2
+				if bool(flags.wander_aggro) or sp.distance_to(ep) > 175.0:
+					goal = ep
+				else:
+					goal = player_pos + (ep - player_pos).normalized() * 64.0
+			else:
+				goal = player_pos + Vector2(-36.0, 0.0)
+			var delta := goal - sp
+			if delta.length() > 14.0:
+				sp = _resolve_circle_pillars(_clamp_to_floor(sp + delta.normalized() * move_spd * dt, 12.0), 12.0)
+				s["pos"] = sp
+
+		s["cd"] = float(s.cd) - dt
+		if float(s.cd) <= 0.0 and not target.is_empty():
+			var cd_val := float(s.attack_interval)
+			if aberration.tier() >= 2:
+				cd_val *= 0.85
+			s["cd"] = cd_val
+			if float(flags.spasm_chance) > 0.0 and rng.randf() < float(flags.spasm_chance):
+				continue
+			var ep := target.pos as Vector2
+			if sp.distance_to(ep) <= float(s.range) + 60.0:
+				var fdir := (ep - sp).normalized()
+				var payload: Array = compiled.get("summon_payload_projectiles", [])
+				if bool(s.get("inherits_payload", false)) and not payload.is_empty():
+					var p0: Dictionary = payload[0]
+					_spawn_projectile_salvo(sp, fdir, p0, aberration.damage_mul(), aberration.wobble_deg(), false, false, {}, fdir)
+				else:
+					# Native summon bolt
+					var jit := deg_to_rad(rng.randf_range(-aberration.wobble_deg(), aberration.wobble_deg())) if aberration.wobble_deg() > 0.0 else 0.0
+					player_bullets.append({
+						"pos": sp,
+						"dir": fdir.rotated(jit),
+						"speed": 470.0,
+						"range_left": float(s.range),
+						"radius": 5.0,
+						"color": s.color,
+						"glow": bool(s.glow),
+						"light_radius": float(s.light_radius),
+						"pierce": 0,
+						"bounce": 0,
+						"homing": 0.0,
+						"aoe": 0.0,
+						"dot_dps": 0.0,
+						"corrupt": 0,
+						"shred": 0,
+						"slow": 0.0,
+						"lifesteal": 0.0,
+						"coins_on_kill": 0,
+						"damage": float(s.damage) * aberration.damage_mul(),
+						"crit_chance": 0.05,
+						"crit_mult": 2.0,
+						"vs_exposed_mul": 1.0,
+						"execute_ratio": 0.0,
+						"clip_to_cone": false,
+						"hit_ids": {},
+					})
+
+
+func _step_player_bullets(dt: float) -> void:
+	for i in range(player_bullets.size() - 1, -1, -1):
+		var b: Dictionary = player_bullets[i]
+		var dir := b.dir as Vector2
+		if float(b.homing) > 0.0:
+			var t := _nearest_enemy(b.pos as Vector2)
+			if not t.is_empty():
+				var want := ((t.pos as Vector2) - (b.pos as Vector2)).normalized()
+				var max_turn := 4.5 * float(b.homing) * dt
+				dir = dir.rotated(clampf(dir.angle_to(want), -max_turn, max_turn))
+				b["dir"] = dir
+
+		var step_dist := float(b.speed) * dt
+		var next_pos := (b.pos as Vector2) + dir * step_dist
+		b["range_left"] = float(b.range_left) - step_dist
+
+		# Lantern hard cone clip rule!
+		if bool(b.get("clip_to_cone", false)):
+			if not _is_point_in_cone(next_pos, b.cone_dir as Vector2, float(b.cone_angle_deg), float(b.cone_range)):
+				player_bullets.remove_at(i)
+				continue
+
+		# Wall / pillar bounce
+		var hit_wall := false
+		if next_pos.x <= FLOOR_RECT.position.x or next_pos.x >= FLOOR_RECT.end.x:
+			if int(b.bounce) > 0:
+				dir.x = -dir.x
+				b["dir"] = dir
+				b["bounce"] = int(b.bounce) - 1
+				next_pos.x = clampf(next_pos.x, FLOOR_RECT.position.x + 2.0, FLOOR_RECT.end.x - 2.0)
+			else:
+				hit_wall = true
+		elif next_pos.y <= FLOOR_RECT.position.y or next_pos.y >= FLOOR_RECT.end.y:
+			if int(b.bounce) > 0:
+				dir.y = -dir.y
+				b["dir"] = dir
+				b["bounce"] = int(b.bounce) - 1
+				next_pos.y = clampf(next_pos.y, FLOOR_RECT.position.y + 2.0, FLOOR_RECT.end.y - 2.0)
+			else:
+				hit_wall = true
+
+		if not hit_wall:
+			for rect in pillars:
+				if (rect as Rect2).grow(float(b.radius)).has_point(next_pos):
+					if int(b.bounce) > 0:
+						dir = -dir
+						b["dir"] = dir
+						b["bounce"] = int(b.bounce) - 1
+						next_pos = b.pos as Vector2
+					else:
+						hit_wall = true
+					break
+
+		b["pos"] = next_pos
+		if hit_wall or float(b.range_left) <= 0.0:
+			player_bullets.remove_at(i)
+			continue
+
+		# Enemy collision
+		var remove_b := false
+		var hit_map: Dictionary = b.hit_ids
+		for e in enemies:
+			if float(e.hp) <= 0.0:
+				continue
+			var euid := int(e.uid)
+			if hit_map.has(euid):
+				continue
+			if (e.pos as Vector2).distance_to(next_pos) <= float(e.radius) + float(b.radius):
+				hit_map[euid] = true
+				_resolve_bullet_hit(b, e)
+				if int(b.pierce) > 0:
+					b["pierce"] = int(b.pierce) - 1
+				else:
+					remove_b = true
+					break
+		if remove_b:
+			player_bullets.remove_at(i)
+
+
+func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
+	var dmg := float(b.damage)
+	var is_crit := rng.randf() < float(b.crit_chance)
+	if is_crit:
+		dmg *= float(b.crit_mult)
+	if bool(e.exposed):
+		dmg *= float(b.get("vs_exposed_mul", 1.0))
+	var exec_r := float(b.get("execute_ratio", 0.0))
+	if exec_r > 0.0:
+		var missing := 1.0 - clampf(float(e.hp) / maxf(float(e.max_hp), 1.0), 0.0, 1.0)
+		dmg *= (1.0 + missing * exec_r)
+
+	# Shield guard frontal check (broken when exposed!)
+	if str(e.ai_pattern) == "shield_guard" and not bool(e.exposed):
+		var hit_from_front := ((b.pos as Vector2) - (e.pos as Vector2)).normalized().dot(e.facing as Vector2) > 0.35
+		if hit_from_front:
+			dmg *= 0.30
+
+	var killed := _damage_enemy(e, dmg, b.dir as Vector2, is_crit)
+
+	if float(b.lifesteal) > 0.0:
+		hp = minf(hp + dmg * float(b.lifesteal), float(max_hp_val))
+	if int(b.shred) > 0:
+		e["armor"] = maxf(float(e.armor) - float(b.shred), 0.0)
+	if float(b.slow) > 0.0:
+		e["slow_ratio"] = maxf(float(e.slow_ratio), float(b.slow))
+		e["slow_timer"] = 2.0
+	if float(b.dot_dps) > 0.0:
+		e["dot_dps"] = float(e.dot_dps) + float(b.dot_dps) * 0.5
+		e["dot_timer"] = 3.0
+	if int(b.corrupt) > 0:
+		e["corrupt_stacks"] = int(e.corrupt_stacks) + int(b.corrupt)
+		if int(e.corrupt_stacks) >= 12 and float(e.corrupt_cd) <= 0.0:
+			e["corrupt_stacks"] = 0
+			e["corrupt_cd"] = 1.4
+			_damage_enemy(e, 34.0 * aberration.damage_mul(), Vector2.ZERO, true)
+	if float(b.aoe) > 0.0:
+		var aoer := float(b.aoe)
+		slash_arcs.append({"pos": b.pos, "angle": 0.0, "arc": TAU, "radius": aoer, "color": b.color, "timer": 0.16, "max_timer": 0.16})
+		for other in enemies:
+			if int(other.uid) != int(e.uid) and (other.pos as Vector2).distance_to(b.pos as Vector2) <= aoer:
+				_damage_enemy(other, dmg * 0.50, Vector2.ZERO, false)
+
+	var on_hit_p: Dictionary = b.get("on_hit_spawn", {})
+	if not on_hit_p.is_empty():
+		_spawn_projectile_salvo(e.pos as Vector2, b.dir as Vector2, on_hit_p, 0.70, aberration.wobble_deg(), false, false, {}, b.dir as Vector2)
+	var on_hit_s: Dictionary = b.get("on_hit_summon", {})
+	if not on_hit_s.is_empty():
+		_spawn_summon_from_def(on_hit_s, e.pos as Vector2)
+	if killed:
+		var coins_bonus := int(b.get("coins_on_kill", 0))
+		if coins_bonus > 0:
+			room_coins_earned += coins_bonus
+		var on_kill_p: Dictionary = b.get("on_kill_spawn", {})
+		if not on_kill_p.is_empty():
+			_spawn_projectile_salvo(e.pos as Vector2, aim_dir, on_kill_p, 0.85, 0.0, false, false, {}, aim_dir)
+		var on_kill_s: Dictionary = b.get("on_kill_summon", {})
+		if not on_kill_s.is_empty():
+			_spawn_summon_from_def(on_kill_s, e.pos as Vector2)
+
+
+func _damage_enemy(e: Dictionary, amount: float, knock_dir: Vector2, is_crit: bool, show_pop := true) -> bool:
+	if float(e.hp) <= 0.0:
+		return false
+	var mult := 1.15 if bool(e.exposed) else 0.70
+	if aberration.fallen_god or room_cleared:
+		mult = 1.0
+	var final_dmg := maxf(amount * mult, 1.0)
+	if float(e.armor) > 0.0:
+		var soaked := minf(float(e.armor) * 0.4, final_dmg * 0.45)
+		final_dmg = maxf(final_dmg - soaked, 1.0)
+		e["armor"] = maxf(float(e.armor) - 1.0, 0.0)
+	e["hp"] = float(e.hp) - final_dmg
+	e["flash_timer"] = 0.10
+	if knock_dir.length_squared() > 0.01 and not bool(e.is_boss):
+		e["pos"] = _resolve_circle_pillars(_clamp_to_floor((e.pos as Vector2) + knock_dir * 6.0, float(e.radius)), float(e.radius))
+	if show_pop:
+		_add_float_text(e.pos as Vector2 + Vector2(rng.randf_range(-10, 10), -26), "%d%s" % [int(round(final_dmg)), "!" if is_crit else ""], Color("ff9c42") if is_crit else (Color("ffe79e") if bool(e.exposed) else Color("c8c0b4")))
+	if is_crit:
+		screen_shake = maxf(screen_shake, 3.5)
+		hitstop_timer = maxf(hitstop_timer, 0.016)
+	return float(e.hp) <= 0.0
+
+
+func _cleanup_dead_enemies() -> void:
+	for i in range(enemies.size() - 1, -1, -1):
+		var e: Dictionary = enemies[i]
+		if float(e.hp) > 0.0:
+			continue
+		var epos := e.pos as Vector2
+		if str(e.ai_pattern) == "death_split" and not bool(e.death_split_done):
+			e["death_split_done"] = true
+			if flow != null:
+				var base := flow.db.enemy("enemy_mold_guest")
+				for _s in 2:
+					var sp_unit := _spawn_enemy_unit(base, epos + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)), true)
+					sp_unit["death_split_done"] = true
+
+		# Kill rewards & aberration vent
+		aberration.vent(6.0 + float(compiled.get("vent_on_kill", 0.0)))
+		if int(compiled.get("aberrant_kill_heal", 0)) > 0 and aberration.tier() >= 2:
+			hp = minf(hp + float(int(compiled.aberrant_kill_heal)), float(max_hp_val))
+		if bool(e.is_aberration) or bool(e.mutated_live):
+			mutated_kills += 1
+			room_coins_earned += 8 + int(compiled.get("aberrant_kill_tithe_coins", 0))
+			room_scrap_earned += int(compiled.get("aberrant_kill_tithe_scrap", 0))
+		else:
+			room_coins_earned += 4
+
+		var sp_node = enemy_sprites.get(int(e.uid))
+		if sp_node != null and is_instance_valid(sp_node):
+			(sp_node as Node).queue_free()
+		enemy_sprites.erase(int(e.uid))
+		enemies.remove_at(i)
+
+	if enemies.is_empty() and pending_spawns.is_empty():
+		if current_wave < total_waves:
+			_spawn_next_wave()
+		else:
+			_on_all_waves_cleared()
+
+
+func _step_enemy_bullets(dt: float) -> void:
+	for i in range(enemy_bullets.size() - 1, -1, -1):
+		var b: Dictionary = enemy_bullets[i]
+		b["life"] = float(b.life) - dt
+		if float(b.life) <= 0.0:
+			enemy_bullets.remove_at(i)
+			continue
+		if bool(b.homing) and float(b.homing_timer) > 0.0:
+			b["homing_timer"] = float(b.homing_timer) - dt
+			var want := (player_pos - (b.pos as Vector2)).normalized()
+			var vel := (b.vel as Vector2).normalized()
+			var max_turn := 1.8 * dt
+			vel = vel.rotated(clampf(vel.angle_to(want), -max_turn, max_turn))
+			b["vel"] = vel * float(b.speed)
+
+		var next_pos := (b.pos as Vector2) + (b.vel as Vector2) * dt
+		if not FLOOR_RECT.has_point(next_pos):
+			enemy_bullets.remove_at(i)
+			continue
+		var hit_pillar := false
+		for rect in pillars:
+			if (rect as Rect2).has_point(next_pos):
+				hit_pillar = true
+				break
+		if hit_pillar:
+			enemy_bullets.remove_at(i)
+			continue
+
+		b["pos"] = next_pos
+		# Check summon bodyblock (except when tier >= 1 wander_aggro pushes them away!)
+		var blocked_by_summon := false
+		for s in summons:
+			if (s.pos as Vector2).distance_to(next_pos) <= float(s.radius) + float(b.radius):
+				s["hp"] = float(s.hp) - float(int(b.dmg))
+				blocked_by_summon = true
+				break
+		if blocked_by_summon:
+			enemy_bullets.remove_at(i)
+			continue
+
+		if next_pos.distance_to(player_pos) <= 13.0 + float(b.radius):
+			_damage_player(int(b.dmg))
+			enemy_bullets.remove_at(i)
+
+
+func _step_poison_pools(dt: float) -> void:
+	for i in range(poison_pools.size() - 1, -1, -1):
+		var pool: Dictionary = poison_pools[i]
+		pool["timer"] = float(pool.timer) - dt
+		if float(pool.timer) <= 0.0:
+			poison_pools.remove_at(i)
+			continue
+		pool["tick_cd"] = float(pool.tick_cd) - dt
+		if float(pool.tick_cd) <= 0.0:
+			pool["tick_cd"] = 0.55
+			var pr := float(pool.radius)
+			var ppos := pool.pos as Vector2
+			if ppos.distance_to(player_pos) <= pr + 8.0:
+				_damage_player(int(pool.dmg))
+			if bool(pool.get("hurt_all", false)):
+				for e in enemies:
+					if (e.pos as Vector2).distance_to(ppos) <= pr + float(e.radius):
+						_damage_enemy(e, float(int(pool.dmg)) * 1.4, Vector2.ZERO, false)
+
+
+func _step_fx(dt: float) -> void:
+	for i in range(slash_arcs.size() - 1, -1, -1):
+		var sa: Dictionary = slash_arcs[i]
+		sa["timer"] = float(sa.timer) - dt
+		if float(sa.timer) <= 0.0:
+			slash_arcs.remove_at(i)
+	for i in range(float_texts.size() - 1, -1, -1):
+		var ft: Dictionary = float_texts[i]
+		ft["timer"] = float(ft.timer) - dt
+		ft["pos"] = (ft.pos as Vector2) + Vector2(0.0, -24.0 * dt)
+		if float(ft.timer) <= 0.0:
+			float_texts.remove_at(i)
+
+
+func _damage_player(amount: int) -> void:
+	if invuln_timer > 0.0 or battle_over or room_cleared:
+		return
+	invuln_timer = 0.36
+	var raw := float(maxi(amount, 1))
+	if aberration.berserk_active:
+		raw *= 0.50
+	var blocked := minf(armor, raw)
+	armor -= blocked
+	var real_dmg := raw - blocked
+	hp = maxf(hp - real_dmg, 0.0)
+	screen_shake = maxf(screen_shake, 6.0)
+	if not headless_mode:
+		Kit.play_sfx("hurt")
+	_add_float_text(player_pos + Vector2(0, -32), "-%d" % int(round(real_dmg)) if real_dmg >= 1.0 else "格挡!", Color("ff7875"))
+	if hp <= 0.0:
+		_trigger_defeat("调查员倒在了深廊。")
+
+
+func _handle_aberration_events(ev: Dictionary) -> void:
+	if bool(ev.get("mutate_one", false)):
+		for e in enemies:
+			if not bool(e.is_boss) and not bool(e.is_elite) and not bool(e.mutated_live):
+				EnemyAI.mutate_live(e)
+				_show_toast("畸变涌动：敌怪发生异变！", Color("d475ff"))
+				if not headless_mode:
+					Kit.play_sfx("mutate")
+				break
+	if bool(ev.get("mutate_all", false)):
+		var mutated_any := false
+		for e in enemies:
+			if not bool(e.is_boss) and not bool(e.is_elite) and not bool(e.mutated_live):
+				EnemyAI.mutate_live(e)
+				mutated_any = true
+		if mutated_any:
+			_show_toast("深度畸变：全图残余普通敌怪异化！", Color("ff4f5e"))
+			if not headless_mode:
+				Kit.play_sfx("mutate")
+	if bool(ev.get("entered_berserk", false)):
+		var devoured := summons.size()
+		summons.clear()
+		devoured_bonus_mul = 1.0 + float(devoured) * 0.12
+		_show_toast("100% 彻底畸变！5秒内清空房间否则即死！", Color("ff3b4e"))
+		if not headless_mode:
+			Kit.play_sfx("corrupt")
+	if bool(ev.get("died", false)):
+		_trigger_defeat(aberration.death_reason)
+
+
+func _on_all_waves_cleared() -> void:
+	if room_cleared or battle_over:
+		return
+	room_cleared = true
+	var clear_res := aberration.on_room_clear()
+	if bool(clear_res.get("survived_overdrive", false)):
+		var pen := int(round(float(clear_res.get("penalty_added", 0.10)) * 100.0))
+		overdrive_survived_msg = "绝境清图！碎裂 1 枚理智眼瞳（剩余 %d 枚 · 生命上限 -%d%%）" % [int(clear_res.eyes_left), pen]
+	if flow != null:
+		max_hp_val = flow.effective_max_hp(aberration.max_hp_penalty_ratio)
+		hp = minf(hp, float(max_hp_val))
+	if not headless_mode:
+		Kit.play_sfx("victory")
+		if clear_overlay != null:
+			_refresh_clear_overlay()
+			clear_overlay.visible = true
+
+
+func _trigger_defeat(reason: String) -> void:
+	if battle_over:
+		return
+	battle_over = true
+	battle_won = false
+	finish_delay = 0.75
+	_show_toast(reason, Color("ff4f5e"))
+	if not headless_mode:
+		Kit.play_sfx("defeat")
+
+
+func _complete_room_and_advance() -> void:
+	if not room_cleared or emit_sent:
+		return
+	battle_over = true
+	battle_won = true
+	_emit_finish_if_ready()
+
+
+func build_report() -> Dictionary:
+	return {
+		"win": battle_won,
+		"player_hp": int(round(hp)),
+		"sanity_eyes": aberration.sanity_eyes,
+		"overdrive_count": aberration.overdrive_count,
+		"max_hp_penalty_ratio": aberration.max_hp_penalty_ratio,
+		"coins_earned": room_coins_earned,
+		"scrap_earned": room_scrap_earned,
+		"mutated_kills": mutated_kills,
+		"fallen_god": aberration.fallen_god,
+		"overdrive_note": overdrive_survived_msg,
+	}
+
+
+func _emit_finish_if_ready() -> void:
+	if emit_sent:
+		return
+	emit_sent = true
+	finished.emit(build_report())
+
+
+func _nearest_enemy(pos: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := 1e9
+	for e in enemies:
+		if float(e.hp) <= 0.0:
+			continue
+		var d := pos.distance_to(e.pos as Vector2)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func _clamp_to_floor(p: Vector2, pad: float) -> Vector2:
+	return Vector2(
+		clampf(p.x, FLOOR_RECT.position.x + pad, FLOOR_RECT.end.x - pad),
+		clampf(p.y, FLOOR_RECT.position.y + pad, FLOOR_RECT.end.y - pad)
+	)
+
+
+func _resolve_circle_pillars(p: Vector2, radius: float) -> Vector2:
+	var out := p
+	for rect in pillars:
+		var r := (rect as Rect2).grow(radius)
+		if r.has_point(out):
+			var dl := absf(out.x - r.position.x)
+			var dr := absf(r.end.x - out.x)
+			var dt := absf(out.y - r.position.y)
+			var db := absf(r.end.y - out.y)
+			var m := minf(minf(dl, dr), minf(dt, db))
+			if m == dl:
+				out.x = r.position.x - 0.5
+			elif m == dr:
+				out.x = r.end.x + 0.5
+			elif m == dt:
+				out.y = r.position.y - 0.5
+			else:
+				out.y = r.end.y + 0.5
+	return out
+
+
+func _add_float_text(pos: Vector2, txt: String, color: Color) -> void:
+	if headless_mode:
+		return
+	var stagger := float(float_texts.size() % 4)
+	float_texts.append({
+		"pos": pos + Vector2(rng.randf_range(-10.0, 10.0), -14.0 * stagger),
+		"text": txt,
+		"color": color,
+		"timer": 0.65,
+	})
+
+
+func _show_toast(txt: String, color: Color) -> void:
+	if status_toast == null:
+		return
+	status_toast.text = txt
+	status_toast.add_theme_color_override("font_color", color)
+	status_toast.visible = true
+	toast_timer = 2.6
+
+
+# ==============================================================================
+# VISUAL TREE & LIGHT CONE / DUAL-FACE RENDERING
+# ==============================================================================
+func _build_visual_tree() -> void:
+	viewport_container = SubViewportContainer.new()
+	viewport_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(viewport_container)
+
+	world_vp = SubViewport.new()
+	world_vp.size = Vector2i(int(ARENA_W), int(ARENA_H))
+	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	viewport_container.add_child(world_vp)
+
+	world_root = Node2D.new()
+	world_vp.add_child(world_root)
+
+	floor_sprite = Sprite2D.new()
+	floor_sprite.centered = false
+	var fnum := flow.floor if flow != null else 1
+	var bg_path := "res://assets/backgrounds/room_battle_01.png"
+	if fnum == 2:
+		bg_path = "res://assets/backgrounds/room_battle_floor2.png"
+	elif fnum >= 3:
+		bg_path = "res://assets/backgrounds/room_battle_floor3.png"
+	var bg_tex := _load_tex(bg_path)
+	if bg_tex != null:
+		floor_sprite.texture = bg_tex
+		var ts := bg_tex.get_size()
+		floor_sprite.scale = Vector2(ARENA_W / maxf(ts.x, 1.0), ARENA_H / maxf(ts.y, 1.0))
+	floor_sprite.modulate = Color(0.82, 0.84, 0.90, 1.0)
+	world_root.add_child(floor_sprite)
+
+	canvas_mod = CanvasModulate.new()
+	canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("282d3e")
+	world_root.add_child(canvas_mod)
+
+	halo_light = PointLight2D.new()
+	halo_light.texture = _halo_tex
+	halo_light.color = Color("ffe6b0")
+	halo_light.energy = 1.15
+	halo_light.texture_scale = 2.1
+	world_root.add_child(halo_light)
+
+	front_light = PointLight2D.new()
+	front_light.texture = _cone_tex
+	front_light.color = Color("fff0c4")
+	front_light.energy = 1.55
+	world_root.add_child(front_light)
+
+	back_light = PointLight2D.new()
+	back_light.texture = _cone_tex
+	back_light.color = Color("b7dcff")
+	back_light.energy = 1.45
+	back_light.visible = bool(compiled.get("is_dual_face", false))
+	world_root.add_child(back_light)
+
+	mirror_sprite = Sprite2D.new()
+	mirror_sprite.texture = _load_tex("res://assets/sprites/investigator_idle.png")
+	mirror_sprite.scale = Vector2(-1.45, 1.45)
+	mirror_sprite.modulate = Color(0.62, 0.82, 1.0, 0.72)
+	mirror_sprite.visible = bool(compiled.get("is_dual_face", false))
+	mirror_sprite.z_index = 18
+	world_root.add_child(mirror_sprite)
+
+	player_sprite = Sprite2D.new()
+	player_sprite.texture = _load_tex("res://assets/sprites/investigator_idle.png")
+	player_sprite.scale = Vector2(1.5, 1.5)
+	player_sprite.z_index = 20
+	world_root.add_child(player_sprite)
+
+	for e in enemies:
+		_create_enemy_sprite(e)
+
+	fx_layer = ArenaFxLayer.new(self)
+	world_root.add_child(fx_layer)
+
+
+func _create_enemy_sprite(e: Dictionary) -> void:
+	if world_root == null:
+		return
+	var uid := int(e.uid)
+	var sp := Sprite2D.new()
+	var tex := _load_tex("res://assets/sprites/%s.png" % str(e.sprite))
+	if tex != null:
+		sp.texture = tex
+	var sc := float(e.get("sprite_scale", 1.0)) * 1.45
+	sp.scale = Vector2(sc, sc)
+	sp.z_index = 19
+	world_root.add_child(sp)
+	enemy_sprites[uid] = sp
+
+
+func _sync_visuals() -> void:
+	if world_root == null:
+		return
+	if screen_shake > 0.1:
+		world_root.position = Vector2(rng.randf_range(-screen_shake, screen_shake), rng.randf_range(-screen_shake, screen_shake))
+	else:
+		world_root.position = Vector2.ZERO
+
+	var is_dual := bool(compiled.get("is_dual_face", false)) and not aberration.berserk_active and not aberration.fallen_god
+	var spec := _front_cone_spec()
+	var cone_scale := float(spec.range) / 256.0
+
+	if front_light != null:
+		front_light.position = player_pos
+		front_light.rotation = aim_dir.angle()
+		front_light.texture_scale = cone_scale
+		front_light.visible = not aberration.fallen_god and not room_cleared
+	if back_light != null:
+		back_light.position = player_pos
+		back_light.rotation = aim_dir.angle() + PI
+		back_light.texture_scale = cone_scale
+		back_light.visible = is_dual and not room_cleared
+	if halo_light != null:
+		halo_light.position = player_pos
+
+	if player_sprite != null:
+		player_sprite.position = player_pos
+		player_sprite.flip_h = aim_dir.x < 0.0
+		if aberration.berserk_active or aberration.fallen_god:
+			player_sprite.modulate = Color("ff4f78")
+			player_sprite.scale = Vector2(1.75, 1.75)
+		elif invuln_timer > 0.0:
+			player_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
+			player_sprite.scale = Vector2(1.5, 1.5)
+		else:
+			player_sprite.modulate = Color.WHITE
+			player_sprite.scale = Vector2(1.5, 1.5)
+
+	if mirror_sprite != null:
+		mirror_sprite.visible = is_dual
+		if is_dual:
+			mirror_sprite.position = player_pos - aim_dir * 16.0
+			mirror_sprite.flip_h = aim_dir.x >= 0.0
+
+	for e in enemies:
+		var uid := int(e.uid)
+		var sp = enemy_sprites.get(uid)
+		if sp == null or not is_instance_valid(sp):
+			continue
+		var node := sp as Sprite2D
+		node.position = e.pos as Vector2
+		var sc := float(e.get("sprite_scale", 1.0)) * 1.45
+		node.scale = Vector2(sc, sc)
+		node.flip_h = (e.facing as Vector2).x > 0.0
+		if float(e.flash_timer) > 0.0:
+			node.modulate = Color(2.2, 2.2, 2.2, 1.0)
+		elif str(e.ai_pattern) == "dark_stalker" and not bool(e.exposed):
+			node.modulate = Color(0.55, 0.55, 0.72, 0.30)
+		elif bool(e.mutated_live) or bool(e.is_aberration):
+			node.modulate = Color("d88cff") if bool(e.exposed) else Color("8a55aa")
+		else:
+			node.modulate = Color.WHITE if bool(e.exposed) else Color(0.75, 0.78, 0.85, 0.85)
+
+	if fx_layer != null:
+		fx_layer.queue_redraw()
+	_update_hud()
+
+
+func _draw_world_fx(c: CanvasItem) -> void:
+	var fnt := Kit.font()
+	# Arena playable border + Stone pillars
+	c.draw_rect(FLOOR_RECT, Color(0.32, 0.36, 0.48, 0.45), false, 2.0)
+	for rect in pillars:
+		var r := rect as Rect2
+		c.draw_rect(r, Color("1f2330"))
+		c.draw_rect(r, Color("5a627a"), false, 2.0)
+
+	# Light cone geometric arcs (always readable boundary!)
+	if not aberration.fallen_god and not room_cleared:
+		var spec := _front_cone_spec()
+		_draw_cone_wedge(c, player_pos, aim_dir, float(spec.angle_deg), float(spec.range), Color(1.0, 0.92, 0.65, 0.07), Color(1.0, 0.92, 0.65, 0.22))
+		if bool(compiled.get("is_dual_face", false)) and not aberration.berserk_active:
+			_draw_cone_wedge(c, player_pos, -aim_dir, float(spec.angle_deg), float(spec.range), Color(0.65, 0.85, 1.0, 0.07), Color(0.65, 0.85, 1.0, 0.22))
+
+	# Ground poison pools
+	for pool in poison_pools:
+		var ppos := pool.pos as Vector2
+		var pr := float(pool.radius)
+		var col := Color(0.68, 0.28, 0.82, 0.32) if bool(pool.get("hurt_all", false)) else Color(0.38, 0.82, 0.42, 0.32)
+		c.draw_circle(ppos, pr, col)
+		c.draw_arc(ppos, pr, 0.0, TAU, 28, col.lightened(0.35), 2.0)
+
+	# Pending wave/minion 1.2s red warning circles
+	for ps in pending_spawns:
+		var ppos := ps.pos as Vector2
+		var pulse := 26.0 + sin(float(ps.timer) * 14.0) * 5.0
+		c.draw_arc(ppos, pulse, 0.0, TAU, 24, Color("ff4f5e"), 2.5)
+
+	# Enemy telegraphs, HP bars, shield arcs & glowing dark eyes
+	for e in enemies:
+		var ep := e.pos as Vector2
+		var er := float(e.radius)
+		if float(e.windup_timer) > 0.0:
+			var kind := str(e.windup_kind)
+			if kind == "lunge" or kind == "charge":
+				c.draw_line(e.teleg_from as Vector2, e.teleg_to as Vector2, Color(1.0, 0.25, 0.28, 0.85), 3.0)
+			elif float(e.teleg_circle_radius) > 0.0:
+				c.draw_arc(e.teleg_to as Vector2, float(e.teleg_circle_radius), 0.0, TAU, 24, Color("ff5c6c"), 2.2)
+
+		if str(e.ai_pattern) == "shield_guard" and not bool(e.exposed):
+			var fa := (e.facing as Vector2).angle()
+			c.draw_arc(ep, er + 7.0, fa - 0.95, fa + 0.95, 14, Color("7cc4ff"), 3.2)
+
+		if bool(e.exposed):
+			c.draw_arc(ep, er + 3.0, 0.0, TAU, 22, Color(1.0, 0.86, 0.38, 0.72), 1.8)
+		else:
+			# Glowing eyes in shadow so enemies remain trackable
+			c.draw_circle(ep + Vector2(-4, -8), 2.3, Color("ff5566"))
+			c.draw_circle(ep + Vector2(4, -8), 2.3, Color("ff5566"))
+
+		# Compact HP bar above enemy
+		var bw := 38.0 if not bool(e.is_boss) else 56.0
+		var ratio := clampf(float(e.hp) / maxf(float(e.max_hp), 1.0), 0.0, 1.0)
+		var bpos := ep + Vector2(-bw * 0.5, -er - 14.0)
+		c.draw_rect(Rect2(bpos, Vector2(bw, 5.0)), Color(0.08, 0.08, 0.12, 0.88))
+		c.draw_rect(Rect2(bpos, Vector2(bw * ratio, 5.0)), Color("ff5566") if not bool(e.mutated_live) else Color("d475ff"))
+
+	# Summons
+	for s in summons:
+		var sp := s.pos as Vector2
+		var sc := s.color as Color
+		if bool(s.glow):
+			c.draw_circle(sp, float(s.light_radius) * 0.45, Color(sc.r, sc.g, sc.b, 0.12))
+		c.draw_circle(sp, float(s.radius), sc)
+		c.draw_arc(sp, float(s.radius), 0.0, TAU, 16, Color.WHITE, 1.5)
+
+	# Player bullets
+	for b in player_bullets:
+		var bp := b.pos as Vector2
+		var col := b.color as Color
+		if bool(b.glow):
+			c.draw_circle(bp, float(b.radius) * 2.1, Color(col.r, col.g, col.b, 0.25))
+		c.draw_circle(bp, float(b.radius), col)
+
+	# Enemy bullets (high contrast bright unshaded!)
+	for b in enemy_bullets:
+		var bp := b.pos as Vector2
+		var col := b.color as Color
+		c.draw_circle(bp, float(b.radius) + 2.0, col)
+		c.draw_circle(bp, float(b.radius) * 0.52, Color.WHITE)
+
+	# Slash & explosion arcs
+	for sa in slash_arcs:
+		var u := clampf(float(sa.timer) / maxf(float(sa.max_timer), 0.01), 0.0, 1.0)
+		var col := sa.color as Color
+		col.a = 0.72 * u
+		var a0 := float(sa.angle) - float(sa.arc) * 0.5
+		var a1 := float(sa.angle) + float(sa.arc) * 0.5
+		c.draw_arc(sa.pos as Vector2, float(sa.radius), a0, a1, 24, col, 6.0 * u)
+
+	# Aim reticle
+	if not room_cleared:
+		var ret := player_pos + aim_dir * 42.0
+		c.draw_arc(ret, 7.0, 0.0, TAU, 14, Color("ffe79e"), 1.6)
+
+	# Floating combat numbers
+	for ft in float_texts:
+		c.draw_string(fnt, ft.pos as Vector2, str(ft.text), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, ft.color as Color)
+
+
+func _draw_cone_wedge(c: CanvasItem, origin: Vector2, dir: Vector2, angle_deg: float, crange: float, fill: Color, border: Color) -> void:
+	var half := deg_to_rad(angle_deg * 0.5)
+	var base := dir.angle()
+	var pts := PackedVector2Array([origin])
+	var segs := 14
+	for i in segs + 1:
+		var a := base - half + (half * 2.0) * (float(i) / float(segs))
+		pts.append(origin + Vector2.RIGHT.rotated(a) * crange)
+	c.draw_colored_polygon(pts, fill)
+	for i in range(1, pts.size()):
+		if i > 1:
+			c.draw_line(pts[i - 1], pts[i], border, 1.4)
+	c.draw_line(origin, pts[1], border, 1.2)
+	c.draw_line(origin, pts[-1], border, 1.2)
+
+
+# ==============================================================================
+# OUTER HUD (UNSHADED UI OVERLAY)
+# ==============================================================================
+func _build_hud() -> void:
+	var hud_root := Control.new()
+	hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hud_root)
+
+	# Top-left player & 5-tier aberration card
+	var tl_panel := Kit.card(false, "")
+	tl_panel.position = Vector2(14, 10)
+	tl_panel.custom_minimum_size = Vector2(360, 0)
+	tl_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tl_col := Kit.column(4)
+	tl_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var row1 := Kit.row(8)
+	hp_lbl = Kit.label_fit("生命 100/100", 14, Color("7dba8a"))
+	armor_lbl = Kit.label_fit("护甲 0", 14, Color("9cc4ff"))
+	wave_lbl = Kit.label_fit("波次 1/1", 13, Color("e6c98a"))
+	row1.add_child(hp_lbl)
+	row1.add_child(armor_lbl)
+	row1.add_child(wave_lbl)
+	tl_col.add_child(row1)
+
+	hp_bar = ProgressBar.new()
+	hp_bar.custom_minimum_size = Vector2(340, 13)
+	hp_bar.show_percentage = false
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color("161a26")
+	hp_bg.border_color = Color("3a4766")
+	hp_bg.set_border_width_all(1)
+	hp_bg.set_corner_radius_all(3)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color("52c478")
+	hp_fill.set_corner_radius_all(3)
+	hp_bar.add_theme_stylebox_override("background", hp_bg)
+	hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	tl_col.add_child(hp_bar)
+
+	var ab_row := Kit.row(8)
+	ab_lbl = Kit.label_fit("畸变 0% · 清醒", 13, Color("f0e2c4"))
+	ab_row.add_child(ab_lbl)
+	eyes_row = Kit.row(4)
+	ab_row.add_child(eyes_row)
+	tl_col.add_child(ab_row)
+
+	var ab_wrap := Control.new()
+	ab_wrap.custom_minimum_size = Vector2(340, 15)
+	ab_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ab_bar = ProgressBar.new()
+	ab_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ab_bar.max_value = 100.0
+	ab_bar.show_percentage = false
+	var ab_bg := StyleBoxFlat.new()
+	ab_bg.bg_color = Color("151220")
+	ab_bg.border_color = Color("4b3e68")
+	ab_bg.set_border_width_all(1)
+	ab_bg.set_corner_radius_all(3)
+	ab_fill_style = StyleBoxFlat.new()
+	ab_fill_style.bg_color = Color("7dba8a")
+	ab_fill_style.set_corner_radius_all(3)
+	ab_bar.add_theme_stylebox_override("background", ab_bg)
+	ab_bar.add_theme_stylebox_override("fill", ab_fill_style)
+	ab_wrap.add_child(ab_bar)
+	for pct in [0.25, 0.50, 0.75]:
+		var tick := ColorRect.new()
+		tick.color = Color(0.95, 0.90, 0.80, 0.55)
+		tick.position = Vector2(340.0 * float(pct) - 1.0, 1.0)
+		tick.size = Vector2(2.0, 13.0)
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ab_wrap.add_child(tick)
+	tl_col.add_child(ab_wrap)
+
+	tl_panel.add_child(tl_col)
+	hud_root.add_child(tl_panel)
+
+	# Top-center Boss bar & Berserk 5s Countdown
+	boss_bar_wrap = Control.new()
+	boss_bar_wrap.position = Vector2(410, 14)
+	boss_bar_wrap.custom_minimum_size = Vector2(460, 44)
+	boss_bar_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b_col := Kit.column(3)
+	b_col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	boss_lbl = Kit.label("", 15, Color("ff9c42"))
+	boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_bar = ProgressBar.new()
+	boss_bar.custom_minimum_size = Vector2(460, 14)
+	boss_bar.show_percentage = false
+	b_col.add_child(boss_lbl)
+	b_col.add_child(boss_bar)
+	boss_bar_wrap.add_child(b_col)
+	hud_root.add_child(boss_bar_wrap)
+
+	berserk_banner = Kit.label("", 22, Color("ff3b4e"))
+	berserk_banner.position = Vector2(390, 56)
+	berserk_banner.custom_minimum_size = Vector2(500, 32)
+	berserk_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	berserk_banner.visible = false
+	hud_root.add_child(berserk_banner)
+
+	status_toast = Kit.label("", 18, Color("d475ff"))
+	status_toast.position = Vector2(360, 90)
+	status_toast.custom_minimum_size = Vector2(560, 28)
+	status_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_toast.visible = false
+	hud_root.add_child(status_toast)
+
+	# Bottom compact apparatus + controls strip
+	var bot_panel := Kit.card(false, "")
+	bot_panel.position = Vector2(14, 650)
+	bot_panel.custom_minimum_size = Vector2(1252, 56)
+	bot_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_bar = Kit.label("", 14, Color("e8dfd0"))
+	bottom_bar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bot_panel.add_child(bottom_bar)
+	hud_root.add_child(bot_panel)
+
+	# Room-clear overlay & Loadout drawer
+	clear_overlay = Kit.card(true, "green")
+	clear_overlay.position = Vector2(220, 110)
+	clear_overlay.custom_minimum_size = Vector2(840, 120)
+	clear_overlay.visible = false
+	add_child(clear_overlay)
+
+	loadout_holder = Kit.card(true, "blue")
+	loadout_holder.position = Vector2(110, 195)
+	loadout_holder.custom_minimum_size = Vector2(1060, 440)
+	loadout_holder.visible = false
+	add_child(loadout_holder)
+
+	_rebuild_eyes_hud()
+
+
+func _rebuild_eyes_hud() -> void:
+	if eyes_row == null:
+		return
+	for ch in eyes_row.get_children():
+		ch.free()
+	if aberration.fallen_god:
+		eyes_row.add_child(Kit.badge("虚无眼瞳", Color("b784ff")))
+		return
+	for idx in 3:
+		var intact := idx < aberration.sanity_eyes
+		var lbl := Label.new()
+		lbl.text = "◎" if intact else "✕"
+		lbl.add_theme_font_size_override("font_size", 15)
+		lbl.add_theme_color_override("font_color", Color("f2d08b") if intact else Color("ff4f5e"))
+		eyes_row.add_child(lbl)
+
+
+func _update_hud() -> void:
+	if hp_bar == null:
+		return
+	hp_bar.max_value = float(maxi(max_hp_val, 1))
+	hp_bar.value = hp
+	hp_lbl.text = "生命 %d/%d" % [int(ceil(hp)), max_hp_val]
+	armor_lbl.text = "护甲 %d" % int(round(armor))
+	var st_txt := flow.stage_label() if flow != null else "深廊"
+	wave_lbl.text = "%s · 波 %d/%d · 敌 %d" % [st_txt, current_wave, total_waves, enemies.size()]
+
+	ab_bar.value = aberration.value
+	var t_col := aberration.tier_color()
+	if ab_fill_style != null:
+		ab_fill_style.bg_color = t_col
+	ab_lbl.text = "畸变 %d%% · %s" % [int(round(aberration.value)), aberration.tier_name()]
+	ab_lbl.add_theme_color_override("font_color", t_col)
+	_rebuild_eyes_hud()
+
+	# Boss bar
+	var boss_unit := {}
+	for e in enemies:
+		if bool(e.is_boss):
+			boss_unit = e
+			break
+	if not boss_unit.is_empty():
+		boss_bar_wrap.visible = true
+		boss_lbl.text = "%s（%d/%d）" % [str(boss_unit.name), int(ceil(float(boss_unit.hp))), int(boss_unit.max_hp)]
+		boss_bar.max_value = float(boss_unit.max_hp)
+		boss_bar.value = float(boss_unit.hp)
+	else:
+		boss_bar_wrap.visible = false
+
+	if aberration.berserk_active and not aberration.fallen_god:
+		berserk_banner.visible = true
+		berserk_banner.text = "【彻底畸变】%0.1fs 内清图存活！（左键利爪横扫）" % aberration.berserk_timer
+	else:
+		berserk_banner.visible = false
+
+	var wname := str(compiled.get("weapon_name", ""))
+	var slot_txt := ""
+	if flow != null and not aberration.fallen_god:
+		var parts: PackedStringArray = []
+		var cap := flow.chain_slot_cap()
+		var mid := cap / 2
+		for idx in cap:
+			if bool(compiled.get("is_dual_face", false)) and idx == mid:
+				parts.append("【镜】")
+			if idx < flow.chain.size():
+				parts.append(flow.link_name(str(flow.chain[idx])))
+			else:
+				parts.append("空")
+		slot_txt = " | 槽位：" + " ".join(parts)
+	var extra_hint := "WASD移动 · 鼠标瞄准 · 左键施法 · Space翻滚 · 战后Tab调链"
+	if bool(compiled.get("auto_fire_in_cone", false)):
+		extra_hint = "WASD移动 · 鼠标控灯（光锥内自动脉动 · 光外0伤） · Space翻滚"
+	elif bool(compiled.get("dual_resonance", false)):
+		extra_hint = "双面镜像已共鸣（+25%伤 +15%程 · 1.25×畸变） · Space翻滚"
+	bottom_bar.text = "[%s] %s%s\n%s" % [wname, extra_hint, slot_txt, "敌：红眼=暗处(-30%伤) · 金框=曝露(+15%伤)"]
+
+
+func _refresh_clear_overlay() -> void:
+	for ch in clear_overlay.get_children():
+		ch.free()
+	var col := Kit.column(8)
+	col.add_child(Kit.label("走廊已清空 · 灯光恢复", 24, Color("68cc7d")))
+	var summary := "拾取旧铜币 +%d" % room_coins_earned
+	if room_scrap_earned > 0:
+		summary += " · 异化什一税残屑 +%d" % room_scrap_earned
+	if mutated_kills > 0:
+		summary += " · 击杀异化体 %d" % mutated_kills
+	if overdrive_survived_msg != "":
+		summary += "\n" + overdrive_survived_msg
+	col.add_child(Kit.label(summary, 15, Color("f3ecdf")))
+
+	var btn_row := Kit.row(12)
+	var bag_btn := Kit.button("展开/收起 载匣与背包 (Tab)", 40)
+	bag_btn.pressed.connect(_toggle_loadout_drawer)
+	btn_row.add_child(bag_btn)
+
+	var next_btn := Kit.button("收取战利品并继续 (E / Enter) →", 40)
+	next_btn.pressed.connect(_complete_room_and_advance)
+	btn_row.add_child(next_btn)
+	col.add_child(btn_row)
+	clear_overlay.add_child(col)
+
+
+func _toggle_loadout_drawer() -> void:
+	if not room_cleared or flow == null:
+		return
+	show_loadout_drawer = not show_loadout_drawer
+	loadout_holder.visible = show_loadout_drawer
+	if show_loadout_drawer:
+		for ch in loadout_holder.get_children():
+			ch.free()
+		var scroll := ScrollContainer.new()
+		scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var lp := LoadoutPanelScript.new()
+		var saved_phase := flow.phase
+		flow.phase = "prep"
+		lp.setup(flow, true)
+		lp.changed.connect(func():
+			compiled = SpellCompiler.compile(
+				flow.current_weapon(),
+				flow.chain_defs(),
+				flow.equipped_passive_defs(),
+				flow.bonus_damage(),
+				flow.db.fusions,
+				aberration.fallen_god,
+				flow.action_compile_context()
+			)
+			_update_hud()
+		)
+		scroll.add_child(lp)
+		loadout_holder.add_child(scroll)
+		flow.phase = saved_phase
+
+
+func _load_tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res = load(path)
+		if res is Texture2D:
+			return res
+	return null
+
+
+func _make_cone_light_tex() -> Texture2D:
+	var size_i := 256
+	var img := Image.create(size_i, size_i, false, Image.FORMAT_RGBA8)
+	var center := Vector2(float(size_i) * 0.5, float(size_i) * 0.5)
+	var half_rad := deg_to_rad(32.0)
+	var max_r := float(size_i) * 0.48
+	for y in size_i:
+		for x in size_i:
+			var v := Vector2(float(x), float(y)) - center
+			var r := v.length()
+			if r <= 2.0:
+				img.set_pixel(x, y, Color(1, 1, 1, 1))
+				continue
+			if r > max_r:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var ang := absf(Vector2.RIGHT.angle_to(v / r))
+			if ang > half_rad:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var r_fade := pow(1.0 - r / max_r, 0.75)
+			var a_fade := clampf(1.0 - pow(ang / half_rad, 1.6), 0.0, 1.0)
+			var val := r_fade * a_fade
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, val))
+	return ImageTexture.create_from_image(img)
+
+
+func _make_circle_light_tex() -> Texture2D:
+	var size_i := 128
+	var img := Image.create(size_i, size_i, false, Image.FORMAT_RGBA8)
+	var center := Vector2(float(size_i) * 0.5, float(size_i) * 0.5)
+	var max_r := float(size_i) * 0.48
+	for y in size_i:
+		for x in size_i:
+			var d := Vector2(float(x), float(y)).distance_to(center)
+			var val := clampf(1.0 - d / max_r, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, val * val))
+	return ImageTexture.create_from_image(img)
