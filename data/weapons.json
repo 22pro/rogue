@@ -19,7 +19,7 @@
         "mul": 1.35
       },
       "base_damage": 12,
-      "attack_interval": 1.15,
+      "attack_interval": 0.82,
       "crit_chance": 0.06,
       "crit_multiplier": 2.0,
       "link_slots": 4,
@@ -1427,7 +1427,7 @@
         "step": 0.12
       },
       "base_damage": 12,
-      "attack_interval": 1.12,
+      "attack_interval": 0.90,
       "crit_chance": 0.05,
       "crit_multiplier": 2.0,
       "link_slots": 5,

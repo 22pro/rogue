@@ -58,7 +58,7 @@ class DragTile:
 		lbl.add_theme_color_override("font_color", Color("f2e6cf"))
 		row.add_child(lbl)
 		preview.add_child(row)
-		if get_viewport() != null and get_viewport().gui_is_dragging():
+		if get_viewport() != null and is_inside_tree() and DisplayServer.get_name() != "headless":
 			set_drag_preview(preview)
 		else:
 			preview.free()
@@ -577,17 +577,10 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content) -> Control
 func _build_bag_passive_tile(uid: String, item: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var tile := DragTile.new()
-	tile.tile_role = "bag_link"
+	tile.tile_role = "bag_passive"
 	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
 	tile.custom_minimum_size = Vector2(46, 46)
 	tile.tooltip_text = GlossaryScript.passive_tooltip(item) + "\n\n【操作】左键或右键点击直接上场（最多 6 件）。"
-	tile.drag_payload = {
-		"kind": "bag_passive",
-		"uid": uid,
-		"item": item,
-		"item_kind": "passive",
-		"label": str(item.get("name", "")),
-	}
 	tile.on_right_cb = func():
 		if flow.equipped_passives.size() >= int(Kit.db().balance.passive_equip_cap):
 			status_note = "上场遗物已满 6 件，请先右键卸下一件。"

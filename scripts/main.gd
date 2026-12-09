@@ -9,10 +9,12 @@ const NonCombatScreen = preload("res://scripts/ui/non_combat_screen.gd")
 const TutorialScreen = preload("res://scripts/ui/tutorial_screen.gd")
 const CodexScreen = preload("res://scripts/ui/codex_screen.gd")
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const RealGuiPlaytesterScript = preload("res://scripts/real_gui_playtester.gd")
 
 var flow: RunFlow
 var current: Control
 var shot_mode := ""
+var autoplay_mode := false
 var room_art: TextureRect
 var corridor_tex: Texture2D
 var battle_tex: Texture2D
@@ -189,6 +191,9 @@ func _ready() -> void:
 			_show_tutorial()
 		else:
 			_show_house()
+		if autoplay_mode:
+			var tester := RealGuiPlaytesterScript.new()
+			add_child(tester)
 	if shot_mode != "":
 		_capture_and_quit()
 
@@ -201,8 +206,16 @@ func _load_tex(path: String) -> Texture2D:
 	return null
 
 
+func _exit_tree() -> void:
+	ItemArt.clear_cache()
+
+
 func _read_shot() -> void:
 	var args := OS.get_cmdline_user_args()
+	autoplay_mode = args.has("--autoplay")
+	if autoplay_mode:
+		MetaState.reset_progress()
+		MetaState.data.tutorial_done = true
 	var index := args.find("--shot")
 	if index >= 0 and index + 1 < args.size():
 		shot_mode = str(args[index + 1])

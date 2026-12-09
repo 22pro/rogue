@@ -133,6 +133,8 @@ var sandbox_bar: PanelContainer
 var vignette_layer: Control
 var status_toast: Label
 var toast_timer := 0.0
+var _event_mouse_pos := Vector2(640.0, 360.0)
+var _has_event_mouse := false
 
 var _cone_tex: Texture2D
 var _halo_tex: Texture2D
@@ -564,6 +566,9 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if headless_mode or battle_over:
 		return
+	if event is InputEventMouseMotion:
+		_event_mouse_pos = (event as InputEventMouseMotion).position
+		_has_event_mouse = true
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
 		if ke.keycode == KEY_TAB and not sandbox_mode:
@@ -689,6 +694,8 @@ func _read_live_input() -> void:
 	sim_move_input = mv.normalized() if mv.length_squared() > 0.0 else Vector2.ZERO
 
 	var local_mouse := get_local_mouse_position()
+	if _has_event_mouse and not Rect2(-Vector2(200.0, 200.0), size + Vector2(400.0, 400.0)).has_point(local_mouse):
+		local_mouse = _event_mouse_pos
 	var sx := ARENA_W / maxf(size.x, 1.0)
 	var sy := ARENA_H / maxf(size.y, 1.0)
 	var world_mouse := Vector2(local_mouse.x * sx, local_mouse.y * sy)
@@ -2669,6 +2676,17 @@ func _build_hud() -> void:
 	boss_bar = ProgressBar.new()
 	boss_bar.custom_minimum_size = Vector2(460, 14)
 	boss_bar.show_percentage = false
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var boss_bg := StyleBoxFlat.new()
+	boss_bg.bg_color = Color("181119")
+	boss_bg.border_color = Color("7a3d46")
+	boss_bg.set_border_width_all(1)
+	boss_bg.set_corner_radius_all(4)
+	var boss_fill := StyleBoxFlat.new()
+	boss_fill.bg_color = Color("d9444e")
+	boss_fill.set_corner_radius_all(4)
+	boss_bar.add_theme_stylebox_override("background", boss_bg)
+	boss_bar.add_theme_stylebox_override("fill", boss_fill)
 	b_col.add_child(boss_lbl)
 	b_col.add_child(boss_bar)
 	boss_bar_wrap.add_child(b_col)
