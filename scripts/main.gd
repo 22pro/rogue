@@ -137,6 +137,15 @@ func _ready() -> void:
 		_show_tutorial()
 	elif shot_mode == "codex":
 		_show_codex()
+	elif shot_mode == "sandbox":
+		_show_sandbox()
+		if current is ArenaScreenScript:
+			var ar_s := current as ArenaScreenScript
+			ar_s._sandbox_switch_apparatus("weapon_living_specimen_box")
+			ar_s.sim_fire_held = true
+			for _s in 6:
+				ar_s.step_sim(0.05)
+			ar_s._sync_visuals()
 	else:
 		if not bool(MetaState.data.get("tutorial_done", false)):
 			_show_tutorial()
@@ -237,6 +246,21 @@ func _show_house() -> void:
 	screen.start_run.connect(func(): call_deferred("_start_run"))
 	screen.open_codex.connect(func(): call_deferred("_show_codex"))
 	screen.open_tutorial.connect(func(): call_deferred("_show_tutorial"))
+	screen.open_sandbox.connect(func(): call_deferred("_show_sandbox"))
+	_mount(screen)
+
+
+func _show_sandbox() -> void:
+	flow = RunFlow.new()
+	var isolated_meta: Dictionary = MetaState.data.duplicate(true)
+	flow.setup(GameData.db, isolated_meta, 2026, {})
+	for lid in ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_amber_bell"]:
+		flow.equip_link(flow._add_link(lid))
+	flow.enter_action_battle()
+	_use_battle_room(true)
+	var screen := ArenaScreenScript.new()
+	screen.setup(flow, false, true)
+	screen.retreat_home.connect(func(): call_deferred("_show_house"))
 	_mount(screen)
 
 
@@ -278,6 +302,7 @@ func _show_battle() -> void:
 	_use_battle_room(true)
 	var screen := ArenaScreenScript.new()
 	screen.setup(flow)
+	screen.retreat_home.connect(func(): call_deferred("_show_house"))
 	screen.finished.connect(func(report: Dictionary):
 		flow.apply_action_battle_result(report)
 		call_deferred("_after_battle")

@@ -6,6 +6,7 @@ const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 signal start_run
 signal open_codex
 signal open_tutorial
+signal open_sandbox
 
 var _note := ""
 
@@ -39,11 +40,16 @@ func _rebuild() -> void:
 	status_row.add_child(Kit.badge("残屑 %d" % int(ms.data.scrap), Color("f2d08b")))
 	status_row.add_child(Kit.badge("通关 %d 次" % int(ms.data.get("runs_cleared", 0)), Color("b7d9b2")))
 	var codex_btn := Kit.button("异物图鉴", 38)
-	codex_btn.custom_minimum_size = Vector2(106, 38)
+	codex_btn.custom_minimum_size = Vector2(96, 38)
 	codex_btn.pressed.connect(func(): open_codex.emit())
 	status_row.add_child(codex_btn)
+	var sandbox_btn := Kit.button("试射靶场", 38)
+	sandbox_btn.custom_minimum_size = Vector2(96, 38)
+	sandbox_btn.tooltip_text = "不消耗存档，免费试用 5 大载匣与 5 档畸变机制"
+	sandbox_btn.pressed.connect(func(): open_sandbox.emit())
+	status_row.add_child(sandbox_btn)
 	var tut_btn := Kit.button("调查指南", 38)
-	tut_btn.custom_minimum_size = Vector2(106, 38)
+	tut_btn.custom_minimum_size = Vector2(92, 38)
 	tut_btn.pressed.connect(func(): open_tutorial.emit())
 	status_row.add_child(tut_btn)
 	var mute_btn := Kit.button("声音：静音" if bool(ms.data.get("muted", false)) else "声音：开", 38)

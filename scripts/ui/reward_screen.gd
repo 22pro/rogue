@@ -129,6 +129,10 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(6)
 		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		var atype := str(w.get("apparatus_type", ""))
+		if GlossaryScript.APPARATUS_INFO.has(atype):
+			var ad: Dictionary = GlossaryScript.APPARATUS_INFO[atype]
+			b_row.add_child(Kit.badge(str(ad.name), Color(str(ad.color))))
 		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
 		if w_locked:
 			b_row.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
@@ -180,13 +184,19 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 	else:
 		line.add_child(Kit.link_swatch(item, 36))
 	var tag_col := Kit.column(2)
-	var kind_txt := ("被动 · %s" % Kit.rarity_name(rarity)) if is_passive else ("连携 · %s" % Kit.rarity_name(rarity))
+	var kind_txt := ("被动 · %s" % Kit.rarity_name(rarity)) if is_passive else ("术式 · %s" % Kit.rarity_name(rarity))
 	tag_col.add_child(Kit.label(kind_txt, 14, Kit.rarity_color(rarity)))
+	if not is_passive:
+		var sk := str(item.get("spell_kind", ""))
+		if GlossaryScript.SPELL_KIND_INFO.has(sk):
+			var skd: Dictionary = GlossaryScript.SPELL_KIND_INFO[sk]
+			tag_col.add_child(Kit.badge(str(skd.name), Color(str(skd.color))))
 	line.add_child(tag_col)
 	body.add_child(line)
 	body.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
 	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-	body.add_child(Kit.label(str(item.get("effect_text", "")), 15, Color("f3ecdf")))
+	var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if not is_passive else str(item.get("effect_text", ""))
+	body.add_child(Kit.label(desc_txt, 15, Color("f3ecdf")))
 	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
 	var mark := Kit.button("已选中" if id == selected_id else "选中", 38)
 	mark.pressed.connect(_select.bind(id))

@@ -443,7 +443,7 @@ func _check_v2_action_systems(db: Content) -> void:
 		[], 0, db.fusions
 	)
 	_check(bool(spec_plan.direct_fire_blocked) and spec_plan.front_projectiles.is_empty() and spec_plan.summon_payload_projectiles.size() == 1,
-		"活体标本箱禁止本体直发并将弹道以 0.40× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
+		"活体标本箱禁止本体直发并将弹道以 0.32× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
 
 	var prism_dual := SpellCompiler.compile(
 		db.weapon("weapon_biphase_prism"),
@@ -533,6 +533,21 @@ func _check_v2_action_systems(db: Content) -> void:
 	af.apply_action_battle_result(arena.build_report())
 	_check(af.phase == "reward_link", "实时清图结算后正确流入连携三选一（phase=%s）" % af.phase)
 	arena.free()
+
+	# 5. v2.1 奇遇墙缝血肉祭坛 + Boss 二阶段射线 + 靶场沙盒模式校验
+	var alt_flow := RunFlow.new()
+	alt_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 404)
+	alt_flow.floor = 2
+	alt_flow._enter_room("reward")
+	_check(alt_flow.choose_reward_room_option("flesh_altar") and alt_flow.max_hp_penalty_ratio >= 0.14 and not alt_flow.passive_choices.is_empty(),
+		"第2层墙缝血肉祭坛献祭生命上限并产出畸变流遗物抉择")
+
+	var sb_arena := ArenaScreenScript.new()
+	sb_arena.setup(af, true, true)
+	sb_arena._init_combat_state()
+	sb_arena.spawn_laser_beam(Vector2(600, 360), Vector2.LEFT, 700.0, 10)
+	_check(not sb_arena.laser_beams.is_empty() and not sb_arena.crates.is_empty(), "试射靶场与可破坏木箱/深渊凝视线均正常创建")
+	sb_arena.free()
 
 
 func _check_ui_screens(db: Content) -> void:

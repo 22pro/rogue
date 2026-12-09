@@ -156,6 +156,8 @@ func _build_reward(box: VBoxContainer) -> void:
 		grid.add_child(_reward_dir_card("秘物连携箱", "开启三选一连携掉落（%s起）。" % r_name, min_r, "link"))
 		grid.add_child(_reward_dir_card("遗物被动箱", "开启三选一被动掉落（%s起）。" % r_name, min_r, "passive"))
 		grid.add_child(_reward_dir_card("旧铜币暗袋", "直接拿走 +%d 枚旧铜币，留着去异界商店选购。" % r_coins, "orange", "coins"))
+		if flow.floor >= 2:
+			grid.add_child(_reward_dir_card("墙缝血肉祭坛（高危奇遇）", "永久献祭 15% 生命上限，必出【铅封理智阀】或禁忌红阶【外神之肉】抉择！", "red", "flesh_altar"))
 		box.add_child(grid)
 		return
 
@@ -174,6 +176,8 @@ func _build_reward(box: VBoxContainer) -> void:
 	if flow.reward_room_mode == "link" or flow.reward_room_mode == "passive":
 		var is_pas := flow.reward_room_mode == "passive"
 		box.add_child(Kit.label(("遗物被动箱 · 三选一" if is_pas else "秘物连携箱 · 三选一"), 22, Color("f0e2c4")))
+		if flow.reward_room_note != "":
+			box.add_child(Kit.label(flow.reward_room_note, 14, Color("ff7875")))
 		var cards := Kit.row(12)
 		var pool: Array = flow.passive_choices if is_pas else flow.link_choices
 		for item in pool:
@@ -341,9 +345,15 @@ func _link_choice_card(item: Dictionary, is_passive := false) -> Control:
 	var line := Kit.row(8)
 	line.add_child(Kit.passive_swatch(item, 32) if is_passive else Kit.link_swatch(item, 32))
 	line.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(r), str(item.get("name", ""))], 18, Kit.rarity_color(r)))
+	if not is_passive:
+		var sk := str(item.get("spell_kind", ""))
+		if GlossaryScript.SPELL_KIND_INFO.has(sk):
+			var skd: Dictionary = GlossaryScript.SPELL_KIND_INFO[sk]
+			line.add_child(Kit.badge(str(skd.name), Color(str(skd.color))))
 	body.add_child(line)
 	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-	body.add_child(Kit.label(str(item.get("effect_text", "")), 14, Color("f3ecdf")))
+	var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if not is_passive else str(item.get("effect_text", ""))
+	body.add_child(Kit.label(desc_txt, 14, Color("f3ecdf")))
 	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
 	var mark := Kit.button("已选中" if id == selected_id else "选中", 36)
 	mark.pressed.connect(func():

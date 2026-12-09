@@ -5,6 +5,7 @@ const Kit = preload("res://scripts/ui/ui_kit.gd")
 const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 
 signal finished(report: Dictionary)
+signal retreat_home
 
 const ARENA_W := 1280.0
 const ARENA_H := 720.0
@@ -38,12 +39,18 @@ var hitstop_timer := 0.0
 
 # Combat room state
 var pillars: Array = []
+var crates: Array = []
 var enemies: Array = []
 var summons: Array = []
 var player_bullets: Array = []
 var enemy_bullets: Array = []
+var laser_beams: Array = []
 var poison_pools: Array = []
 var pending_spawns: Array = []
+var pickups: Array = []
+var particles: Array = []
+var dash_afterimages: Array = []
+var muzzle_flashes: Array = []
 var slash_arcs: Array = []
 var float_texts: Array = []
 var waves: Array = []
@@ -61,6 +68,8 @@ var room_scrap_earned := 0
 var mutated_kills := 0
 var overdrive_survived_msg := ""
 var sim_elapsed := 0.0
+var sandbox_mode := false
+var paused_menu := false
 
 # Input simulation overrides (used both by real input and headless tests)
 var sim_move_input := Vector2.ZERO
@@ -99,11 +108,63 @@ var berserk_banner: Label
 var bottom_bar: Label
 var clear_overlay: PanelContainer
 var loadout_holder: PanelContainer
+var pause_overlay: PanelContainer
+var sandbox_bar: PanelContainer
+var vignette_layer: Control
 var status_toast: Label
 var toast_timer := 0.0
 
 var _cone_tex: Texture2D
 var _halo_tex: Texture2D
+
+
+class AberrationVignette:
+	extends Control
+
+	var owner_arena: ArenaScreen
+
+	func _init(arena_ref: ArenaScreen) -> void:
+		owner_arena = arena_ref
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if owner_arena == null or owner_arena.aberration == null:
+			return
+		var t := owner_arena.aberration.tier()
+		if t <= 0:
+			return
+		var pulse := 0.72 + 0.28 * sin(float(Time.get_ticks_msec()) * 0.007)
+		var col := Color("f2d08b")
+		var alpha := 0.06
+		var border := 16.0
+		if owner_arena.aberration.fallen_god:
+			col = Color("b784ff")
+			alpha = 0.16 * pulse
+			border = 24.0
+		elif t == 1:
+			col = Color("d8b464")
+			alpha = 0.08 * pulse
+			border = 16.0
+		elif t == 2:
+			col = Color("d475ff")
+			alpha = 0.15 * pulse
+			border = 24.0
+		elif t == 3:
+			col = Color("b738ff")
+			alpha = 0.24 * pulse
+			border = 34.0
+		else:
+			col = Color("ff2e48")
+			alpha = 0.34 * pulse
+			border = 42.0
+		var w := size.x
+		var h := size.y
+		var c1 := Color(col.r, col.g, col.b, alpha)
+		draw_rect(Rect2(0, 0, w, border), c1)
+		draw_rect(Rect2(0, h - border, w, border), c1)
+		draw_rect(Rect2(0, border, border, maxf(h - border * 2.0, 0.0)), c1)
+		draw_rect(Rect2(w - border, border, border, maxf(h - border * 2.0, 0.0)), c1)
+		draw_rect(Rect2(2, 2, w - 4, h - 4), Color(col.r, col.g, col.b, minf(alpha * 1.4, 0.65)), false, 3.0)
 
 
 class ArenaFxLayer:
@@ -123,9 +184,10 @@ class ArenaFxLayer:
 			owner_arena._draw_world_fx(self)
 
 
-func setup(run: RunFlow, is_headless := false) -> void:
+func setup(run: RunFlow, is_headless := false, is_sandbox := false) -> void:
 	flow = run
 	headless_mode = is_headless
+	sandbox_mode = is_sandbox
 
 
 func _ready() -> void:
@@ -147,11 +209,17 @@ func _init_combat_state() -> void:
 	summons.clear()
 	player_bullets.clear()
 	enemy_bullets.clear()
+	laser_beams.clear()
 	poison_pools.clear()
 	pending_spawns.clear()
+	pickups.clear()
+	particles.clear()
+	dash_afterimages.clear()
+	muzzle_flashes.clear()
 	slash_arcs.clear()
 	float_texts.clear()
 	waves.clear()
+	paused_menu = false
 	room_cleared = false
 	battle_over = false
 	battle_won = false
@@ -210,6 +278,7 @@ func _init_combat_state() -> void:
 
 func _generate_pillars() -> void:
 	pillars.clear()
+	crates.clear()
 	var count := 2 if (flow != null and flow.room_type == "boss") else 3
 	var candidates := [
 		Rect2(420, 190, 56, 56),
@@ -223,6 +292,20 @@ func _generate_pillars() -> void:
 		var rect: Rect2 = candidates[pick_idx]
 		if not pillars.has(rect):
 			pillars.append(rect)
+	var crate_spots := [
+		Vector2(340, 220),
+		Vector2(520, 520),
+		Vector2(730, 260),
+	]
+	for ci in mini(2 if (flow != null and flow.room_type == "boss") else 3, crate_spots.size()):
+		var cp: Vector2 = crate_spots[ci]
+		var blocked := false
+		for r in pillars:
+			if (r as Rect2).grow(30.0).has_point(cp):
+				blocked = true
+				break
+		if not blocked:
+			crates.append({"pos": cp, "hp": 22.0, "max_hp": 22.0, "radius": 18.0})
 
 
 func _build_waves() -> void:
@@ -374,14 +457,41 @@ func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false)
 	})
 
 
+func spawn_laser_beam(origin: Vector2, dir: Vector2, length: float, dmg: int) -> void:
+	var n_dir := dir.normalized()
+	var end_pt := origin + n_dir * length
+	laser_beams.append({
+		"from": origin,
+		"to": end_pt,
+		"color": Color("ff4f78"),
+		"timer": 0.28,
+		"max_timer": 0.28,
+	})
+	# Point-to-segment distance check against player
+	var ab := end_pt - origin
+	var denom := maxf(ab.length_squared(), 0.001)
+	var t := clampf((player_pos - origin).dot(ab) / denom, 0.0, 1.0)
+	var closest := origin + ab * t
+	if closest.distance_to(player_pos) <= 18.0:
+		_damage_player(dmg)
+	# Also fire 3 rapid beam bolts visually down the lane
+	for s in 3:
+		spawn_enemy_bullet(origin + n_dir * float(s) * 26.0, n_dir, 460.0, maxi(dmg / 2, 5), Color("ff4f78"), false)
+
+
 func _process(delta: float) -> void:
 	if headless_mode:
 		return
 	var dt := minf(delta, 0.05)
+	if vignette_layer != null:
+		vignette_layer.queue_redraw()
 	if toast_timer > 0.0:
 		toast_timer = maxf(toast_timer - dt, 0.0)
 		if toast_timer <= 0.0 and status_toast != null:
 			status_toast.visible = false
+
+	if paused_menu:
+		return
 
 	if battle_over:
 		if not emit_sent:
@@ -392,6 +502,8 @@ func _process(delta: float) -> void:
 
 	if room_cleared:
 		canvas_mod.color = canvas_mod.color.lerp(Color.WHITE, minf(dt * 4.0, 1.0))
+		_step_pickups(dt, true)
+		_step_fx(dt)
 		_sync_visuals()
 		return
 
@@ -405,11 +517,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
-		if ke.keycode == KEY_SPACE and not room_cleared:
+		if ke.keycode == KEY_ESCAPE and not room_cleared:
+			_toggle_pause_menu()
+		elif paused_menu:
+			return
+		elif ke.keycode == KEY_SPACE and not room_cleared:
 			_try_dash()
-		elif ke.keycode == KEY_TAB and room_cleared:
+		elif ke.keycode == KEY_TAB and room_cleared and not sandbox_mode:
 			_toggle_loadout_drawer()
-		elif (ke.keycode == KEY_E or ke.keycode == KEY_ENTER) and room_cleared:
+		elif (ke.keycode == KEY_E or ke.keycode == KEY_ENTER) and room_cleared and not sandbox_mode:
 			_complete_room_and_advance()
 
 
@@ -450,6 +566,12 @@ func _try_dash() -> bool:
 	ambush_ready = true
 	if not headless_mode:
 		Kit.play_sfx("dash")
+		for k in 3:
+			dash_afterimages.append({
+				"pos": player_pos + dash_dir * float(k) * 14.0,
+				"timer": 0.22 + float(k) * 0.04,
+				"max_timer": 0.28,
+			})
 	# Execute dash trigger items (e.g. 打更木梆)
 	for trig in compiled.get("dash_triggers", []):
 		var vent_amt := float(trig.get("vent_aberration", 0.0))
@@ -524,7 +646,7 @@ func step_sim(dt: float) -> void:
 		for s in summons:
 			if not bool(s.get("disposable", false)):
 				owned_sum_count += 1
-		aberration.set_summon_floor(owned_sum_count, float(compiled.get("summon_floor_per_unit", 4.5)))
+		aberration.set_summon_floor(owned_sum_count, minf(float(compiled.get("summon_floor_per_unit", 3.5)), 3.5))
 
 	# Boss periodic minion pressure
 	var has_boss := false
@@ -564,10 +686,11 @@ func step_sim(dt: float) -> void:
 			if battle_over:
 				return
 
-	# Step projectiles, pools, visuals
+	# Step projectiles, crates, pickups, pools, visuals
 	_step_player_bullets(dt)
 	_step_enemy_bullets(dt)
 	_step_poison_pools(dt)
+	_step_pickups(dt, false)
 	_step_fx(dt)
 
 	# Clean up dead enemies + trigger wave advance / clear
@@ -681,6 +804,7 @@ func _perform_attack() -> void:
 
 	if not headless_mode:
 		Kit.play_sfx("fire")
+		muzzle_flashes.append({"pos": player_pos + aim_dir * 18.0, "color": Color("ffe79e"), "timer": 0.08, "max_timer": 0.08})
 
 	# Summons spawned by direct cast (Specimen box / Lantern / Gramophone / Prism)
 	for s_def in compiled.get("summon_spawns", []):
@@ -705,29 +829,34 @@ func _perform_attack() -> void:
 
 
 func _perform_berserk_melee() -> void:
-	fire_cd = 0.36
-	var reach := 162.0
-	var half_arc := deg_to_rad(78.0)
+	fire_cd = 0.34 if aberration.fallen_god else 0.36
+	var reach := 178.0 if aberration.fallen_god else 162.0
+	var half_arc := deg_to_rad(82.0)
 	var base_melee := 46.0 * (1.0 + float(aberration.tier()) * 0.25) * devoured_bonus_mul
 	if aberration.fallen_god:
-		base_melee = 64.0 + float(flow.floor if flow != null else 1) * 24.0
+		base_melee = 110.0 + float(flow.floor if flow != null else 1) * 42.0
+		armor = minf(armor + 2.0, 20.0)
 	player_pos = _resolve_circle_pillars(_clamp_to_floor(player_pos + aim_dir * 26.0, 16.0), 16.0)
 	slash_arcs.append({
 		"pos": player_pos,
 		"angle": aim_dir.angle(),
-		"arc": deg_to_rad(156.0),
+		"arc": deg_to_rad(164.0),
 		"radius": reach,
-		"color": Color("ff3b6b"),
+		"color": Color("d455ff") if aberration.fallen_god else Color("ff3b6b"),
 		"timer": 0.18,
 		"max_timer": 0.18,
 	})
 	if not headless_mode:
 		Kit.play_sfx("melee")
+	var hits := 0
 	for e in enemies:
 		var v := (e.pos as Vector2) - player_pos
 		if v.length() <= reach + float(e.radius):
 			if v.length() < 20.0 or absf(aim_dir.angle_to(v.normalized())) <= half_arc:
 				_damage_enemy(e, base_melee, aim_dir, true)
+				hits += 1
+	if aberration.fallen_god and hits > 0:
+		hp = minf(hp + minf(float(hits), 3.0), float(max_hp_val))
 
 
 func _spawn_projectile_salvo(
@@ -776,8 +905,8 @@ func _spawn_projectile_salvo(
 			"execute_ratio": float(p_def.get("execute_ratio", 0.0)),
 			"clip_to_cone": clip_cone,
 			"cone_dir": cone_dir,
-			"cone_angle_deg": float(cone_spec.angle_deg),
-			"cone_range": float(cone_spec.range),
+			"cone_angle_deg": float(cone_spec.get("angle_deg", 60.0)),
+			"cone_range": float(cone_spec.get("range", 360.0)),
 			"on_hit_spawn": p_def.get("on_hit_spawn", {}),
 			"on_kill_spawn": p_def.get("on_kill_spawn", {}),
 			"on_hit_summon": p_def.get("on_hit_summon", {}),
@@ -809,6 +938,7 @@ func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
 		var max_hp_s := float(s_def.get("hp", 48.0))
 		summons.append({
 			"uid": next_uid,
+			"summon_id": str(s_def.get("summon_id", "tentacle")),
 			"name": str(s_def.get("name", "造物")),
 			"pos": pos,
 			"hp": max_hp_s,
@@ -965,6 +1095,18 @@ func _step_player_bullets(dt: float) -> void:
 			player_bullets.remove_at(i)
 			continue
 
+		# Crate collision (destructible wooden crates!)
+		var hit_crate := false
+		for ci in range(crates.size() - 1, -1, -1):
+			var cr: Dictionary = crates[ci]
+			if (cr.pos as Vector2).distance_to(next_pos) <= float(cr.radius) + float(b.radius):
+				_damage_crate(ci, float(b.damage))
+				hit_crate = true
+				break
+		if hit_crate:
+			player_bullets.remove_at(i)
+			continue
+
 		# Enemy collision
 		var remove_b := false
 		var hit_map: Dictionary = b.hit_ids
@@ -1088,12 +1230,25 @@ func _cleanup_dead_enemies() -> void:
 		aberration.vent(6.0 + float(compiled.get("vent_on_kill", 0.0)))
 		if int(compiled.get("aberrant_kill_heal", 0)) > 0 and aberration.tier() >= 2:
 			hp = minf(hp + float(int(compiled.aberrant_kill_heal)), float(max_hp_val))
-		if bool(e.is_aberration) or bool(e.mutated_live):
+		var is_ab_unit := bool(e.is_aberration) or bool(e.mutated_live)
+		if is_ab_unit:
 			mutated_kills += 1
-			room_coins_earned += 8 + int(compiled.get("aberrant_kill_tithe_coins", 0))
 			room_scrap_earned += int(compiled.get("aberrant_kill_tithe_scrap", 0))
-		else:
-			room_coins_earned += 4
+		var coin_drop := (12 if is_ab_unit else 5) + (int(compiled.get("aberrant_kill_tithe_coins", 0)) if is_ab_unit else 0)
+		pickups.append({
+			"kind": "coin",
+			"pos": epos + Vector2(rng.randf_range(-10, 10), rng.randf_range(-10, 10)),
+			"amount": coin_drop,
+			"life": 30.0,
+		})
+		if rng.randf() < (0.28 if is_ab_unit else 0.16):
+			pickups.append({
+				"kind": "blood_orb",
+				"pos": epos + Vector2(rng.randf_range(-14, 14), rng.randf_range(-14, 14)),
+				"amount": 8,
+				"life": 30.0,
+			})
+		_spawn_particles(epos, Color("d475ff") if is_ab_unit else Color("ff7875"), 7)
 
 		var sp_node = enemy_sprites.get(int(e.uid))
 		if sp_node != null and is_instance_valid(sp_node):
@@ -1102,7 +1257,9 @@ func _cleanup_dead_enemies() -> void:
 		enemies.remove_at(i)
 
 	if enemies.is_empty() and pending_spawns.is_empty():
-		if current_wave < total_waves:
+		if sandbox_mode:
+			_show_toast("靶群已清空，点底部【刷新测试怪群】可继续试射！", Color("68cc7d"))
+		elif current_wave < total_waves:
 			_spawn_next_wave()
 		else:
 			_on_all_waves_cleared()
@@ -1185,6 +1342,92 @@ func _step_fx(dt: float) -> void:
 		ft["pos"] = (ft.pos as Vector2) + Vector2(0.0, -24.0 * dt)
 		if float(ft.timer) <= 0.0:
 			float_texts.remove_at(i)
+	for i in range(particles.size() - 1, -1, -1):
+		var p: Dictionary = particles[i]
+		p["timer"] = float(p.timer) - dt
+		p["pos"] = (p.pos as Vector2) + (p.vel as Vector2) * dt
+		p["vel"] = (p.vel as Vector2) * (1.0 - minf(dt * 5.0, 0.5))
+		if float(p.timer) <= 0.0:
+			particles.remove_at(i)
+	for i in range(dash_afterimages.size() - 1, -1, -1):
+		var da: Dictionary = dash_afterimages[i]
+		da["timer"] = float(da.timer) - dt
+		if float(da.timer) <= 0.0:
+			dash_afterimages.remove_at(i)
+	for i in range(muzzle_flashes.size() - 1, -1, -1):
+		var mf: Dictionary = muzzle_flashes[i]
+		mf["timer"] = float(mf.timer) - dt
+		if float(mf.timer) <= 0.0:
+			muzzle_flashes.remove_at(i)
+	for i in range(laser_beams.size() - 1, -1, -1):
+		var lb: Dictionary = laser_beams[i]
+		lb["timer"] = float(lb.timer) - dt
+		if float(lb.timer) <= 0.0:
+			laser_beams.remove_at(i)
+
+
+func _step_pickups(dt: float, magnet_all: bool) -> void:
+	for i in range(pickups.size() - 1, -1, -1):
+		var pk: Dictionary = pickups[i]
+		pk["life"] = float(pk.life) - dt
+		if float(pk.life) <= 0.0:
+			pickups.remove_at(i)
+			continue
+		var ppos := pk.pos as Vector2
+		var d := ppos.distance_to(player_pos)
+		if magnet_all or d <= 125.0:
+			var pull_spd := 460.0 if magnet_all else 320.0
+			ppos = ppos.move_toward(player_pos, pull_spd * dt)
+			pk["pos"] = ppos
+		if ppos.distance_to(player_pos) <= 20.0:
+			var kind := str(pk.kind)
+			if kind == "coin":
+				var amt := int(pk.amount)
+				room_coins_earned += amt
+				_add_float_text(player_pos + Vector2(0, -24), "+%d 币" % amt, Color("ffd369"))
+			elif kind == "blood_orb":
+				var heal_v := int(pk.amount)
+				hp = minf(hp + float(heal_v), float(max_hp_val))
+				_add_float_text(player_pos + Vector2(0, -28), "+%d 血" % heal_v, Color("68cc7d"))
+			if not headless_mode:
+				Kit.play_sfx("click")
+			pickups.remove_at(i)
+
+
+func _damage_crate(ci: int, dmg: float) -> void:
+	if ci < 0 or ci >= crates.size():
+		return
+	var cr: Dictionary = crates[ci]
+	cr["hp"] = float(cr.hp) - dmg
+	_spawn_particles(cr.pos as Vector2, Color("b08968"), 4)
+	if float(cr.hp) <= 0.0:
+		var cpos := cr.pos as Vector2
+		_spawn_particles(cpos, Color("d9a066"), 8)
+		if rng.randf() < 0.65:
+			var is_heal := rng.randf() < 0.30
+			pickups.append({
+				"kind": "blood_orb" if is_heal else "coin",
+				"pos": cpos,
+				"amount": 8 if is_heal else 6,
+				"life": 30.0,
+			})
+		crates.remove_at(ci)
+
+
+func _spawn_particles(pos: Vector2, col: Color, count: int) -> void:
+	if headless_mode:
+		return
+	for _k in count:
+		var ang := rng.randf_range(0.0, TAU)
+		var spd := rng.randf_range(55.0, 175.0)
+		particles.append({
+			"pos": pos,
+			"vel": Vector2.RIGHT.rotated(ang) * spd,
+			"color": col,
+			"size": rng.randf_range(2.5, 5.0),
+			"timer": 0.35,
+			"max_timer": 0.35,
+		})
 
 
 func _damage_player(amount: int) -> void:
@@ -1198,6 +1441,8 @@ func _damage_player(amount: int) -> void:
 	armor -= blocked
 	var real_dmg := raw - blocked
 	hp = maxf(hp - real_dmg, 0.0)
+	if sandbox_mode and hp < 1.0:
+		hp = float(max_hp_val)
 	screen_shake = maxf(screen_shake, 6.0)
 	if not headless_mode:
 		Kit.play_sfx("hurt")
@@ -1233,7 +1478,15 @@ func _handle_aberration_events(ev: Dictionary) -> void:
 		if not headless_mode:
 			Kit.play_sfx("corrupt")
 	if bool(ev.get("died", false)):
-		_trigger_defeat(aberration.death_reason)
+		if sandbox_mode:
+			aberration.dead = false
+			aberration.overdrive_count = 0
+			aberration.sanity_eyes = 3
+			aberration.berserk_active = true
+			aberration.berserk_timer = 5.0
+			_show_toast("靶场保护：已模拟满100%畸变第3次触顶（正式战将即死）", Color("ff4f5e"))
+		else:
+			_trigger_defeat(aberration.death_reason)
 
 
 func _on_all_waves_cleared() -> void:
@@ -1268,6 +1521,12 @@ func _trigger_defeat(reason: String) -> void:
 func _complete_room_and_advance() -> void:
 	if not room_cleared or emit_sent:
 		return
+	for pk in pickups:
+		if str(pk.kind) == "coin":
+			room_coins_earned += int(pk.amount)
+		elif str(pk.kind) == "blood_orb":
+			hp = minf(hp + float(int(pk.amount)), float(max_hp_val))
+	pickups.clear()
 	battle_over = true
 	battle_won = true
 	_emit_finish_if_ready()
@@ -1436,6 +1695,15 @@ func _build_visual_tree() -> void:
 	fx_layer = ArenaFxLayer.new(self)
 	world_root.add_child(fx_layer)
 
+	moth_lights.clear()
+	for _li in 10:
+		var ml := PointLight2D.new()
+		ml.texture = _halo_tex
+		ml.energy = 1.25
+		ml.visible = false
+		world_root.add_child(ml)
+		moth_lights.append(ml)
+
 
 func _create_enemy_sprite(e: Dictionary) -> void:
 	if world_root == null:
@@ -1478,7 +1746,8 @@ func _sync_visuals() -> void:
 		halo_light.position = player_pos
 
 	if player_sprite != null:
-		player_sprite.position = player_pos
+		var p_bob := sin(sim_elapsed * 14.0) * 2.4 if player_vel.length_squared() > 100.0 else 0.0
+		player_sprite.position = player_pos + Vector2(0.0, p_bob)
 		player_sprite.flip_h = aim_dir.x < 0.0
 		if aberration.berserk_active or aberration.fallen_god:
 			player_sprite.modulate = Color("ff4f78")
@@ -1496,13 +1765,43 @@ func _sync_visuals() -> void:
 			mirror_sprite.position = player_pos - aim_dir * 16.0
 			mirror_sprite.flip_h = aim_dir.x >= 0.0
 
+	# Bind dynamic PointLight2D pool to glowing summons & glowing projectiles
+	var light_idx := 0
+	if not aberration.fallen_god and not room_cleared:
+		for s in summons:
+			if light_idx >= moth_lights.size():
+				break
+			if bool(s.get("glow", false)):
+				var ml := moth_lights[light_idx] as PointLight2D
+				ml.position = s.pos as Vector2
+				ml.color = s.color as Color
+				ml.texture_scale = clampf(float(s.get("light_radius", 95.0)) / 52.0, 1.0, 3.2)
+				ml.energy = 1.30
+				ml.visible = true
+				light_idx += 1
+		for pb in player_bullets:
+			if light_idx >= moth_lights.size():
+				break
+			if bool(pb.get("glow", false)):
+				var ml2 := moth_lights[light_idx] as PointLight2D
+				ml2.position = pb.pos as Vector2
+				ml2.color = pb.color as Color
+				ml2.texture_scale = clampf(float(pb.get("light_radius", 68.0)) / 52.0, 0.85, 2.2)
+				ml2.energy = 1.05
+				ml2.visible = true
+				light_idx += 1
+	while light_idx < moth_lights.size():
+		(moth_lights[light_idx] as PointLight2D).visible = false
+		light_idx += 1
+
 	for e in enemies:
 		var uid := int(e.uid)
 		var sp = enemy_sprites.get(uid)
 		if sp == null or not is_instance_valid(sp):
 			continue
 		var node := sp as Sprite2D
-		node.position = e.pos as Vector2
+		var e_bob := sin(sim_elapsed * 11.0 + float(uid)) * 2.0 if (e.vel as Vector2).length_squared() > 60.0 else 0.0
+		node.position = (e.pos as Vector2) + Vector2(0.0, e_bob)
 		var sc := float(e.get("sprite_scale", 1.0)) * 1.45
 		node.scale = Vector2(sc, sc)
 		node.flip_h = (e.facing as Vector2).x > 0.0
@@ -1522,12 +1821,36 @@ func _sync_visuals() -> void:
 
 func _draw_world_fx(c: CanvasItem) -> void:
 	var fnt := Kit.font()
-	# Arena playable border + Stone pillars
+	# Arena playable border + Stone pillars + Destructible crates
 	c.draw_rect(FLOOR_RECT, Color(0.32, 0.36, 0.48, 0.45), false, 2.0)
 	for rect in pillars:
 		var r := rect as Rect2
 		c.draw_rect(r, Color("1f2330"))
 		c.draw_rect(r, Color("5a627a"), false, 2.0)
+	for cr in crates:
+		var cpos := cr.pos as Vector2
+		var crect := Rect2(cpos - Vector2(16, 16), Vector2(32, 32))
+		c.draw_rect(crect, Color("61442c"))
+		c.draw_rect(crect, Color("b08968"), false, 2.0)
+		c.draw_line(crect.position, crect.end, Color("8a6646"), 1.6)
+		c.draw_line(Vector2(crect.end.x, crect.position.y), Vector2(crect.position.x, crect.end.y), Color("8a6646"), 1.6)
+
+	# Ground pickups (magnetic coins & blood orbs)
+	for pk in pickups:
+		var ppos := pk.pos as Vector2
+		if str(pk.kind) == "coin":
+			c.draw_circle(ppos, 6.5, Color(1.0, 0.85, 0.35, 0.25))
+			c.draw_circle(ppos, 4.2, Color("ffd369"))
+			c.draw_arc(ppos, 4.2, 0.0, TAU, 12, Color("fff4bd"), 1.2)
+		else:
+			c.draw_circle(ppos, 7.0, Color(1.0, 0.25, 0.35, 0.28))
+			c.draw_circle(ppos, 5.0, Color("ff4f5e"))
+			c.draw_circle(ppos + Vector2(-1.5, -1.5), 1.6, Color("ffd0d6"))
+
+	# Dash afterimages
+	for da in dash_afterimages:
+		var du := clampf(float(da.timer) / maxf(float(da.max_timer), 0.01), 0.0, 1.0)
+		c.draw_circle(da.pos as Vector2, 14.0, Color(0.62, 0.84, 1.0, 0.28 * du))
 
 	# Light cone geometric arcs (always readable boundary!)
 	if not aberration.fallen_god and not room_cleared:
@@ -1556,8 +1879,10 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		var er := float(e.radius)
 		if float(e.windup_timer) > 0.0:
 			var kind := str(e.windup_kind)
-			if kind == "lunge" or kind == "charge":
-				c.draw_line(e.teleg_from as Vector2, e.teleg_to as Vector2, Color(1.0, 0.25, 0.28, 0.85), 3.0)
+			if kind == "lunge" or kind == "charge" or kind == "laser":
+				var line_w := 5.0 if kind == "laser" else 3.0
+				var line_c := Color(1.0, 0.20, 0.45, 0.92) if kind == "laser" else Color(1.0, 0.25, 0.28, 0.85)
+				c.draw_line(e.teleg_from as Vector2, e.teleg_to as Vector2, line_c, line_w)
 			elif float(e.teleg_circle_radius) > 0.0:
 				c.draw_arc(e.teleg_to as Vector2, float(e.teleg_circle_radius), 0.0, TAU, 24, Color("ff5c6c"), 2.2)
 
@@ -1579,22 +1904,35 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(bpos, Vector2(bw, 5.0)), Color(0.08, 0.08, 0.12, 0.88))
 		c.draw_rect(Rect2(bpos, Vector2(bw * ratio, 5.0)), Color("ff5566") if not bool(e.mutated_live) else Color("d475ff"))
 
-	# Summons
+	# Summons (5 distinct procedural silhouettes)
 	for s in summons:
-		var sp := s.pos as Vector2
-		var sc := s.color as Color
-		if bool(s.glow):
-			c.draw_circle(sp, float(s.light_radius) * 0.45, Color(sc.r, sc.g, sc.b, 0.12))
-		c.draw_circle(sp, float(s.radius), sc)
-		c.draw_arc(sp, float(s.radius), 0.0, TAU, 16, Color.WHITE, 1.5)
+		_draw_summon_shape(c, s)
 
-	# Player bullets
+	# Player bullets with motion trails
 	for b in player_bullets:
 		var bp := b.pos as Vector2
+		var bdir := (b.dir as Vector2).normalized()
 		var col := b.color as Color
+		c.draw_line(bp - bdir * 12.0, bp, Color(col.r, col.g, col.b, 0.42), float(b.radius) * 0.9)
 		if bool(b.glow):
 			c.draw_circle(bp, float(b.radius) * 2.1, Color(col.r, col.g, col.b, 0.25))
 		c.draw_circle(bp, float(b.radius), col)
+
+	# Laser beams & Muzzle flashes & Impact particles
+	for lb in laser_beams:
+		var lu := clampf(float(lb.timer) / maxf(float(lb.max_timer), 0.01), 0.0, 1.0)
+		var lcol := lb.color as Color
+		lcol.a = lu
+		c.draw_line(lb.from as Vector2, lb.to as Vector2, lcol, 10.0 * lu)
+		c.draw_line(lb.from as Vector2, lb.to as Vector2, Color(1, 1, 1, lu), 3.5 * lu)
+	for mf in muzzle_flashes:
+		var mu := clampf(float(mf.timer) / maxf(float(mf.max_timer), 0.01), 0.0, 1.0)
+		c.draw_circle(mf.pos as Vector2, 11.0 * mu, Color(1.0, 0.90, 0.55, 0.75 * mu))
+	for pt in particles:
+		var pu := clampf(float(pt.timer) / maxf(float(pt.max_timer), 0.01), 0.0, 1.0)
+		var pcol := pt.color as Color
+		pcol.a = pu
+		c.draw_circle(pt.pos as Vector2, float(pt.size) * pu, pcol)
 
 	# Enemy bullets (high contrast bright unshaded!)
 	for b in enemy_bullets:
@@ -1642,6 +1980,10 @@ func _draw_cone_wedge(c: CanvasItem, origin: Vector2, dir: Vector2, angle_deg: f
 # OUTER HUD (UNSHADED UI OVERLAY)
 # ==============================================================================
 func _build_hud() -> void:
+	vignette_layer = AberrationVignette.new(self)
+	vignette_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(vignette_layer)
+
 	var hud_root := Control.new()
 	hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1741,7 +2083,7 @@ func _build_hud() -> void:
 	hud_root.add_child(berserk_banner)
 
 	status_toast = Kit.label("", 18, Color("d475ff"))
-	status_toast.position = Vector2(360, 90)
+	status_toast.position = Vector2(360, 122 if sandbox_mode else 90)
 	status_toast.custom_minimum_size = Vector2(560, 28)
 	status_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_toast.visible = false
@@ -1769,6 +2111,20 @@ func _build_hud() -> void:
 	loadout_holder.custom_minimum_size = Vector2(1060, 440)
 	loadout_holder.visible = false
 	add_child(loadout_holder)
+
+	pause_overlay = Kit.card(true, "purple")
+	pause_overlay.position = Vector2(360, 150)
+	pause_overlay.custom_minimum_size = Vector2(560, 380)
+	pause_overlay.visible = false
+	_build_pause_overlay()
+	add_child(pause_overlay)
+
+	if sandbox_mode:
+		sandbox_bar = Kit.card(true, "orange")
+		sandbox_bar.position = Vector2(390, 10)
+		sandbox_bar.custom_minimum_size = Vector2(876, 86)
+		_build_sandbox_bar()
+		add_child(sandbox_bar)
 
 	_rebuild_eyes_hud()
 
@@ -1954,3 +2310,217 @@ func _make_circle_light_tex() -> Texture2D:
 			var val := clampf(1.0 - d / max_r, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, val * val))
 	return ImageTexture.create_from_image(img)
+
+
+func _draw_summon_shape(c: CanvasItem, s: Dictionary) -> void:
+	var sp := s.pos as Vector2
+	var sc := s.color as Color
+	var sid := str(s.get("summon_id", ""))
+	if bool(s.glow):
+		c.draw_circle(sp, float(s.light_radius) * 0.42, Color(sc.r, sc.g, sc.b, 0.12))
+	if sid == "lantern_moth" or sid == "candle_homunculus":
+		var flap := 4.0 * sin(sim_elapsed * 18.0 + float(s.uid))
+		var lw := PackedVector2Array([sp, sp + Vector2(-14, -7 + flap), sp + Vector2(-11, 7 - flap)])
+		var rw := PackedVector2Array([sp, sp + Vector2(14, -7 + flap), sp + Vector2(11, 7 - flap)])
+		c.draw_colored_polygon(lw, sc.lightened(0.2))
+		c.draw_colored_polygon(rw, sc.lightened(0.2))
+		c.draw_circle(sp, 5.5, Color("fff6c4"))
+	elif sid in ["abyss_tentacle", "hook_worm", "nameless_tendril"]:
+		var base := sp + Vector2(0, 10)
+		var sway := sin(sim_elapsed * 8.0 + float(s.uid)) * 8.0
+		var mid := sp + Vector2(sway, 0)
+		var tip := sp + Vector2(-sway * 0.8, -14)
+		c.draw_line(base, mid, sc, 6.0)
+		c.draw_line(mid, tip, sc.lightened(0.25), 3.8)
+		c.draw_circle(tip, 3.0, Color("ff7875"))
+	elif sid in ["prism_pylon", "silver_sentinel", "echo_wraith"]:
+		var rot := sim_elapsed * 2.2 + float(s.uid)
+		var pts := PackedVector2Array()
+		for k in 4:
+			pts.append(sp + Vector2.RIGHT.rotated(rot + float(k) * PI * 0.5) * 12.0)
+		c.draw_colored_polygon(pts, sc)
+		c.draw_polyline(pts + PackedVector2Array([pts[0]]), Color.WHITE, 1.5)
+	elif sid in ["coffin_guard", "thorn_golem", "bell_colossus"]:
+		var rect := Rect2(sp - Vector2(11, 12), Vector2(22, 24))
+		c.draw_rect(rect, sc.darkened(0.2))
+		c.draw_rect(rect, Color("e6dccb"), false, 2.0)
+		c.draw_line(sp + Vector2(-6, 0), sp + Vector2(6, 0), Color.WHITE, 1.8)
+		c.draw_line(sp + Vector2(0, -6), sp + Vector2(0, 6), Color.WHITE, 1.8)
+	else:
+		var tri := PackedVector2Array([sp + Vector2(11, 0), sp + Vector2(-9, -7), sp + Vector2(-9, 7)])
+		c.draw_colored_polygon(tri, sc)
+		c.draw_circle(sp + Vector2(4, -2), 1.8, Color("ff5566"))
+	var hratio := clampf(float(s.hp) / maxf(float(s.max_hp), 1.0), 0.0, 1.0)
+	c.draw_rect(Rect2(sp + Vector2(-12, -18), Vector2(24, 3)), Color(0.1, 0.1, 0.14, 0.85))
+	c.draw_rect(Rect2(sp + Vector2(-12, -18), Vector2(24.0 * hratio, 3)), Color("68cc7d"))
+
+
+func _toggle_pause_menu() -> void:
+	paused_menu = not paused_menu
+	if pause_overlay != null:
+		pause_overlay.visible = paused_menu
+
+
+func _build_pause_overlay() -> void:
+	for ch in pause_overlay.get_children():
+		ch.free()
+	var col := Kit.column(10)
+	col.add_child(Kit.label("调查暂停", 26, Color("f0e2c4")))
+	col.add_child(Kit.label("WASD 移动 · 鼠标瞄准 · 左键施法（提灯自动脉动） · Space 无敌帧翻滚 · 战后 Tab 调配槽位", 14, Color("d9d0c2")))
+	col.add_child(Kit.label("5 档畸变速查：0–24 清醒 | 25–49 躁动(+伤速/晃弹) | 50–74 变异(异变1怪/掉血) | 75–99 深度(余怪全异变) | 100% 5秒肉搏清图（第3次即死）", 13, Color("d475ff")))
+	var row := Kit.row(10)
+	var resume_btn := Kit.button("继续战斗 (ESC)", 40)
+	resume_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resume_btn.pressed.connect(_toggle_pause_menu)
+	row.add_child(resume_btn)
+
+	var ms := Kit.meta_node()
+	if ms != null:
+		var m_btn := Kit.button("切换静音", 40)
+		m_btn.pressed.connect(func(): ms.toggle_mute())
+		row.add_child(m_btn)
+
+	var home_btn := Kit.button("放弃并撤回旧屋", 40)
+	home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_btn.pressed.connect(func(): retreat_home.emit())
+	row.add_child(home_btn)
+	col.add_child(row)
+	pause_overlay.add_child(col)
+
+
+func _build_sandbox_bar() -> void:
+	for ch in sandbox_bar.get_children():
+		ch.free()
+	var col := Kit.column(5)
+	var row1 := Kit.row(6)
+	row1.add_child(Kit.badge("走廊试射靶场（不消耗存档）", Color("f2d08b")))
+	for entry in [
+		["旧左轮", "weapon_revolver_old"],
+		["旧煤油提灯", "weapon_kerosene_lamp"],
+		["手摇留声机", "weapon_brass_gramophone"],
+		["活体标本箱", "weapon_living_specimen_box"],
+		["双相棱镜盒", "weapon_biphase_prism"],
+	]:
+		var btn := Kit.button(str(entry[0]), 28)
+		btn.pressed.connect(_sandbox_switch_apparatus.bind(str(entry[1])))
+		row1.add_child(btn)
+	var exit_btn := Kit.button("返回旧屋", 28)
+	exit_btn.pressed.connect(func(): retreat_home.emit())
+	row1.add_child(exit_btn)
+	col.add_child(row1)
+
+	var row2 := Kit.row(6)
+	var b_ab25 := Kit.button("+25% 畸变", 28)
+	b_ab25.pressed.connect(func(): _sandbox_set_ab(25.0, false))
+	var b_ab100 := Kit.button("拉满100%测狂战", 28)
+	b_ab100.pressed.connect(func(): _sandbox_set_ab(100.0, true))
+	var b_ab0 := Kit.button("清零畸变", 28)
+	b_ab0.pressed.connect(func(): _sandbox_set_ab(0.0, true))
+	var b_valve := Kit.button("开关 铅封理智阀(99%)", 28)
+	b_valve.pressed.connect(func(): _sandbox_toggle_relic("pas_lead_seal_valve"))
+	var b_god := Kit.button("开关 外神之肉(堕落)", 28)
+	b_god.pressed.connect(func(): _sandbox_toggle_relic("pas_outer_god_flesh"))
+	var b_spawn := Kit.button("刷新测试怪群", 28)
+	b_spawn.pressed.connect(_sandbox_respawn_targets)
+	for b in [b_ab25, b_ab100, b_ab0, b_valve, b_god, b_spawn]:
+		row2.add_child(b)
+	col.add_child(row2)
+	sandbox_bar.add_child(col)
+
+
+func _sandbox_switch_apparatus(wid: String) -> void:
+	if flow == null:
+		return
+	flow.phase = "prep"
+	flow.equip_new_weapon(wid)
+	flow.chain.clear()
+	flow.owned_links.clear()
+	var demo_links := ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"]
+	if wid == "weapon_living_specimen_box":
+		demo_links = ["link_amber_bell", "link_dark_tide_core", "link_burnt_page", "link_redirect_gear"]
+	elif wid == "weapon_biphase_prism":
+		demo_links = ["link_mirror_shard", "link_burnt_page", "link_chapel_clasp", "link_void_conduit", "link_dark_inkstone", "link_black_tape", "link_redirect_gear", "link_salt_needle"]
+	elif wid == "weapon_brass_gramophone":
+		demo_links = ["link_burnt_page", "link_redirect_gear", "link_salt_needle", "link_amber_bell"]
+	for lid in demo_links:
+		flow.equip_link(flow._add_link(lid))
+	flow.phase = "battle"
+	summons.clear()
+	player_bullets.clear()
+	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	_show_toast("靶场已切换为：%s" % str(flow.current_weapon().get("name", "")), Color("f2d08b"))
+	_sync_visuals()
+
+
+func _sandbox_set_ab(val: float, is_abs: bool) -> void:
+	if is_abs:
+		aberration.berserk_active = false
+		aberration.value = clampf(val, 0.0, 99.0 if aberration.cap_locked_99 else 100.0)
+		if aberration.value >= 100.0:
+			var ev := aberration.add_aberration(1.0, true)
+			_handle_aberration_events(ev)
+			if aberration.overdrive_count == 0:
+				aberration.overdrive_count = 1
+				aberration.berserk_active = true
+				aberration.berserk_timer = 5.0
+				_handle_aberration_events({"entered_berserk": true})
+	else:
+		var ev2 := aberration.add_aberration(val, true)
+		_handle_aberration_events(ev2)
+	_sync_visuals()
+
+
+func _sandbox_toggle_relic(pid: String) -> void:
+	if flow == null:
+		return
+	flow.phase = "prep"
+	var existing_uid := ""
+	for uid in flow.equipped_passives:
+		if flow._passive_id(uid) == pid:
+			existing_uid = uid
+			break
+	if existing_uid != "":
+		flow.toggle_passive(existing_uid)
+		if pid == "pas_outer_god_flesh":
+			flow.fallen_god_mode = false
+			aberration.fallen_god = false
+			aberration.berserk_active = false
+			aberration.value = 0.0
+			aberration.sanity_eyes = 3
+		elif pid == "pas_lead_seal_valve":
+			aberration.cap_locked_99 = false
+	else:
+		var new_uid := flow._add_passive(pid)
+		flow.toggle_passive(new_uid)
+		if pid == "pas_outer_god_flesh":
+			flow.fallen_god_mode = true
+			aberration.configure_from_run(0, 0, 0.0, false, true)
+		elif pid == "pas_lead_seal_valve":
+			aberration.cap_locked_99 = true
+	flow.phase = "battle"
+	if canvas_mod != null:
+		canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("282d3e")
+	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	_sync_visuals()
+
+
+func _sandbox_respawn_targets() -> void:
+	if flow == null:
+		return
+	for uid in enemy_sprites.keys():
+		var sp = enemy_sprites[uid]
+		if sp != null and is_instance_valid(sp):
+			(sp as Node).queue_free()
+	enemy_sprites.clear()
+	enemies.clear()
+	enemy_bullets.clear()
+	poison_pools.clear()
+	aberration.reset_room_flags()
+	room_cleared = false
+	var target_ids := ["enemy_mold_guest", "enemy_hall_shadow", "enemy_pantry_thing", "enemy_side_aisle"]
+	for idx in target_ids.size():
+		var ed := flow.db.enemy(target_ids[idx])
+		var pos := Vector2(rng.randf_range(640.0, 980.0), 180.0 + float(idx) * 115.0)
+		_spawn_enemy_unit(ed, pos, false)
+	_show_toast("已刷新 4 名测试目标（含护盾怪与暗影潜行怪）", Color("68cc7d"))
+	_sync_visuals()

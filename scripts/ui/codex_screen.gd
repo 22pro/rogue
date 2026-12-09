@@ -145,6 +145,10 @@ func _fill_weapons(host: VBoxContainer, db: Content, ms: Node) -> void:
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(4)
 		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		var atype := str(w.get("apparatus_type", ""))
+		if GlossaryScript.APPARATUS_INFO.has(atype):
+			var ad: Dictionary = GlossaryScript.APPARATUS_INFO[atype]
+			b_row.add_child(Kit.badge(str(ad.name), Color(str(ad.color))))
 		b_row.add_child(Kit.badge("%d 槽" % int(w.get("link_slots", 4)), Color("e6c98a")))
 		if bool(w.get("slot_locked", false)):
 			b_row.add_child(Kit.badge("限槽", Color("ff7875")))
@@ -186,6 +190,11 @@ func _fill_items(host: VBoxContainer, items: Array, cat: String, ms: Node, is_li
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(4)
 		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		if is_link:
+			var sk := str(item.get("spell_kind", ""))
+			if GlossaryScript.SPELL_KIND_INFO.has(sk):
+				var skd: Dictionary = GlossaryScript.SPELL_KIND_INFO[sk]
+				b_row.add_child(Kit.badge(str(skd.name), Color(str(skd.color))))
 		if seen:
 			b_row.add_child(Kit.badge("已记录", Color("68cc7d")))
 		t_col.add_child(b_row)
@@ -193,7 +202,8 @@ func _fill_items(host: VBoxContainer, items: Array, cat: String, ms: Node, is_li
 		head.add_child(t_col)
 		col.add_child(head)
 		col.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-		col.add_child(Kit.label(str(item.get("effect_text", "")), 14, Color("f3ecdf")))
+		var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if is_link else str(item.get("effect_text", ""))
+		col.add_child(Kit.label(desc_txt, 14, Color("f3ecdf")))
 		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("b7ad9e")))
 		card.add_child(col)
 		grid.add_child(card)
@@ -237,9 +247,23 @@ func _fill_enemies_and_fusions(host: VBoxContainer, db: Content, ms: Node) -> vo
 		t_col.add_child(Kit.label(str(e.get("name", "")), 17, Color("f0e2c4")))
 		head.add_child(t_col)
 		col.add_child(head)
-		col.add_child(Kit.label("生命 %d · 伤 %d · 间隔 %s · 甲 %d" % [
-			int(e.get("hp", 0)), int(e.get("damage", 0)),
-			Kit.seconds(float(e.get("attack_interval", 1.0))), int(e.get("armor", 0)),
+		var ai_names := {
+			"melee_lunge": "扑击",
+			"line_charge": "红线冲锋",
+			"fan_shot": "扇形弹幕",
+			"ring_shot": "环形弹幕",
+			"homing_orb": "追踪紫球",
+			"poison_pool": "腐化毒池",
+			"shield_guard": "方向护盾",
+			"summoner": "召唤增援",
+			"death_split": "亡语分裂",
+			"dark_stalker": "暗影潜行",
+		}
+		var ai_lbl := str(ai_names.get(str(e.get("ai_pattern", "")), ""))
+		col.add_child(Kit.label("动作血量 %d · 触伤 %d · 模式：%s" % [
+			int(e.get("action_hp", e.get("hp", 0))),
+			int(e.get("contact_damage", e.get("damage", 0))),
+			ai_lbl,
 		], 13, Color("e8dfd0")))
 		col.add_child(Kit.label(str(e.get("special_text", "")), 13, Color("b7ad9e")))
 		card.add_child(col)

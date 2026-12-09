@@ -143,7 +143,7 @@ static func compile(
 		"disposable_proc_summons": [],
 		"dash_triggers": [],
 		"triggered_fusions": active_fusions,
-		"summon_floor_per_unit": 4.5 if atype == "specimen_box" else 0.0,
+		"summon_floor_per_unit": 3.5 if atype == "specimen_box" else 0.0,
 		"sixth_shot_bonus": atype == "revolver",
 	}
 
@@ -239,8 +239,8 @@ static func _compile_specimen(plan: Dictionary, chain_defs: Array, gctx: Diction
 	var payloads: Array = []
 	for p in linear.projectiles:
 		var pd: Dictionary = p.duplicate(true)
-		# Inherited payload scales at 0.40x and fires on summon's 1.3s independent cooldown!
-		pd["damage"] = maxf(float(pd.damage) * 0.40, 4.0)
+		# Inherited payload scales at 0.32x and fires on summon's 1.3s independent cooldown!
+		pd["damage"] = maxf(float(pd.damage) * 0.32, 3.5)
 		pd["is_summon_payload"] = true
 		payloads.append(pd)
 	plan["direct_fire_blocked"] = true

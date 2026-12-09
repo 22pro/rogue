@@ -121,9 +121,22 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 	u["facing"] = dir
 
 	var pat := str(u.ai_pattern)
-	if bool(u.is_boss) and float(u.hp) <= float(u.max_hp) * 0.55 and str(u.secondary_pattern) != "":
-		if bool(u.pattern_toggle):
-			pat = str(u.secondary_pattern)
+	var use_sec := false
+	if str(u.secondary_pattern) != "":
+		if bool(u.is_boss) and float(u.hp) <= float(u.max_hp) * 0.60 and bool(u.pattern_toggle):
+			use_sec = true
+		elif (bool(u.is_elite) or bool(u.is_aberration)) and bool(u.pattern_toggle):
+			use_sec = true
+	if use_sec:
+		pat = str(u.secondary_pattern)
+		var eid := str(u.id)
+		if bool(u.is_boss):
+			if eid == "boss_floor1_stage10":
+				pat = "boss_key_spiral"
+			elif eid == "boss_long_table_master":
+				pat = "boss_table_tide"
+			elif eid == "boss_seated_below" or eid.begins_with("outer_god_"):
+				pat = "boss_abyss_gaze"
 
 	var spd := float(u.move_speed) * (1.0 - float(u.slow_ratio))
 	if pat == "dark_stalker":
@@ -225,6 +238,28 @@ static func _trigger_pattern(u: Dictionary, pat: String, player_pos: Vector2, di
 			if dist < 240.0:
 				arena.spawn_enemy_bullet(u.pos, dir, float(u.bullet_speed) * 1.05, int(u.bullet_damage), Color("ff6e66"), false)
 			u["cd_timer"] = 1.95 * mutated_mul
+		"boss_key_spiral":
+			var base_a2 := dir.angle()
+			for arm in 6:
+				var ang := base_a2 + TAU * float(arm) / 6.0
+				arena.spawn_enemy_bullet(u.pos, Vector2.RIGHT.rotated(ang), float(u.bullet_speed) * 0.92, int(u.bullet_damage) + 2, Color("ffd369"), false)
+				arena.spawn_enemy_bullet(u.pos, Vector2.RIGHT.rotated(ang + 0.22), float(u.bullet_speed) * 0.78, int(u.bullet_damage), Color("ff9e5e"), false)
+			u["cd_timer"] = 1.65
+		"boss_table_tide":
+			var perp := Vector2(-dir.y, dir.x)
+			for off in [-95.0, 0.0, 95.0]:
+				arena.spawn_poison_pool(player_pos + perp * float(off), 64.0, maxi(int(u.bullet_damage) - 1, 6))
+			for j in 5:
+				var f := (float(j) / 4.0) - 0.5
+				arena.spawn_enemy_bullet(u.pos, dir.rotated(f * 0.85), float(u.bullet_speed), int(u.bullet_damage), Color("88d86b"), false)
+			u["cd_timer"] = 2.6
+		"boss_abyss_gaze":
+			u["windup_kind"] = "laser"
+			u["windup_timer"] = 0.75
+			u["charge_dir"] = dir
+			u["teleg_from"] = u.pos
+			u["teleg_to"] = (u.pos as Vector2) + dir * 720.0
+			u["cd_timer"] = 2.7
 
 
 static func _fire_windup(u: Dictionary, _player_pos: Vector2, arena: Object) -> void:
@@ -234,6 +269,12 @@ static func _fire_windup(u: Dictionary, _player_pos: Vector2, arena: Object) -> 
 		u["charge_timer"] = 0.24
 	elif kind == "charge":
 		u["charge_timer"] = 0.42
+	elif kind == "laser":
+		var bdir := (u.charge_dir as Vector2).normalized()
+		if arena.has_method("spawn_laser_beam"):
+			arena.spawn_laser_beam(u.pos as Vector2, bdir, 720.0, int(u.bullet_damage) + 5)
+		u["teleg_from"] = Vector2.ZERO
+		u["teleg_to"] = Vector2.ZERO
 	elif kind == "pool":
 		arena.spawn_poison_pool(u.teleg_to as Vector2, float(u.teleg_circle_radius), maxi(int(u.bullet_damage) - 2, 4))
 		u["teleg_circle_radius"] = 0.0

@@ -847,6 +847,24 @@ func choose_reward_room_option(option: String) -> bool:
 			coins += gain
 			reward_room_note = "撬开暗柜，搜出 +%d 枚旧铜币。" % gain
 			return true
+		"flesh_altar":
+			max_hp_penalty_ratio = clampf(max_hp_penalty_ratio + 0.15, 0.0, 0.75)
+			hp = mini(hp, max_hp())
+			reward_room_mode = "passive"
+			passive_choices = []
+			var lead_v := db.passive("pas_lead_seal_valve")
+			var god_f := db.passive("pas_outer_god_flesh")
+			var bile := db.passive("pas_whispering_bile")
+			if not lead_v.is_empty():
+				passive_choices.append(lead_v)
+			if floor >= 2 and not god_f.is_empty():
+				passive_choices.append(god_f)
+			if not bile.is_empty():
+				passive_choices.append(bile)
+			if passive_choices.is_empty():
+				passive_choices = _roll_passives("orange")
+			reward_room_note = "你向墙缝中的肉块献出 15% 生命上限，深渊遗物正从裂缝渗出…"
+			return true
 	return false
 
 
@@ -872,10 +890,12 @@ func pick_room_reward(id: String) -> bool:
 	elif reward_room_mode == "passive":
 		if not _choice_has(passive_choices, id):
 			return false
-		_try_equip_passive(_add_passive(id))
+		var p_uid := _add_passive(id)
+		if not _try_equip_passive(p_uid) and id == "pas_outer_god_flesh":
+			fallen_god_mode = true
 		passive_choices = []
 		reward_room_mode = "done"
-		reward_room_note = "已收下被动遗物。"
+		reward_room_note = "已收下「外神之肉」：全身彻底异变，余下常规器物皆成虚无。" if id == "pas_outer_god_flesh" else "已收下被动遗物。"
 		return true
 	return false
 
