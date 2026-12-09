@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ContentScript = preload("res://scripts/content.gd")
+const ItemArtScript = preload("res://scripts/ui/item_art.gd")
 const SPRITE_DIR := "res://assets/sprites/"
 const ICON_DIR := "res://assets/icons/"
 
@@ -113,6 +114,7 @@ static func button(text: String, min_height := 42) -> Button:
 	var node := Button.new()
 	node.text = text
 	node.custom_minimum_size = Vector2(0, min_height)
+	node.focus_mode = Control.FOCUS_NONE
 	node.pressed.connect(func(): play_sfx("click"))
 	return node
 
@@ -244,25 +246,25 @@ static func icon_from_candidates(candidates: PackedStringArray, color: Color, si
 
 
 static func empty_slot_swatch(size := 36) -> Control:
-	return _make_swatch(Color("3a4158"), size, "空", true)
+	return _make_texture_box(ItemArtScript.empty_slot_texture(), Color("3a4158"), size)
 
 
 static func weapon_icon(weapon: Dictionary, size := 56) -> Control:
 	var r := str(weapon.get("rarity", "white"))
-	var glyph := str(weapon.get("glyph", "武"))
-	return icon_from_candidates(ContentScript.icon_candidates(weapon), rarity_color(r), size, glyph)
+	var tex := ItemArtScript.texture_for(weapon, "weapon")
+	return _make_texture_box(tex, rarity_color(r), size)
 
 
 static func link_swatch(item: Dictionary, size := 36) -> Control:
 	var r := str(item.get("rarity", "white"))
-	var glyph := str(item.get("glyph", "连"))
-	return icon_from_candidates(ContentScript.icon_candidates(item), rarity_color(r), size, glyph)
+	var tex := ItemArtScript.texture_for(item, "link")
+	return _make_texture_box(tex, rarity_color(r), size)
 
 
 static func passive_swatch(item: Dictionary, size := 36) -> Control:
 	var r := str(item.get("rarity", "white"))
-	var glyph := str(item.get("glyph", "被"))
-	return icon_from_candidates(ContentScript.icon_candidates(item), passive_color(r), size, glyph)
+	var tex := ItemArtScript.texture_for(item, "passive")
+	return _make_texture_box(tex, passive_color(r), size)
 
 
 static func rarity_name(rarity: String) -> String:

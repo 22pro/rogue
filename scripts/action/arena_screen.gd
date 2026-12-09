@@ -9,7 +9,7 @@ signal retreat_home
 
 const ARENA_W := 1280.0
 const ARENA_H := 720.0
-const FLOOR_RECT := Rect2(68.0, 114.0, 1144.0, 522.0)
+const FLOOR_RECT := Rect2(68.0, 154.0, 1124.0, 486.0)
 
 var flow: RunFlow
 var compiled := {}
@@ -70,6 +70,17 @@ var overdrive_survived_msg := ""
 var sim_elapsed := 0.0
 var sandbox_mode := false
 var paused_menu := false
+var _room_rewards_applied := false
+var _no_spell_warn_cd := 0.0
+var _door_unlock_grace := 0.0
+var _slot_strip_sig := ""
+var _passive_rail_sig := ""
+
+# In-room chest & walkable route doors
+var chest_state := "none" # "none" | "closed" | "opened"
+var chest_pos := Vector2(640.0, 385.0)
+var room_doors: Array = []
+var chosen_door: Dictionary = {}
 
 # Input simulation overrides (used both by real input and headless tests)
 var sim_move_input := Vector2.ZERO
@@ -93,6 +104,7 @@ var enemy_sprites := {}
 var fx_layer: Node2D
 
 # HUD Nodes
+var hud_root: Control
 var hp_bar: ProgressBar
 var hp_lbl: Label
 var armor_lbl: Label
@@ -101,12 +113,18 @@ var ab_fill_style: StyleBoxFlat
 var ab_lbl: Label
 var eyes_row: HBoxContainer
 var wave_lbl: Label
+var coins_lbl: Label
+var slot_strip_panel: PanelContainer
+var slot_strip_row: HBoxContainer
+var passive_rail: VBoxContainer
 var boss_bar_wrap: Control
 var boss_bar: ProgressBar
 var boss_lbl: Label
 var berserk_banner: Label
 var bottom_bar: Label
-var clear_overlay: PanelContainer
+var clear_banner: PanelContainer
+var clear_banner_lbl: Label
+var reward_modal: PanelContainer
 var loadout_holder: PanelContainer
 var pause_overlay: PanelContainer
 var sandbox_bar: PanelContainer
@@ -220,6 +238,15 @@ func _init_combat_state() -> void:
 	float_texts.clear()
 	waves.clear()
 	paused_menu = false
+	show_loadout_drawer = false
+	_room_rewards_applied = false
+	_no_spell_warn_cd = 0.0
+	_door_unlock_grace = 0.0
+	_slot_strip_sig = ""
+	_passive_rail_sig = ""
+	chest_state = "none"
+	room_doors.clear()
+	chosen_door = {}
 	room_cleared = false
 	battle_over = false
 	battle_won = false
@@ -254,7 +281,7 @@ func _init_combat_state() -> void:
 	if flow != null:
 		compiled = SpellCompiler.compile(
 			flow.current_weapon(),
-			flow.chain_defs(),
+			flow.chain_slot_defs(),
 			flow.equipped_passive_defs(),
 			flow.bonus_damage(),
 			flow.db.fusions,
@@ -489,8 +516,11 @@ func _process(delta: float) -> void:
 		toast_timer = maxf(toast_timer - dt, 0.0)
 		if toast_timer <= 0.0 and status_toast != null:
 			status_toast.visible = false
+	if _no_spell_warn_cd > 0.0:
+		_no_spell_warn_cd = maxf(_no_spell_warn_cd - dt, 0.0)
 
-	if paused_menu:
+	var modal_open := reward_modal != null and reward_modal.visible
+	if paused_menu or show_loadout_drawer or modal_open:
 		return
 
 	if battle_over:
@@ -502,8 +532,19 @@ func _process(delta: float) -> void:
 
 	if room_cleared:
 		canvas_mod.color = canvas_mod.color.lerp(Color.WHITE, minf(dt * 4.0, 1.0))
+		_read_live_input()
+		player_vel = sim_move_input * (238.0 * aberration.speed_mul())
+		player_pos = _resolve_circle_pillars(_clamp_to_floor(player_pos + player_vel * dt, 16.0), 16.0)
 		_step_pickups(dt, true)
 		_step_fx(dt)
+		if _door_unlock_grace > 0.0:
+			_door_unlock_grace = maxf(_door_unlock_grace - dt, 0.0)
+		elif chest_state == "opened" and sim_move_input.length_squared() > 0.05 and not sandbox_mode:
+			for d in room_doors:
+				var drect: Rect2 = d.get("rect", Rect2())
+				if drect.grow(8.0).has_point(player_pos):
+					_try_enter_door(d)
+					break
 		_sync_visuals()
 		return
 
@@ -512,21 +553,119 @@ func _process(delta: float) -> void:
 	_sync_visuals()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if headless_mode or battle_over:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
-		if ke.keycode == KEY_ESCAPE and not room_cleared:
-			_toggle_pause_menu()
-		elif paused_menu:
+		if ke.keycode == KEY_TAB and not sandbox_mode:
+			get_viewport().set_input_as_handled()
+			if reward_modal != null and reward_modal.visible:
+				return
+			_toggle_loadout_drawer()
+			return
+		elif ke.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if show_loadout_drawer:
+				_toggle_loadout_drawer()
+			elif reward_modal != null and reward_modal.visible:
+				reward_modal.visible = false
+			else:
+				_toggle_pause_menu()
+			return
+		elif paused_menu or show_loadout_drawer or (reward_modal != null and reward_modal.visible):
+			return
+		elif ke.keycode == KEY_Q:
+			get_viewport().set_input_as_handled()
+			_swap_live_weapon()
+			return
+		elif ke.keycode == KEY_1:
+			_switch_live_weapon_idx(0)
+			return
+		elif ke.keycode == KEY_2:
+			_switch_live_weapon_idx(1)
 			return
 		elif ke.keycode == KEY_SPACE and not room_cleared:
+			get_viewport().set_input_as_handled()
 			_try_dash()
-		elif ke.keycode == KEY_TAB and room_cleared and not sandbox_mode:
-			_toggle_loadout_drawer()
+			return
 		elif (ke.keycode == KEY_E or ke.keycode == KEY_ENTER) and room_cleared and not sandbox_mode:
-			_complete_room_and_advance()
+			get_viewport().set_input_as_handled()
+			_handle_interact_key()
+			return
+	elif event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and room_cleared and not sandbox_mode:
+			if paused_menu or show_loadout_drawer or (reward_modal != null and reward_modal.visible):
+				return
+			var wpos := _screen_to_world(mb.position)
+			if chest_state == "closed" and wpos.distance_to(chest_pos) <= 44.0:
+				get_viewport().set_input_as_handled()
+				_open_room_chest()
+				return
+			for d in room_doors:
+				var drect: Rect2 = d.get("rect", Rect2())
+				if drect.grow(10.0).has_point(wpos):
+					get_viewport().set_input_as_handled()
+					_try_enter_door(d)
+					return
+
+
+func _screen_to_world(pos: Vector2) -> Vector2:
+	var sx := ARENA_W / maxf(size.x, 1.0)
+	var sy := ARENA_H / maxf(size.y, 1.0)
+	return Vector2(pos.x * sx, pos.y * sy)
+
+
+func _swap_live_weapon() -> void:
+	if flow == null or aberration.berserk_active or aberration.fallen_god:
+		return
+	if flow.swap_active_weapon():
+		_recompile_live_loadout()
+		_show_toast("已切换载匣：%s" % str(flow.current_weapon().get("name", "")), Color("a8d8ff"))
+
+
+func _switch_live_weapon_idx(idx: int) -> void:
+	if flow == null or aberration.berserk_active or aberration.fallen_god:
+		return
+	if flow.switch_weapon_slot(idx):
+		_recompile_live_loadout()
+		_show_toast("已切换载匣：%s" % str(flow.current_weapon().get("name", "")), Color("a8d8ff"))
+
+
+func _recompile_live_loadout() -> void:
+	if flow == null:
+		return
+	compiled = SpellCompiler.compile(
+		flow.current_weapon(),
+		flow.chain_slot_defs(),
+		flow.equipped_passive_defs(),
+		flow.bonus_damage(),
+		flow.db.fusions,
+		aberration.fallen_god,
+		flow.action_compile_context()
+	)
+	_slot_strip_sig = ""
+	_passive_rail_sig = ""
+	_sync_visuals()
+
+
+func _handle_interact_key() -> void:
+	if chest_state == "closed" and player_pos.distance_to(chest_pos) <= 105.0:
+		_open_room_chest()
+		return
+	var best_d := {}
+	var best_dist := 125.0
+	for d in room_doors:
+		var dp: Vector2 = d.get("pos", Vector2.ZERO)
+		var dist := player_pos.distance_to(dp)
+		if dist <= best_dist:
+			best_dist = dist
+			best_d = d
+	if not best_d.is_empty():
+		_try_enter_door(best_d)
+	elif chest_state == "closed":
+		_open_room_chest()
 
 
 func _read_live_input() -> void:
@@ -771,6 +910,12 @@ func _update_light_exposure() -> void:
 func _perform_attack() -> void:
 	if aberration.berserk_active or aberration.fallen_god:
 		_perform_berserk_melee()
+		return
+	if not bool(compiled.get("has_playable_spell", false)):
+		fire_cd = 0.25
+		if _no_spell_warn_cd <= 0.0 and not headless_mode:
+			_no_spell_warn_cd = 1.4
+			_show_toast("载匣内未装入攻击或召唤术式（按 Tab 装入法术）", Color("ff7875"))
 		return
 
 	var base_cd := float(compiled.get("interval", 0.8)) / aberration.speed_mul()
@@ -1500,11 +1645,86 @@ func _on_all_waves_cleared() -> void:
 	if flow != null:
 		max_hp_val = flow.effective_max_hp(aberration.max_hp_penalty_ratio)
 		hp = minf(hp, float(max_hp_val))
+		if not sandbox_mode and not _room_rewards_applied:
+			_collect_all_pickups_now()
+			_room_rewards_applied = true
+			flow.apply_action_battle_result(build_report(true))
+		_setup_in_room_chest_and_doors()
 	if not headless_mode:
 		Kit.play_sfx("victory")
-		if clear_overlay != null:
-			_refresh_clear_overlay()
-			clear_overlay.visible = true
+		if canvas_mod != null:
+			canvas_mod.color = Color.WHITE
+		_refresh_clear_banner()
+		if clear_banner != null:
+			clear_banner.visible = not sandbox_mode
+
+
+func _collect_all_pickups_now() -> void:
+	for pk in pickups:
+		if str(pk.kind) == "coin":
+			room_coins_earned += int(pk.amount)
+		elif str(pk.kind) == "blood_orb":
+			hp = minf(hp + float(int(pk.amount)), float(max_hp_val))
+	pickups.clear()
+
+
+func _setup_in_room_chest_and_doors() -> void:
+	if flow == null or sandbox_mode:
+		chest_state = "none"
+		room_doors.clear()
+		return
+	chest_pos = Vector2(640.0, 385.0)
+	if flow.phase in ["reward_link", "reward_passive", "reward_weapon"]:
+		chest_state = "closed"
+	else:
+		chest_state = "opened"
+	var raw_doors := flow.prepare_room_clear_doors()
+	room_doors.clear()
+	var count := raw_doors.size()
+	for i in count:
+		var d: Dictionary = (raw_doors[i] as Dictionary).duplicate(true)
+		var cy := 380.0 if count == 1 else (275.0 if i == 0 else 485.0)
+		var pos := Vector2(FLOOR_RECT.end.x - 34.0, cy)
+		d["pos"] = pos
+		d["rect"] = Rect2(pos - Vector2(32.0, 50.0), Vector2(64.0, 100.0))
+		room_doors.append(d)
+	_door_unlock_grace = 0.45
+
+
+func _open_room_chest() -> void:
+	if not room_cleared or flow == null or chest_state != "closed":
+		return
+	Kit.play_sfx("reward")
+	_refresh_reward_modal()
+	if reward_modal != null:
+		reward_modal.visible = true
+
+
+func _try_enter_door(door: Dictionary) -> void:
+	if not room_cleared or emit_sent or sandbox_mode:
+		return
+	if chest_state == "closed":
+		_show_toast("请先靠近或点击开启房间中央的战利品箱！", Color("f2d08b"))
+		return
+	chosen_door = door.duplicate(true)
+	_complete_room_and_advance()
+
+
+func force_clear_room_for_shot() -> void:
+	for uid in enemy_sprites.keys():
+		var sp = enemy_sprites[uid]
+		if sp != null and is_instance_valid(sp):
+			(sp as Node).queue_free()
+	enemy_sprites.clear()
+	enemies.clear()
+	pending_spawns.clear()
+	_on_all_waves_cleared()
+	_sync_visuals()
+
+
+func open_tab_loadout() -> void:
+	if not show_loadout_drawer:
+		_toggle_loadout_drawer()
 
 
 func _trigger_defeat(reason: String) -> void:
@@ -1521,20 +1741,15 @@ func _trigger_defeat(reason: String) -> void:
 func _complete_room_and_advance() -> void:
 	if not room_cleared or emit_sent:
 		return
-	for pk in pickups:
-		if str(pk.kind) == "coin":
-			room_coins_earned += int(pk.amount)
-		elif str(pk.kind) == "blood_orb":
-			hp = minf(hp + float(int(pk.amount)), float(max_hp_val))
-	pickups.clear()
+	_collect_all_pickups_now()
 	battle_over = true
 	battle_won = true
 	_emit_finish_if_ready()
 
 
-func build_report() -> Dictionary:
+func build_report(force_win := false) -> Dictionary:
 	return {
-		"win": battle_won,
+		"win": true if force_win else battle_won,
 		"player_hp": int(round(hp)),
 		"sanity_eyes": aberration.sanity_eyes,
 		"overdrive_count": aberration.overdrive_count,
@@ -1544,6 +1759,8 @@ func build_report() -> Dictionary:
 		"mutated_kills": mutated_kills,
 		"fallen_god": aberration.fallen_god,
 		"overdrive_note": overdrive_survived_msg,
+		"rewards_applied": _room_rewards_applied,
+		"chosen_door": chosen_door,
 	}
 
 
@@ -1847,6 +2064,46 @@ func _draw_world_fx(c: CanvasItem) -> void:
 			c.draw_circle(ppos, 5.0, Color("ff4f5e"))
 			c.draw_circle(ppos + Vector2(-1.5, -1.5), 1.6, Color("ffd0d6"))
 
+	# In-room post-clear Loot Chest & Walkable Route Doors
+	if room_cleared and not sandbox_mode:
+		if chest_state != "none":
+			var is_closed := chest_state == "closed"
+			var ch_rect := Rect2(chest_pos - Vector2(22, 16), Vector2(44, 32))
+			if is_closed:
+				var pulse_r := 30.0 + sin(sim_elapsed * 4.5) * 4.0
+				c.draw_circle(chest_pos, pulse_r, Color(0.95, 0.82, 0.42, 0.16))
+				c.draw_rect(ch_rect, Color("6e4b28"))
+				c.draw_rect(Rect2(chest_pos - Vector2(22, 16), Vector2(44, 11)), Color("8a6136"))
+				c.draw_rect(ch_rect, Color("f2d08b"), false, 2.2)
+				c.draw_rect(Rect2(chest_pos - Vector2(4, -5), Vector2(8, 10)), Color("ffe79e"))
+				c.draw_string(fnt, chest_pos + Vector2(-86, -26), "战利品箱 (E/点击开启)", HORIZONTAL_ALIGNMENT_CENTER, 172, 14, Color("ffe79e"))
+			else:
+				c.draw_rect(ch_rect, Color("382a1e"))
+				c.draw_rect(ch_rect, Color("7d6f5d"), false, 1.5)
+				c.draw_string(fnt, chest_pos + Vector2(-42, -22), "已开启", HORIZONTAL_ALIGNMENT_CENTER, 84, 12, Color("9e9588"))
+
+		for d in room_doors:
+			var dpos := d.get("pos", Vector2.ZERO) as Vector2
+			var drect := d.get("rect", Rect2()) as Rect2
+			var dcol := Color(str(d.get("color", "f2d08b")))
+			var unlocked := chest_state != "closed"
+			var fill_col := dcol.lerp(Color("12151f"), 0.58 if unlocked else 0.80)
+			var edge_col := dcol.lightened(0.15) if unlocked else dcol.lerp(Color("6c7592"), 0.45)
+			if unlocked:
+				c.draw_circle(dpos, 52.0, Color(dcol.r, dcol.g, dcol.b, 0.18))
+			c.draw_rect(drect, fill_col)
+			c.draw_rect(drect, edge_col, false, 2.8 if unlocked else 1.8)
+			c.draw_rect(drect.grow(-8.0), Color(dcol.r, dcol.g, dcol.b, 0.35 if unlocked else 0.14))
+			var lbl_txt := str(d.get("label", "下一间"))
+			var sub_txt := str(d.get("sub", "")) if unlocked else "开宝箱后解锁"
+			# High-contrast label plate beside the door
+			var plate_rect := Rect2(dpos + Vector2(-148, -24), Vector2(108, 48))
+			c.draw_rect(plate_rect, Color(0.05, 0.07, 0.12, 0.88))
+			c.draw_rect(plate_rect, edge_col, false, 1.4)
+			c.draw_string(fnt, dpos + Vector2(-144, -4), lbl_txt, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, edge_col.lightened(0.40))
+			c.draw_string(fnt, dpos + Vector2(-144, 15), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 100, 12, Color("f6efe2") if unlocked else Color("e6c98a"))
+			c.draw_string(fnt, dpos + Vector2(-18, 6), "→", HORIZONTAL_ALIGNMENT_CENTER, 36, 22, edge_col.lightened(0.4))
+
 	# Dash afterimages
 	for da in dash_afterimages:
 		var du := clampf(float(da.timer) / maxf(float(da.max_timer), 0.01), 0.0, 1.0)
@@ -1984,31 +2241,39 @@ func _build_hud() -> void:
 	vignette_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(vignette_layer)
 
-	var hud_root := Control.new()
+	hud_root = Control.new()
 	hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud_root)
 
-	# Top-left player & 5-tier aberration card
+	# Top-left player, coins, 5-tier aberration & clickable live slot-chain strip
 	var tl_panel := Kit.card(false, "")
-	tl_panel.position = Vector2(14, 10)
-	tl_panel.custom_minimum_size = Vector2(360, 0)
+	tl_panel.position = Vector2(12, 8)
+	tl_panel.custom_minimum_size = Vector2(366, 0)
 	tl_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tl_col := Kit.column(4)
+	var tl_st := tl_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if tl_st != null:
+		tl_st.content_margin_top = 5
+		tl_st.content_margin_bottom = 5
+	var tl_col := Kit.column(3)
 	tl_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var row1 := Kit.row(8)
-	hp_lbl = Kit.label_fit("生命 100/100", 14, Color("7dba8a"))
-	armor_lbl = Kit.label_fit("护甲 0", 14, Color("9cc4ff"))
-	wave_lbl = Kit.label_fit("波次 1/1", 13, Color("e6c98a"))
+	var row1 := Kit.row(6)
+	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_lbl = Kit.label_fit("生命 100/100", 13, Color("7dba8a"))
+	armor_lbl = Kit.label_fit("甲 0", 13, Color("9cc4ff"))
+	coins_lbl = Kit.label_fit("币 15", 13, Color("ffd369"))
+	wave_lbl = Kit.label_fit("波 1/1", 12, Color("e6c98a"))
 	row1.add_child(hp_lbl)
 	row1.add_child(armor_lbl)
+	row1.add_child(coins_lbl)
 	row1.add_child(wave_lbl)
 	tl_col.add_child(row1)
 
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(340, 13)
+	hp_bar.custom_minimum_size = Vector2(348, 11)
 	hp_bar.show_percentage = false
+	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hp_bg := StyleBoxFlat.new()
 	hp_bg.bg_color = Color("161a26")
 	hp_bg.border_color = Color("3a4766")
@@ -2022,19 +2287,22 @@ func _build_hud() -> void:
 	tl_col.add_child(hp_bar)
 
 	var ab_row := Kit.row(8)
-	ab_lbl = Kit.label_fit("畸变 0% · 清醒", 13, Color("f0e2c4"))
+	ab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ab_lbl = Kit.label_fit("畸变 0% · 清醒", 12, Color("f0e2c4"))
 	ab_row.add_child(ab_lbl)
 	eyes_row = Kit.row(4)
+	eyes_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ab_row.add_child(eyes_row)
 	tl_col.add_child(ab_row)
 
 	var ab_wrap := Control.new()
-	ab_wrap.custom_minimum_size = Vector2(340, 15)
+	ab_wrap.custom_minimum_size = Vector2(348, 12)
 	ab_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ab_bar = ProgressBar.new()
 	ab_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ab_bar.max_value = 100.0
 	ab_bar.show_percentage = false
+	ab_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ab_bg := StyleBoxFlat.new()
 	ab_bg.bg_color = Color("151220")
 	ab_bg.border_color = Color("4b3e68")
@@ -2049,14 +2317,42 @@ func _build_hud() -> void:
 	for pct in [0.25, 0.50, 0.75]:
 		var tick := ColorRect.new()
 		tick.color = Color(0.95, 0.90, 0.80, 0.55)
-		tick.position = Vector2(340.0 * float(pct) - 1.0, 1.0)
-		tick.size = Vector2(2.0, 13.0)
+		tick.position = Vector2(348.0 * float(pct) - 1.0, 1.0)
+		tick.size = Vector2(2.0, 10.0)
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ab_wrap.add_child(tick)
 	tl_col.add_child(ab_wrap)
 
+	# Clickable live Apparatus + Slot strip (Magicraft-style always visible top-left)
+	slot_strip_panel = PanelContainer.new()
+	slot_strip_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	slot_strip_panel.tooltip_text = "点击或按 Tab 随时打开载匣与术式背包（战斗中亦可调节 / 按 Q 切换主副载匣）"
+	var st_style := StyleBoxFlat.new()
+	st_style.bg_color = Color(0.08, 0.10, 0.15, 0.92)
+	st_style.border_color = Color("445275")
+	st_style.set_border_width_all(1)
+	st_style.set_corner_radius_all(4)
+	st_style.set_content_margin_all(4)
+	slot_strip_panel.add_theme_stylebox_override("panel", st_style)
+	slot_strip_panel.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if not sandbox_mode and not battle_over:
+				_toggle_loadout_drawer()
+	)
+	slot_strip_row = Kit.row(4)
+	slot_strip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_strip_panel.add_child(slot_strip_row)
+	tl_col.add_child(slot_strip_panel)
+
 	tl_panel.add_child(tl_col)
 	hud_root.add_child(tl_panel)
+
+	# Right-edge vertical Passive Relic Rail (outside FLOOR_RECT, never covers doors!)
+	passive_rail = Kit.column(4)
+	passive_rail.position = Vector2(1216, 110)
+	passive_rail.custom_minimum_size = Vector2(48, 0)
+	passive_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(passive_rail)
 
 	# Top-center Boss bar & Berserk 5s Countdown
 	boss_bar_wrap = Control.new()
@@ -2083,32 +2379,45 @@ func _build_hud() -> void:
 	hud_root.add_child(berserk_banner)
 
 	status_toast = Kit.label("", 18, Color("d475ff"))
-	status_toast.position = Vector2(360, 122 if sandbox_mode else 90)
+	status_toast.position = Vector2(360, 114 if sandbox_mode else 78)
 	status_toast.custom_minimum_size = Vector2(560, 28)
 	status_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_toast.visible = false
 	hud_root.add_child(status_toast)
 
-	# Bottom compact apparatus + controls strip
+	# Non-blocking top room-clear prompt banner
+	clear_banner = Kit.card(true, "green")
+	clear_banner.position = Vector2(396, 10)
+	clear_banner.custom_minimum_size = Vector2(520, 44)
+	clear_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clear_banner.visible = false
+	clear_banner_lbl = Kit.label("", 14, Color("d8f3dc"))
+	clear_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clear_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clear_banner.add_child(clear_banner_lbl)
+	hud_root.add_child(clear_banner)
+
+	# Bottom compact controls strip
 	var bot_panel := Kit.card(false, "")
-	bot_panel.position = Vector2(14, 650)
-	bot_panel.custom_minimum_size = Vector2(1252, 56)
+	bot_panel.position = Vector2(14, 654)
+	bot_panel.custom_minimum_size = Vector2(1252, 50)
 	bot_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_bar = Kit.label("", 14, Color("e8dfd0"))
 	bottom_bar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bot_panel.add_child(bottom_bar)
 	hud_root.add_child(bot_panel)
 
-	# Room-clear overlay & Loadout drawer
-	clear_overlay = Kit.card(true, "green")
-	clear_overlay.position = Vector2(220, 110)
-	clear_overlay.custom_minimum_size = Vector2(840, 120)
-	clear_overlay.visible = false
-	add_child(clear_overlay)
+	# In-room Chest Reward Modal (3-choose-1 / 2-choose-1)
+	reward_modal = Kit.card(true, "orange")
+	reward_modal.position = Vector2(160, 140)
+	reward_modal.custom_minimum_size = Vector2(960, 440)
+	reward_modal.visible = false
+	add_child(reward_modal)
 
+	# Anytime Magicraft Loadout Organizer (Tab)
 	loadout_holder = Kit.card(true, "blue")
-	loadout_holder.position = Vector2(110, 195)
-	loadout_holder.custom_minimum_size = Vector2(1060, 440)
+	loadout_holder.position = Vector2(90, 68)
+	loadout_holder.custom_minimum_size = Vector2(1100, 574)
 	loadout_holder.visible = false
 	add_child(loadout_holder)
 
@@ -2152,9 +2461,12 @@ func _update_hud() -> void:
 	hp_bar.max_value = float(maxi(max_hp_val, 1))
 	hp_bar.value = hp
 	hp_lbl.text = "生命 %d/%d" % [int(ceil(hp)), max_hp_val]
-	armor_lbl.text = "护甲 %d" % int(round(armor))
+	armor_lbl.text = "甲 %d" % int(round(armor))
+	if coins_lbl != null:
+		var live_coins := (flow.coins if flow != null else 0) + (0 if _room_rewards_applied else room_coins_earned)
+		coins_lbl.text = "币 %d" % live_coins
 	var st_txt := flow.stage_label() if flow != null else "深廊"
-	wave_lbl.text = "%s · 波 %d/%d · 敌 %d" % [st_txt, current_wave, total_waves, enemies.size()]
+	wave_lbl.text = "%s · 波%d/%d · 敌%d" % [st_txt, current_wave, total_waves, enemies.size()]
 
 	ab_bar.value = aberration.value
 	var t_col := aberration.tier_color()
@@ -2163,6 +2475,10 @@ func _update_hud() -> void:
 	ab_lbl.text = "畸变 %d%% · %s" % [int(round(aberration.value)), aberration.tier_name()]
 	ab_lbl.add_theme_color_override("font_color", t_col)
 	_rebuild_eyes_hud()
+	_rebuild_slot_strip()
+	_rebuild_passive_rail()
+	if room_cleared and clear_banner != null and clear_banner.visible:
+		_refresh_clear_banner()
 
 	# Boss bar
 	var boss_unit := {}
@@ -2185,83 +2501,249 @@ func _update_hud() -> void:
 		berserk_banner.visible = false
 
 	var wname := str(compiled.get("weapon_name", ""))
-	var slot_txt := ""
-	if flow != null and not aberration.fallen_god:
-		var parts: PackedStringArray = []
-		var cap := flow.chain_slot_cap()
-		var mid := cap / 2
-		for idx in cap:
-			if bool(compiled.get("is_dual_face", false)) and idx == mid:
-				parts.append("【镜】")
-			if idx < flow.chain.size():
-				parts.append(flow.link_name(str(flow.chain[idx])))
-			else:
-				parts.append("空")
-		slot_txt = " | 槽位：" + " ".join(parts)
-	var extra_hint := "WASD移动 · 鼠标瞄准 · 左键施法 · Space翻滚 · 战后Tab调链"
+	var extra_hint := "WASD移动 · 左键施法 · Space翻滚 · Tab随时调链/背包"
+	if flow != null and flow.carried_weapons.size() > 1:
+		extra_hint += " · Q切载匣"
 	if bool(compiled.get("auto_fire_in_cone", false)):
-		extra_hint = "WASD移动 · 鼠标控灯（光锥内自动脉动 · 光外0伤） · Space翻滚"
+		extra_hint = "WASD移动 · 鼠标控灯（光锥内自动脉动 · 光外0伤） · Space翻滚 · Tab调链"
 	elif bool(compiled.get("dual_resonance", false)):
-		extra_hint = "双面镜像已共鸣（+25%伤 +15%程 · 1.25×畸变） · Space翻滚"
-	bottom_bar.text = "[%s] %s%s\n%s" % [wname, extra_hint, slot_txt, "敌：红眼=暗处(-30%伤) · 金框=曝露(+15%伤)"]
+		extra_hint = "双面镜像共鸣（+25%伤 +15%程 · 1.25×畸变） · Space翻滚 · Tab调链"
+	if not bool(compiled.get("has_playable_spell", false)) and not aberration.fallen_god:
+		extra_hint = "【警告】载匣内无攻击/召唤术式！请按 Tab 装入法术"
+	bottom_bar.text = "[%s] %s\n%s" % [wname, extra_hint, "敌：红眼=暗处(-30%伤) · 金框=曝露(+15%伤) · 随时可按 Tab 打开背包与术式编排"]
 
 
-func _refresh_clear_overlay() -> void:
-	for ch in clear_overlay.get_children():
-		ch.free()
-	var col := Kit.column(8)
-	col.add_child(Kit.label("走廊已清空 · 灯光恢复", 24, Color("68cc7d")))
-	var summary := "拾取旧铜币 +%d" % room_coins_earned
+func _rebuild_slot_strip() -> void:
+	if slot_strip_row == null or flow == null:
+		return
+	var sig := "%s|%d|%d|%s|%s" % [
+		flow.weapon_id,
+		flow.active_weapon_index,
+		flow.carried_weapons.size(),
+		"|".join(flow.chain),
+		"1" if aberration.fallen_god else "0",
+	]
+	if sig == _slot_strip_sig:
+		return
+	_slot_strip_sig = sig
+	for ch in slot_strip_row.get_children():
+		slot_strip_row.remove_child(ch)
+		ch.queue_free()
+	var w := flow.current_weapon()
+	var w_icon := Kit.weapon_icon(w, 24)
+	w_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_strip_row.add_child(w_icon)
+	if aberration.fallen_god:
+		var flbl := Kit.label_fit("外神全异变(Tab查看)", 12, Color("ff7875"))
+		flbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_strip_row.add_child(flbl)
+		return
+	var cap := flow.chain_slot_cap()
+	var mid := cap / 2
+	var is_dual := str(w.get("apparatus_type", "")) == "prism_box"
+	for idx in cap:
+		if is_dual and idx == mid:
+			var sep := Kit.label_fit("镜", 12, Color("a8d8ff"))
+			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			slot_strip_row.add_child(sep)
+		var uid := str(flow.chain[idx]) if idx < flow.chain.size() else ""
+		var sw: Control
+		if uid != "":
+			sw = Kit.link_swatch(flow.db.link(flow._link_id(uid)), 20)
+		else:
+			sw = Kit.empty_slot_swatch(20)
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_strip_row.add_child(sw)
+	if flow.carried_weapons.size() > 1:
+		var q_lbl := Kit.label_fit("Q", 12, Color("a8d8ff"))
+		q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_strip_row.add_child(q_lbl)
+
+
+func _rebuild_passive_rail() -> void:
+	if passive_rail == null or flow == null:
+		return
+	var sig := "|".join(flow.equipped_passives)
+	if sig == _passive_rail_sig:
+		return
+	_passive_rail_sig = sig
+	for ch in passive_rail.get_children():
+		passive_rail.remove_child(ch)
+		ch.queue_free()
+	if flow.equipped_passives.is_empty():
+		return
+	var cap_lbl := Kit.label_fit("遗物", 12, Color("b7ad9e"))
+	cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	passive_rail.add_child(cap_lbl)
+	for uid in flow.equipped_passives:
+		var p_def := flow.db.passive(flow._passive_id(str(uid)))
+		if p_def.is_empty():
+			continue
+		var sw := Kit.passive_swatch(p_def, 30)
+		sw.mouse_filter = Control.MOUSE_FILTER_STOP
+		sw.tooltip_text = Glossary.passive_tooltip(p_def)
+		passive_rail.add_child(sw)
+
+
+func _refresh_clear_banner() -> void:
+	if clear_banner_lbl == null:
+		return
+	var summary := "走廊清空 · 铜币 +%d" % room_coins_earned
 	if room_scrap_earned > 0:
-		summary += " · 异化什一税残屑 +%d" % room_scrap_earned
-	if mutated_kills > 0:
-		summary += " · 击杀异化体 %d" % mutated_kills
-	if overdrive_survived_msg != "":
-		summary += "\n" + overdrive_survived_msg
-	col.add_child(Kit.label(summary, 15, Color("f3ecdf")))
+		summary += " · 残屑 +%d" % room_scrap_earned
+	if chest_state == "closed":
+		summary += " · 请开启中央【战利品箱】"
+	else:
+		summary += " · 请走进右侧通道选择下一间房"
+	clear_banner_lbl.text = summary
 
-	var btn_row := Kit.row(12)
-	var bag_btn := Kit.button("展开/收起 载匣与背包 (Tab)", 40)
-	bag_btn.pressed.connect(_toggle_loadout_drawer)
-	btn_row.add_child(bag_btn)
 
-	var next_btn := Kit.button("收取战利品并继续 (E / Enter) →", 40)
-	next_btn.pressed.connect(_complete_room_and_advance)
-	btn_row.add_child(next_btn)
-	col.add_child(btn_row)
-	clear_overlay.add_child(col)
+func _refresh_reward_modal() -> void:
+	if reward_modal == null or flow == null:
+		return
+	for ch in reward_modal.get_children():
+		reward_modal.remove_child(ch)
+		ch.queue_free()
+
+	var db := flow.db
+	var col := Kit.column(10)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	var title := "战利品箱"
+	var sub := ""
+	var choices: Array = []
+	var mode := flow.phase
+	if mode == "reward_link":
+		title = "战利品箱 · 选择 1 个槽内术式"
+		sub = "装入对应载匣即可立即生效，或存入无限背包按 Tab 随时重构"
+		choices = flow.link_choices
+	elif mode == "reward_passive":
+		title = "战利品箱 · 选择 1 件遗物被动"
+		sub = "装备后显示在右侧常驻遗物栏，随时悬停查看效果"
+		choices = flow.passive_choices
+	elif mode == "reward_weapon":
+		title = "发现新秘仪载匣 · 选择装备或跳过"
+		sub = "若未满 2 把将收入副载匣（Q 切换）；自带初始低阶术式"
+		choices = flow.weapon_choices
+
+	var head := Kit.row(10)
+	var t_col := Kit.column(2)
+	t_col.add_child(Kit.label(title, 22, Color("f0e2c4")))
+	t_col.add_child(Kit.label(sub, 14, Color("b7ad9e")))
+	head.add_child(t_col)
+	col.add_child(head)
+
+	var cards_row := Kit.row(12)
+	cards_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for item in choices:
+		var it: Dictionary = item
+		var iid := str(it.get("id", ""))
+		var rarity := str(it.get("rarity", "white"))
+		var card := Kit.card(false, rarity)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c_col := Kit.column(6)
+
+		var c_head := Kit.row(8)
+		if mode == "reward_link":
+			c_head.add_child(Kit.link_swatch(it, 42))
+		elif mode == "reward_passive":
+			c_head.add_child(Kit.passive_swatch(it, 42))
+		else:
+			c_head.add_child(Kit.weapon_icon(it, 48))
+
+		var nm_col := Kit.column(2)
+		nm_col.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		nm_col.add_child(Kit.label(str(it.get("name", "")), 17, Kit.rarity_color(rarity)))
+		c_head.add_child(nm_col)
+		c_col.add_child(c_head)
+
+		if mode == "reward_link":
+			var act := str(it.get("action_text", ""))
+			var eff := str(it.get("effect_text", ""))
+			c_col.add_child(Kit.label(act if act != "" else eff, 13, Color("f3ecdf")))
+			if eff != "" and act != "":
+				c_col.add_child(Kit.label(eff, 12, Color("9cc4ff")))
+		elif mode == "reward_passive":
+			c_col.add_child(Kit.label(str(it.get("effect_text", "")), 14, Color("f3ecdf")))
+		else:
+			c_col.add_child(Kit.label("%d 槽 · 伤 %d · 间隔 %s" % [int(it.get("link_slots", 4)), int(it.get("base_damage", 10)), Kit.seconds(float(it.get("attack_interval", 0.9)))], 13, Color("e6c98a")))
+			c_col.add_child(Kit.label(str(it.get("trait_text", "")), 12, Color("9cc4ff")))
+
+		c_col.add_child(Kit.label(str(it.get("flavor", "")), 12, Color("b7ad9e")))
+
+		var pick_btn := Kit.button("选取", 36)
+		pick_btn.pressed.connect(func():
+			var ok := false
+			if mode == "reward_link":
+				ok = flow.pick_link(iid)
+			elif mode == "reward_passive":
+				ok = flow.pick_passive(iid)
+			elif mode == "reward_weapon":
+				ok = flow.pick_weapon_offer(iid)
+			if ok:
+				_on_modal_choice_done()
+		)
+		c_col.add_child(pick_btn)
+		card.add_child(c_col)
+		cards_row.add_child(card)
+	col.add_child(cards_row)
+
+	if mode == "reward_weapon":
+		var skip_btn := Kit.button("跳过此载匣（改领 +15 旧铜币）", 36)
+		skip_btn.pressed.connect(func():
+			if flow.skip_weapon_offer():
+				_on_modal_choice_done()
+		)
+		col.add_child(skip_btn)
+
+	reward_modal.add_child(col)
+
+
+func _on_modal_choice_done() -> void:
+	_recompile_live_loadout()
+	if flow.phase in ["reward_link", "reward_passive", "reward_weapon"]:
+		_refresh_reward_modal()
+		return
+	reward_modal.visible = false
+	chest_state = "opened"
+	_door_unlock_grace = 0.35
+	_refresh_clear_banner()
+	_show_toast("战利品已收入！请走向右侧通道选择下一间房", Color("68cc7d"))
 
 
 func _toggle_loadout_drawer() -> void:
-	if not room_cleared or flow == null:
+	if flow == null or sandbox_mode:
 		return
 	show_loadout_drawer = not show_loadout_drawer
 	loadout_holder.visible = show_loadout_drawer
+	if hud_root != null:
+		hud_root.visible = not show_loadout_drawer
 	if show_loadout_drawer:
 		for ch in loadout_holder.get_children():
-			ch.free()
+			loadout_holder.remove_child(ch)
+			ch.queue_free()
 		var scroll := ScrollContainer.new()
 		scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var lp := LoadoutPanelScript.new()
 		var saved_phase := flow.phase
-		flow.phase = "prep"
-		lp.setup(flow, true)
+		if flow.phase == "reward_next" or flow.phase == "clear" or flow.phase == "route_choice":
+			flow.phase = "battle"
+		lp.setup(flow, true, true)
+		lp.closed.connect(func():
+			if show_loadout_drawer:
+				_toggle_loadout_drawer()
+		)
 		lp.changed.connect(func():
-			compiled = SpellCompiler.compile(
-				flow.current_weapon(),
-				flow.chain_defs(),
-				flow.equipped_passive_defs(),
-				flow.bonus_damage(),
-				flow.db.fusions,
-				aberration.fallen_god,
-				flow.action_compile_context()
-			)
-			_update_hud()
+			_recompile_live_loadout()
 		)
 		scroll.add_child(lp)
 		loadout_holder.add_child(scroll)
 		flow.phase = saved_phase
+	else:
+		_recompile_live_loadout()
 
 
 func _load_tex(path: String) -> Texture2D:
@@ -2432,8 +2914,8 @@ func _sandbox_switch_apparatus(wid: String) -> void:
 	if flow == null:
 		return
 	flow.phase = "prep"
-	flow.equip_new_weapon(wid)
-	flow.chain.clear()
+	flow.equip_new_weapon(wid, true)
+	flow.clear_chain()
 	flow.owned_links.clear()
 	var demo_links := ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"]
 	if wid == "weapon_living_specimen_box":
@@ -2447,7 +2929,9 @@ func _sandbox_switch_apparatus(wid: String) -> void:
 	flow.phase = "battle"
 	summons.clear()
 	player_bullets.clear()
-	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_slot_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	_slot_strip_sig = ""
+	_passive_rail_sig = ""
 	_show_toast("靶场已切换为：%s" % str(flow.current_weapon().get("name", "")), Color("f2d08b"))
 	_sync_visuals()
 
@@ -2500,7 +2984,9 @@ func _sandbox_toggle_relic(pid: String) -> void:
 	flow.phase = "battle"
 	if canvas_mod != null:
 		canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("282d3e")
-	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_slot_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
+	_slot_strip_sig = ""
+	_passive_rail_sig = ""
 	_sync_visuals()
 
 

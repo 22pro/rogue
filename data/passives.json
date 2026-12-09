@@ -17,7 +17,8 @@
           "type": "mul_interval",
           "value": 0.94
         }
-      ]
+      ],
+      "icon_motif": "pas_watch"
     },
     {
       "id": "pas_missing_notes",
@@ -36,7 +37,8 @@
           "type": "max_hp_bonus",
           "value": 15
         }
-      ]
+      ],
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_damp_matches",
@@ -54,7 +56,8 @@
           "type": "dot_dps_bonus",
           "value": 1.5
         }
-      ]
+      ],
+      "icon_motif": "pas_matches"
     },
     {
       "id": "pas_library_card",
@@ -73,7 +76,8 @@
           "type": "reward_weight_bias",
           "rare": 8
         }
-      ]
+      ],
+      "icon_motif": "pas_card"
     },
     {
       "id": "pas_salt_crystal",
@@ -93,7 +97,8 @@
           "tag": "eldritch",
           "value": 1.14
         }
-      ]
+      ],
+      "icon_motif": "pas_salt"
     },
     {
       "id": "pas_silver_ring",
@@ -112,7 +117,8 @@
           "type": "combat_start_armor",
           "value": 10
         }
-      ]
+      ],
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_faded_photo",
@@ -131,7 +137,8 @@
           "type": "add_crit",
           "value": 0.07
         }
-      ]
+      ],
+      "icon_motif": "pas_photo"
     },
     {
       "id": "pas_cracked_glasses",
@@ -150,7 +157,8 @@
           "type": "add_damage",
           "value": 3
         }
-      ]
+      ],
+      "icon_motif": "pas_glasses"
     },
     {
       "id": "pas_iron_thimble",
@@ -173,7 +181,8 @@
           "type": "mul_interval",
           "value": 0.95
         }
-      ]
+      ],
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_one_earpiece",
@@ -194,7 +203,8 @@
           "duration": 1.5,
           "cooldown": 7.0
         }
-      ]
+      ],
+      "icon_motif": "pas_compass"
     },
     {
       "id": "pas_molar",
@@ -213,7 +223,8 @@
           "type": "on_kill_heal",
           "value": 7
         }
-      ]
+      ],
+      "icon_motif": "pas_salt"
     },
     {
       "id": "pas_rusted_compass",
@@ -232,7 +243,8 @@
           "type": "on_delay_armor",
           "value": 2
         }
-      ]
+      ],
+      "icon_motif": "pas_compass"
     },
     {
       "id": "pas_mercury_vial",
@@ -255,7 +267,8 @@
           "type": "add_crit",
           "value": 0.05
         }
-      ]
+      ],
+      "icon_motif": "pas_vial"
     },
     {
       "id": "pas_dry_ink",
@@ -274,7 +287,8 @@
           "type": "mul_damage",
           "value": 1.14
         }
-      ]
+      ],
+      "icon_motif": "pas_vial"
     },
     {
       "id": "pas_cold_amulet",
@@ -293,7 +307,8 @@
           "type": "incoming_damage_cap_ratio",
           "value": 0.22
         }
-      ]
+      ],
+      "icon_motif": "pas_amulet"
     },
     {
       "id": "pas_chain_binder",
@@ -312,7 +327,8 @@
           "type": "chain_length_dmg",
           "per_slot": 0.07
         }
-      ]
+      ],
+      "icon_motif": "pas_pipe"
     },
     {
       "id": "pas_barbed_corset",
@@ -336,7 +352,8 @@
           "flat": 5,
           "ratio": 0.5
         }
-      ]
+      ],
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_amber_pendulum",
@@ -356,7 +373,8 @@
           "mul": 1.75,
           "delay": 0.35
         }
-      ]
+      ],
+      "icon_motif": "pas_watch"
     },
     {
       "id": "pas_ash_censer",
@@ -379,7 +397,8 @@
           "type": "dot_ramp",
           "value": 1.0
         }
-      ]
+      ],
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_nameless_gaze",
@@ -407,7 +426,8 @@
           "every_sec": 4.0,
           "value": 4
         }
-      ]
+      ],
+      "icon_motif": "pas_eye"
     },
     {
       "id": "pas_salt_crust_plate",
@@ -426,7 +446,8 @@
           "type": "on_dot_tick_armor",
           "value": 1
         }
-      ]
+      ],
+      "icon_motif": "pas_salt"
     },
     {
       "id": "pas_broken_stair",
@@ -446,7 +467,8 @@
           "damage": 4,
           "armor": 4
         }
-      ]
+      ],
+      "icon_motif": "pas_amulet"
     },
     {
       "id": "pas_black_mirror",
@@ -469,7 +491,8 @@
           "type": "crit_shred_armor",
           "value": 4
         }
-      ]
+      ],
+      "icon_motif": "pas_glasses"
     },
     {
       "id": "pas_tide_lantern",
@@ -490,7 +513,8 @@
           "heal": 4,
           "armor": 6
         }
-      ]
+      ],
+      "icon_motif": "lamp_kerosene"
     },
     {
       "id": "pas_flesh_ledger",
@@ -511,7 +535,8 @@
           "bonus": 0.08,
           "cap": 0.32
         }
-      ]
+      ],
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_outer_echo",
@@ -533,7 +558,8 @@
           "ivl_mul": 0.85,
           "armor": 4
         }
-      ]
+      ],
+      "icon_motif": "pas_eye"
     },
     {
       "id": "pas_coin_purse",
@@ -558,7 +584,8 @@
         }
       ],
       "icon": "pas_coin_purse",
-      "glyph": "袋"
+      "glyph": "袋",
+      "icon_motif": "pas_coin"
     },
     {
       "id": "pas_cotton_swab_blood",
@@ -581,7 +608,8 @@
         }
       ],
       "icon": "pas_cotton_swab_blood",
-      "glyph": "棉"
+      "glyph": "棉",
+      "icon_motif": "pas_gauze"
     },
     {
       "id": "pas_salt_flake",
@@ -604,7 +632,8 @@
         }
       ],
       "icon": "pas_salt_flake",
-      "glyph": "晶"
+      "glyph": "晶",
+      "icon_motif": "pas_salt"
     },
     {
       "id": "pas_steel_pick",
@@ -627,7 +656,8 @@
         }
       ],
       "icon": "pas_steel_pick",
-      "glyph": "挑"
+      "glyph": "挑",
+      "icon_motif": "pas_key"
     },
     {
       "id": "pas_thistle_brooch",
@@ -651,7 +681,8 @@
         }
       ],
       "icon": "pas_thistle_brooch",
-      "glyph": "蓟"
+      "glyph": "蓟",
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_ink_blotter",
@@ -670,7 +701,8 @@
         }
       ],
       "icon": "pas_ink_blotter",
-      "glyph": "纸"
+      "glyph": "纸",
+      "icon_motif": "pas_card"
     },
     {
       "id": "pas_worn_trigger_spring",
@@ -693,7 +725,8 @@
         }
       ],
       "icon": "pas_worn_trigger_spring",
-      "glyph": "簧"
+      "glyph": "簧",
+      "icon_motif": "pas_pipe"
     },
     {
       "id": "pas_abacus_ring",
@@ -718,7 +751,8 @@
         }
       ],
       "icon": "pas_abacus_ring",
-      "glyph": "环"
+      "glyph": "环",
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_scarlet_bandage",
@@ -744,7 +778,8 @@
         }
       ],
       "icon": "pas_scarlet_bandage",
-      "glyph": "绷"
+      "glyph": "绷",
+      "icon_motif": "pas_gauze"
     },
     {
       "id": "pas_corrupt_talcum",
@@ -767,7 +802,8 @@
         }
       ],
       "icon": "pas_corrupt_talcum",
-      "glyph": "粉"
+      "glyph": "粉",
+      "icon_motif": "pas_salt"
     },
     {
       "id": "pas_sunder_chisel",
@@ -790,7 +826,8 @@
         }
       ],
       "icon": "pas_sunder_chisel",
-      "glyph": "凿"
+      "glyph": "凿",
+      "icon_motif": "pas_key"
     },
     {
       "id": "pas_spined_pauldrons",
@@ -814,7 +851,8 @@
         }
       ],
       "icon": "pas_spined_pauldrons",
-      "glyph": "肩"
+      "glyph": "肩",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_ritual_wax_tablet",
@@ -837,7 +875,8 @@
         }
       ],
       "icon": "pas_ritual_wax_tablet",
-      "glyph": "板"
+      "glyph": "板",
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_bell_string",
@@ -860,7 +899,8 @@
         }
       ],
       "icon": "pas_bell_string",
-      "glyph": "绳"
+      "glyph": "绳",
+      "icon_motif": "pas_pipe"
     },
     {
       "id": "pas_salvo_belt",
@@ -883,7 +923,8 @@
         }
       ],
       "icon": "pas_salvo_belt",
-      "glyph": "带"
+      "glyph": "带",
+      "icon_motif": "pas_pipe"
     },
     {
       "id": "pas_plague_vial",
@@ -906,7 +947,8 @@
         }
       ],
       "icon": "pas_plague_vial",
-      "glyph": "疫"
+      "glyph": "疫",
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_greed_goblet",
@@ -931,7 +973,8 @@
         }
       ],
       "icon": "pas_greed_goblet",
-      "glyph": "杯"
+      "glyph": "杯",
+      "icon_motif": "pas_coin"
     },
     {
       "id": "pas_blood_transfusion",
@@ -957,7 +1000,8 @@
         }
       ],
       "icon": "pas_blood_transfusion",
-      "glyph": "输"
+      "glyph": "输",
+      "icon_motif": "pas_gauze"
     },
     {
       "id": "pas_abyss_inkwell",
@@ -980,7 +1024,8 @@
         }
       ],
       "icon": "pas_abyss_inkwell",
-      "glyph": "墨"
+      "glyph": "墨",
+      "icon_motif": "pas_vial"
     },
     {
       "id": "pas_shred_gauntlet",
@@ -1003,7 +1048,8 @@
         }
       ],
       "icon": "pas_shred_gauntlet",
-      "glyph": "套"
+      "glyph": "套",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_iron_maiden_clasp",
@@ -1028,7 +1074,8 @@
         }
       ],
       "icon": "pas_iron_maiden_clasp",
-      "glyph": "棘"
+      "glyph": "棘",
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_fusion_astrolabe",
@@ -1051,7 +1098,8 @@
         }
       ],
       "icon": "pas_fusion_astrolabe",
-      "glyph": "仪"
+      "glyph": "仪",
+      "icon_motif": "pas_compass"
     },
     {
       "id": "pas_chime_of_slumber",
@@ -1076,7 +1124,8 @@
         }
       ],
       "icon": "pas_chime_of_slumber",
-      "glyph": "钟"
+      "glyph": "钟",
+      "icon_motif": "pas_amulet"
     },
     {
       "id": "pas_ambush_coat",
@@ -1096,7 +1145,8 @@
         }
       ],
       "icon": "pas_ambush_coat",
-      "glyph": "衣"
+      "glyph": "衣",
+      "icon_motif": "pas_amulet"
     },
     {
       "id": "pas_mirror_calibrator",
@@ -1120,7 +1170,8 @@
         }
       ],
       "icon": "pas_mirror_calibrator",
-      "glyph": "校"
+      "glyph": "校",
+      "icon_motif": "pas_glasses"
     },
     {
       "id": "pas_floor_survey_map",
@@ -1140,7 +1191,8 @@
         }
       ],
       "icon": "pas_floor_survey_map",
-      "glyph": "图"
+      "glyph": "图",
+      "icon_motif": "pas_card"
     },
     {
       "id": "pas_crimson_contract",
@@ -1166,7 +1218,8 @@
         }
       ],
       "icon": "pas_crimson_contract",
-      "glyph": "契"
+      "glyph": "契",
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_whispering_tome",
@@ -1189,7 +1242,8 @@
         }
       ],
       "icon": "pas_whispering_tome",
-      "glyph": "典"
+      "glyph": "典",
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_golden_idol",
@@ -1214,7 +1268,8 @@
         }
       ],
       "icon": "pas_golden_idol",
-      "glyph": "偶"
+      "glyph": "偶",
+      "icon_motif": "pas_coin"
     },
     {
       "id": "pas_armor_eater_worm",
@@ -1238,7 +1293,8 @@
         }
       ],
       "icon": "pas_armor_eater_worm",
-      "glyph": "虫"
+      "glyph": "虫",
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_thorns_relic_crown",
@@ -1262,7 +1318,8 @@
         }
       ],
       "icon": "pas_thorns_relic_crown",
-      "glyph": "冕"
+      "glyph": "冕",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_polyglot_slab",
@@ -1285,7 +1342,8 @@
         }
       ],
       "icon": "pas_polyglot_slab",
-      "glyph": "石"
+      "glyph": "石",
+      "icon_motif": "pas_book"
     },
     {
       "id": "pas_execution_monocle",
@@ -1308,7 +1366,8 @@
         }
       ],
       "icon": "pas_execution_monocle",
-      "glyph": "镜"
+      "glyph": "镜",
+      "icon_motif": "pas_monocle"
     },
     {
       "id": "pas_living_bile_heart",
@@ -1335,7 +1394,8 @@
         }
       ],
       "icon": "pas_living_bile_heart",
-      "glyph": "胆"
+      "glyph": "胆",
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_elder_corrupt_crown",
@@ -1362,7 +1422,8 @@
         }
       ],
       "icon": "pas_elder_corrupt_crown",
-      "glyph": "冠"
+      "glyph": "冠",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_blood_chalice_king",
@@ -1392,7 +1453,8 @@
         }
       ],
       "icon": "pas_blood_chalice_king",
-      "glyph": "爵"
+      "glyph": "爵",
+      "icon_motif": "pas_gauze"
     },
     {
       "id": "pas_merchant_of_abyss",
@@ -1417,7 +1479,8 @@
         }
       ],
       "icon": "pas_merchant_of_abyss",
-      "glyph": "印"
+      "glyph": "印",
+      "icon_motif": "pas_coin"
     },
     {
       "id": "pas_tenfold_loom_shuttle",
@@ -1440,7 +1503,8 @@
         }
       ],
       "icon": "pas_tenfold_loom_shuttle",
-      "glyph": "梭"
+      "glyph": "梭",
+      "icon_motif": "pas_compass"
     },
     {
       "id": "pas_eternal_bastion",
@@ -1464,7 +1528,8 @@
         }
       ],
       "icon": "pas_eternal_bastion",
-      "glyph": "堡"
+      "glyph": "堡",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_temporal_pendulum",
@@ -1489,7 +1554,8 @@
         }
       ],
       "icon": "pas_temporal_pendulum",
-      "glyph": "摆"
+      "glyph": "摆",
+      "icon_motif": "pas_watch"
     },
     {
       "id": "pas_sunder_star_shard",
@@ -1517,7 +1583,8 @@
         }
       ],
       "icon": "pas_sunder_star_shard",
-      "glyph": "银"
+      "glyph": "银",
+      "icon_motif": "pas_key"
     },
     {
       "id": "pas_grand_ritual_seal",
@@ -1541,7 +1608,8 @@
         }
       ],
       "icon": "pas_grand_ritual_seal",
-      "glyph": "玺"
+      "glyph": "玺",
+      "icon_motif": "pas_ring"
     },
     {
       "id": "pas_abyssal_plague_core",
@@ -1568,7 +1636,8 @@
         }
       ],
       "icon": "pas_abyssal_plague_core",
-      "glyph": "腺"
+      "glyph": "腺",
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_outer_truth_shard",
@@ -1595,7 +1664,8 @@
         }
       ],
       "icon": "pas_outer_truth_shard",
-      "glyph": "真"
+      "glyph": "真",
+      "icon_motif": "pas_eye"
     },
     {
       "id": "pas_immortal_blood_core",
@@ -1625,7 +1695,8 @@
         }
       ],
       "icon": "pas_immortal_blood_core",
-      "glyph": "核"
+      "glyph": "核",
+      "icon_motif": "pas_flesh_heart"
     },
     {
       "id": "pas_vault_of_stars",
@@ -1650,7 +1721,8 @@
         }
       ],
       "icon": "pas_vault_of_stars",
-      "glyph": "钥"
+      "glyph": "钥",
+      "icon_motif": "pas_key"
     },
     {
       "id": "pas_nameless_aegis",
@@ -1678,7 +1750,8 @@
         }
       ],
       "icon": "pas_nameless_aegis",
-      "glyph": "壁"
+      "glyph": "壁",
+      "icon_motif": "pas_crown"
     },
     {
       "id": "pas_omni_crit_eye",
@@ -1709,7 +1782,8 @@
         }
       ],
       "icon": "pas_omni_crit_eye",
-      "glyph": "眼"
+      "glyph": "眼",
+      "icon_motif": "pas_eye"
     },
     {
       "id": "pas_clockwork_god_heart",
@@ -1738,7 +1812,8 @@
         }
       ],
       "icon": "pas_clockwork_god_heart",
-      "glyph": "芯"
+      "glyph": "芯",
+      "icon_motif": "pas_watch"
     },
     {
       "id": "pas_lead_seal_valve",
@@ -1761,7 +1836,8 @@
           "type": "mul_damage",
           "value": 1.12
         }
-      ]
+      ],
+      "icon_motif": "pas_valve_lead"
     },
     {
       "id": "pas_outer_god_flesh",
@@ -1780,7 +1856,8 @@
           "type": "outer_god_ascension",
           "value": 1
         }
-      ]
+      ],
+      "icon_motif": "pas_flesh_heart"
     },
     {
       "id": "pas_whispering_bile",
@@ -1799,7 +1876,8 @@
           "type": "aberrant_kill_heal",
           "value": 3
         }
-      ]
+      ],
+      "icon_motif": "pas_bile"
     },
     {
       "id": "pas_aberrant_tithe",
@@ -1819,7 +1897,8 @@
           "coins": 12,
           "scrap": 1
         }
-      ]
+      ],
+      "icon_motif": "pas_coin"
     }
   ]
 }

@@ -49,6 +49,10 @@ func _run() -> int:
 	_check_stage_a2_content_and_mechanics(db)
 	_check_v2_action_systems(db)
 	await _check_ui_screens(db)
+	await _check_v3_magicraft_overhaul(db)
+	ItemArt.clear_cache()
+	await process_frame
+	await process_frame
 
 	if failures.is_empty():
 		print("SMOKE PASS")
@@ -263,10 +267,10 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow.hp = flow.max_hp()
 	flow.equip_new_weapon("weapon_keymaster_lantern")
 	_check(flow.chain_slot_cap() == 7, "换上提灯后连携槽变为 7")
-	flow.equip_new_weapon("weapon_folding_knife")
-	_check(flow.chain_slot_cap() == 4 and flow.chain.size() <= 4, "换上4槽折叠刀自动截断链条但不丢库存")
+	flow.equip_new_weapon("weapon_folding_knife", true)
+	_check(flow.chain_slot_cap() == 4 and flow.chain.size() <= 4 and flow.equipped_link_count() <= 4, "换上4槽袖珍燧发针枪自动截断链条但不丢库存")
 
-	flow.equip_new_weapon("weapon_keymaster_lantern")
+	flow.equip_new_weapon("weapon_keymaster_lantern", true)
 	for lid in ["link_brass_mag", "link_chapel_clasp", "link_burnt_page", "link_fishhooks"]:
 		flow.equip_link(flow._add_link(lid))
 	_check(flow.confirm_prep() and flow.last_result.win, "精英战胜利")
@@ -402,8 +406,8 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	for lid in choir_lids:
 		flow.equip_link(flow._add_link(lid))
 	_check(flow.chain.size() == 10, "成功在 10 槽武器装满 10 件连携")
-	flow.equip_new_weapon("weapon_abyssal_monolith")
-	_check(flow.chain_slot_cap() == 4 and flow.chain.size() == 4 and flow.owned_links.size() == 10, "切至4槽限槽武器自动截断至4且保留库存")
+	flow.equip_new_weapon("weapon_abyssal_monolith", true)
+	_check(flow.chain_slot_cap() == 4 and flow.chain.size() == 4 and flow.owned_links.size() >= 10, "切至4槽限槽武器自动截断至4且保留库存")
 	flow.phase = "non_combat"
 	flow.room_type = "rest"
 	flow.rest_used = false
@@ -428,8 +432,12 @@ func _check_v2_action_systems(db: Content) -> void:
 		[db.link("link_burnt_page"), db.link("link_damp_detonator"), db.link("link_dark_tide_core")],
 		[], 0, db.fusions
 	)
-	_check(rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.is_empty() and not rev_plan.disposable_proc_summons.is_empty(),
+	_check(bool(rev_plan.has_playable_spell) and rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.is_empty() and not rev_plan.disposable_proc_summons.is_empty(),
 		"左轮载匣仅直发弹道并允许命中触发短命召唤（proc=%d）" % rev_plan.disposable_proc_summons.size())
+
+	var empty_rev := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [], [], 0, db.fusions)
+	_check(not bool(empty_rev.has_playable_spell) and empty_rev.front_projectiles.is_empty(),
+		"空载匣不再凭空发射幻影子弹（has_playable_spell=false）")
 
 	var lamp_plan := SpellCompiler.compile(db.weapon("weapon_kerosene_lamp"), [db.link("link_brass_mag")], [], 0, db.fusions)
 	_check(bool(lamp_plan.clip_to_cone) and bool(lamp_plan.auto_fire_in_cone), "煤油提灯开启光域自动脉动与光外消散约束")
@@ -666,14 +674,14 @@ func _check_ui_screens(db: Content) -> void:
 
 	var v11 := RunFlow.new()
 	v11.setup(db, ms_node.data, 1234)
-	v11.equip_new_weapon("weapon_keymaster_lantern")
+	v11.equip_new_weapon("weapon_keymaster_lantern", true)
 	v11.phase = "non_combat"
 	v11.room_type = "rest"
 	v11.rest_used = false
 	v11.rest_expand_slot()
 	_check(v11.chain_slot_cap() == 8, "提灯休息房扩槽后变为 8")
-	v11.equip_new_weapon("weapon_folding_knife")
-	_check(v11.chain_slot_cap() == 4, "换上折叠刀不继承上一把武器的开槽数")
+	v11.equip_new_weapon("weapon_folding_knife", true)
+	_check(v11.chain_slot_cap() == 4, "换上袖珍燧发针枪不继承上一把武器的开槽数")
 
 	v11.floor = 2
 	_check(v11.reward_room_min_rarity() == "blue" and v11.reward_room_coins() == 90, "第 2 层奖励房保底提升至蓝阶与 90 币")
@@ -722,6 +730,112 @@ func _check_ui_screens(db: Content) -> void:
 		b3._try_equip_passive(b3._add_passive(pid))
 	b3.hp = b3.max_hp()
 	_check(b3.confirm_prep() and b3.phase == "clear", "击败第 3 层 Boss 直接进入 clear 结算，不再弹三选一")
+
+
+func _check_v3_magicraft_overhaul(db: Content) -> void:
+	var ItemArtScript := load("res://scripts/ui/item_art.gd")
+	var LoadoutPanelScript := load("res://scripts/ui/loadout_panel.gd")
+
+	# 1. All 36 weapons have valid starter_spells; 5 starters compile with has_playable_spell = true
+	var starter_ok := true
+	for w in db.weapon_list:
+		var starters: Array = w.get("starter_spells", [])
+		var has_non_empty := false
+		for s in starters:
+			var lid := str(s)
+			if lid != "":
+				has_non_empty = true
+				if db.link(lid).is_empty():
+					starter_ok = false
+		if not has_non_empty:
+			starter_ok = false
+	_check(starter_ok, "全部 %d 把载匣均配有合法初始低阶术式" % db.weapon_list.size())
+
+	for swid in ["weapon_revolver_old", "weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+		var sf := RunFlow.new()
+		sf.setup(db, {"scrap": 0, "weapon_id": swid, "stash_links": [], "stash_passives": [], "upgrades": {}}, 111)
+		var plan: Dictionary = SpellCompiler.compile(sf.current_weapon(), sf.chain_slot_defs(), sf.equipped_passive_defs(), 0, db.fusions, false, sf.action_compile_context())
+		_check(bool(plan.get("has_playable_spell", false)), "初始载匣 %s 开局即自带可施放法术" % str(sf.current_weapon().name))
+
+	# 2. Sparse Prism box slots (slot 0 & slot 7 only, middle empty) trigger dual_resonance
+	var pf := RunFlow.new()
+	pf.setup(db, {"scrap": 0, "weapon_id": "weapon_biphase_prism", "stash_links": [], "stash_passives": [], "upgrades": {}}, 222)
+	pf.clear_chain()
+	pf.place_link_in_slot(pf._add_link("link_brass_mag"), 0)
+	pf.place_link_in_slot(pf._add_link("link_salt_needle"), 7)
+	var pplan := SpellCompiler.compile(pf.current_weapon(), pf.chain_slot_defs(), [], 0, db.fusions)
+	_check(bool(pplan.dual_resonance) and pf.chain.size() == 8 and str(pf.chain[1]) == "",
+		"双相棱镜盒支持中间留空的稀疏槽位并精确触发双面共鸣")
+
+	# 3. Dual apparatus carry & Q swap keeps each weapon's own slot chain intact
+	pf.equip_new_weapon("weapon_revolver_old", false)
+	_check(pf.carried_weapons.size() == 2 and pf.weapon_id == "weapon_revolver_old", "获取第二把载匣自动收入副槽并保留原载匣")
+	_check(pf.swap_active_weapon() and pf.weapon_id == "weapon_biphase_prism" and str(pf.chain[7]) != "",
+		"swap_active_weapon 切回主载匣时原稀疏槽位完整保留")
+
+	# 4. Procedural pixel icon coverage for ALL 36 weapons + 90 links + 79 passives
+	var missing_art := 0
+	for w in db.weapon_list:
+		var t: Texture2D = ItemArtScript.texture_for(w, "weapon")
+		if t == null or t.get_width() != 24 or t.get_height() != 24:
+			missing_art += 1
+	for l in db.link_list:
+		var t: Texture2D = ItemArtScript.texture_for(l, "link")
+		if t == null or t.get_width() != 24 or t.get_height() != 24:
+			missing_art += 1
+	for p in db.passive_list:
+		var t: Texture2D = ItemArtScript.texture_for(p, "passive")
+		if t == null or t.get_width() != 24 or t.get_height() != 24:
+			missing_art += 1
+	_check(missing_art == 0, "ItemArt 为全部 205 件武器/术式/被动均生成了 24x24 像素图标")
+
+	# 5. LoadoutPanel drag-and-drop zero-crash regression test
+	pf.phase = "battle"
+	var lp: Control = LoadoutPanelScript.new()
+	lp.setup(pf, true, true)
+	root.add_child(lp)
+	await process_frame
+	var drag_tiles: Array = []
+	var queue: Array = [lp]
+	while not queue.is_empty():
+		var n: Node = queue.pop_front()
+		if n is PanelContainer and n.has_method("_get_drag_data"):
+			drag_tiles.append(n)
+		for ch in n.get_children():
+			queue.append(ch)
+	var chain_src: Control = null
+	var chain_dst: Control = null
+	for t in drag_tiles:
+		var dt: Control = t
+		var ak: Array = dt.get("accept_kinds")
+		var dp: Dictionary = dt.get("drag_payload")
+		if ak.has("chain_slot"):
+			if not dp.is_empty() and chain_src == null:
+				chain_src = dt
+			elif dp.is_empty() and chain_dst == null:
+				chain_dst = dt
+	_check(drag_tiles.size() >= 8 and chain_src != null and chain_dst != null, "LoadoutPanel 成功生成可拖拽链槽与空槽（总格=%d）" % drag_tiles.size())
+	var mb_down := InputEventMouseButton.new()
+	mb_down.button_index = MOUSE_BUTTON_LEFT
+	mb_down.pressed = true
+	mb_down.position = Vector2(10, 10)
+	chain_src._gui_input(mb_down)
+	var ddata = chain_src._get_drag_data(Vector2(10, 10))
+	_check(ddata is Dictionary and chain_dst._can_drop_data(Vector2(10, 10), ddata), "DragTile 按下后安全产出拖拽数据并允许投放目标槽")
+	chain_dst._drop_data(Vector2(10, 10), ddata)
+	await process_frame
+	await process_frame
+	_check(is_instance_valid(lp) and lp.get_child_count() > 0, "LoadoutPanel 拖拽投放及异步重建后稳定存活（0 闪退 / 0 报错）")
+	lp.free()
+
+	# 6. Seamless doors + in-room clear transition check
+	var df := RunFlow.new()
+	df.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)
+	df.enter_action_battle()
+	var doors := df.prepare_room_clear_doors()
+	_check(doors.size() == 2, "清图后生成 2 扇右侧可走入通道门")
+	var next_dest := df.enter_door_from_arena(doors[0])
+	_check(next_dest in ["arena", "non_combat"], "穿过实体门后直接无缝接入下一间房间（%s）" % next_dest)
 
 
 func _check(cond: bool, message: String) -> void:

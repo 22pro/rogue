@@ -68,10 +68,12 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode == "prep" or shot_mode == "prep10" or shot_mode == "battle" or shot_mode == "arena" or shot_mode == "arena_prism" or shot_mode == "reward_weapon" or shot_mode == "route" or shot_mode == "shop":
-		_start_run()
+	if shot_mode in ["prep", "prep10", "battle", "arena", "arena_prism", "arena_clear", "arena_tab", "reward_weapon", "route", "shop"]:
+		_init_run_flow()
 		if shot_mode == "prep10":
-			flow.equip_new_weapon("weapon_unspoken_choir")
+			flow.phase = "prep"
+			flow.equip_new_weapon("weapon_unspoken_choir", true)
+			flow.clear_chain()
 			for lid in [
 				"link_brass_mag", "link_chapel_clasp", "link_abyss_ink_bottle", "link_corrupt_nucleus", "link_blood_altar_chalice",
 				"link_mirror_shard", "link_silver_rail", "link_echo_prism", "link_reverse_needle", "link_wax_seal",
@@ -80,8 +82,12 @@ func _ready() -> void:
 			flow.active_enemy_id = "ab_mold_guest_spore"
 			_show_prep()
 		elif shot_mode == "battle" or shot_mode == "arena":
+			flow.phase = "prep"
+			flow.clear_chain()
 			for lid in ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"]:
 				flow.equip_link(flow._add_link(lid))
+			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve"]:
+				flow._try_equip_passive(flow._add_passive(pid))
 			flow.enter_action_battle()
 			_show_battle()
 			if current is ArenaScreenScript:
@@ -94,7 +100,9 @@ func _ready() -> void:
 				ar.spawn_enemy_bullet(ar.player_pos + Vector2(330.0, -40.0), Vector2(-1.0, 0.1), 190.0, 6, Color("ff6e66"), false)
 				ar._sync_visuals()
 		elif shot_mode == "arena_prism":
-			flow.equip_new_weapon("weapon_biphase_prism")
+			flow.phase = "prep"
+			flow.equip_new_weapon("weapon_biphase_prism", true)
+			flow.clear_chain()
 			for lid in [
 				"link_mirror_shard", "link_burnt_page", "link_chapel_clasp", "link_void_conduit",
 				"link_dark_inkstone", "link_black_tape", "link_redirect_gear", "link_salt_needle",
@@ -112,6 +120,29 @@ func _ready() -> void:
 				for _s in 5:
 					ar2.step_sim(0.05)
 				ar2._sync_visuals()
+		elif shot_mode == "arena_clear":
+			flow.phase = "prep"
+			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_salt_crystal", "pas_whispering_bile"]:
+				flow._try_equip_passive(flow._add_passive(pid))
+			flow.enter_action_battle()
+			_show_battle()
+			if current is ArenaScreenScript:
+				var ar_c := current as ArenaScreenScript
+				ar_c.force_clear_room_for_shot()
+		elif shot_mode == "arena_tab":
+			flow.phase = "prep"
+			flow.equip_new_weapon("weapon_biphase_prism", false)
+			for lid in ["link_mirror_shard", "link_burnt_page", "link_amber_bell", "link_peephole_glass"]:
+				flow._add_link(lid)
+			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_stopped_watch"]:
+				var puid := flow._add_passive(pid)
+				if pid != "pas_stopped_watch":
+					flow._try_equip_passive(puid)
+			flow.enter_action_battle()
+			_show_battle()
+			if current is ArenaScreenScript:
+				var ar_t := current as ArenaScreenScript
+				ar_t.open_tab_loadout()
 		elif shot_mode == "reward_weapon":
 			flow.phase = "reward_weapon"
 			flow.weapon_choices = [GameData.db.weapon("weapon_abyssal_monolith"), GameData.db.weapon("weapon_nether_harp")]
@@ -279,18 +310,26 @@ func _show_codex() -> void:
 	_mount(screen)
 
 
-func _start_run() -> void:
+func _init_run_flow() -> void:
 	flow = RunFlow.new()
 	var stash := MetaState.consume_stash()
 	flow.setup(GameData.db, MetaState.data, -1, stash)
-	_show_prep()
+
+
+func _start_run() -> void:
+	_init_run_flow()
+	flow.enter_action_battle()
+	_show_battle()
 
 
 func _show_prep() -> void:
 	_use_battle_room(true)
 	var screen := PrepScreen.new()
 	screen.setup(flow)
-	screen.confirmed.connect(func(): call_deferred("_show_battle"))
+	screen.confirmed.connect(func():
+		flow.enter_action_battle()
+		call_deferred("_show_battle")
+	)
 	screen.fallen_ending.connect(func():
 		MetaState.save_state()
 		call_deferred("_show_result", true)
@@ -304,17 +343,30 @@ func _show_battle() -> void:
 	screen.setup(flow)
 	screen.retreat_home.connect(func(): call_deferred("_show_house"))
 	screen.finished.connect(func(report: Dictionary):
-		flow.apply_action_battle_result(report)
-		call_deferred("_after_battle")
+		call_deferred("_after_battle", report)
 	)
 	_mount(screen)
 
 
-func _after_battle() -> void:
+func _after_battle(report: Dictionary) -> void:
+	if not bool(report.get("rewards_applied", false)):
+		flow.apply_action_battle_result(report)
 	MetaState.save_state()
 	if flow.phase == "defeat":
 		_show_result(false)
-	elif flow.phase == "clear":
+		return
+	var door: Dictionary = report.get("chosen_door", {})
+	if not door.is_empty():
+		var dest := flow.enter_door_from_arena(door)
+		MetaState.save_state()
+		if dest == "arena":
+			_show_battle()
+		elif dest == "non_combat":
+			_show_non_combat()
+		else:
+			_show_result(true)
+		return
+	if flow.phase == "clear":
 		_show_result(true)
 	else:
 		_show_reward()
@@ -333,7 +385,8 @@ func _show_reward() -> void:
 
 func _after_reward() -> void:
 	if flow.phase == "prep":
-		_show_prep()
+		flow.enter_action_battle()
+		_show_battle()
 	elif flow.phase == "clear":
 		MetaState.save_state()
 		_show_result(true)
@@ -365,10 +418,12 @@ func _show_result(cleared: bool) -> void:
 	screen.home.connect(func(): call_deferred("_show_house"))
 	screen.next_floor.connect(func():
 		if flow.enter_next_floor():
-			call_deferred("_show_prep")
+			flow.enter_action_battle()
+			call_deferred("_show_battle")
 	)
 	screen.enter_outer_god.connect(func():
 		if flow.enter_outer_god():
-			call_deferred("_show_prep")
+			flow.enter_action_battle()
+			call_deferred("_show_battle")
 	)
 	_mount(screen)

@@ -9,6 +9,8 @@ var stage := 1
 var hp := 100
 var coins := 15
 var weapon_id := ""
+var carried_weapons: Array = []
+var active_weapon_index := 0
 var weapon_bonus_damage_by_id: Dictionary = {}
 var weapon_bonus_slots_by_id: Dictionary = {}
 var owned_links: Array = []
@@ -66,9 +68,14 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	weapon_bonus_slots_by_id.clear()
 	owned_links.clear()
 	chain.clear()
+	carried_weapons.clear()
+	active_weapon_index = 0
 	owned_passives.clear()
 	equipped_passives.clear()
 	notes_healed.clear()
+	_normalize_chain()
+	_apply_weapon_starter_spells(weapon_id, chain, false)
+	carried_weapons.append({"id": weapon_id, "chain": chain})
 	var stash_links: Array = start_stash.get("links", []) if not start_stash.is_empty() else meta.get("stash_links", [])
 	var stash_passives: Array = start_stash.get("passives", []) if not start_stash.is_empty() else meta.get("stash_passives", [])
 	for id in stash_links:
@@ -234,7 +241,7 @@ func is_floor_end() -> bool:
 
 
 func can_enter_next_floor() -> bool:
-	return phase == "clear" and floor < 3 and db.has_floor(floor + 1)
+	return (phase == "clear" or phase == "reward_next") and floor < 3 and db.has_floor(floor + 1)
 
 
 func outer_god_condition_status() -> Dictionary:
@@ -270,7 +277,7 @@ func outer_god_condition_status() -> Dictionary:
 
 
 func can_enter_outer_god() -> bool:
-	if phase != "clear" or floor != 3:
+	if (phase != "clear" and phase != "reward_next") or floor != 3:
 		return false
 	return bool(outer_god_condition_status().get("unlocked", false))
 
@@ -344,10 +351,69 @@ func _room_field_for_type(field: String) -> String:
 	return str(room.get(field, ""))
 
 
+func _normalize_chain(target_arr: Array = []) -> void:
+	var arr: Array = target_arr if not target_arr.is_empty() or target_arr != chain else chain
+	if target_arr.is_empty() and target_arr != chain:
+		arr = chain
+	var cap := chain_slot_cap()
+	while arr.size() < cap:
+		arr.append("")
+	while arr.size() > cap:
+		arr.pop_back()
+
+
+func _apply_weapon_starter_spells(wid: String, target_chain: Array, empty_only := true) -> void:
+	var w := db.weapon(wid)
+	var starters: Array = w.get("starter_spells", [])
+	for i in starters.size():
+		if i >= target_chain.size():
+			break
+		var lid := str(starters[i])
+		if lid == "" or db.link(lid).is_empty():
+			continue
+		if empty_only and str(target_chain[i]) != "":
+			continue
+		var uid := _add_link(lid)
+		target_chain[i] = uid
+
+
+func clear_chain() -> void:
+	var cap := chain_slot_cap()
+	chain.clear()
+	for _i in cap:
+		chain.append("")
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index]["chain"] = chain
+
+
+func equipped_link_count() -> int:
+	var cnt := 0
+	for uid in chain:
+		if str(uid) != "":
+			cnt += 1
+	return cnt
+
+
 func chain_defs() -> Array:
 	var out: Array = []
 	for uid in chain:
-		out.append(db.link(_link_id(uid)))
+		var s := str(uid)
+		if s == "":
+			continue
+		var d := db.link(_link_id(s))
+		if not d.is_empty():
+			out.append(d)
+	return out
+
+
+func chain_slot_defs() -> Array:
+	var cap := chain_slot_cap()
+	var out: Array = []
+	for idx in cap:
+		if idx < chain.size() and str(chain[idx]) != "":
+			out.append(db.link(_link_id(str(chain[idx]))))
+		else:
+			out.append({})
 	return out
 
 
@@ -403,11 +469,15 @@ func preview() -> Dictionary:
 func equip_link(uid: String) -> void:
 	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return
-	if chain.has(uid) or chain.size() >= chain_slot_cap():
+	if chain.has(uid):
 		return
 	if _find_link(uid).is_empty():
 		return
-	chain.append(uid)
+	_normalize_chain()
+	for i in chain.size():
+		if str(chain[i]) == "":
+			chain[i] = uid
+			return
 
 
 func unequip_chain(index: int) -> void:
@@ -415,7 +485,7 @@ func unequip_chain(index: int) -> void:
 		return
 	if index < 0 or index >= chain.size():
 		return
-	chain.remove_at(index)
+	chain[index] = ""
 
 
 func move_chain(index: int, direction: int) -> void:
@@ -444,7 +514,7 @@ func unequip_link_uid(uid: String) -> void:
 		return
 	var idx := chain.find(uid)
 	if idx >= 0:
-		chain.remove_at(idx)
+		chain[idx] = ""
 
 
 func place_link_in_slot(uid: String, slot_index: int) -> void:
@@ -452,21 +522,15 @@ func place_link_in_slot(uid: String, slot_index: int) -> void:
 		return
 	if _find_link(uid).is_empty():
 		return
+	_normalize_chain()
 	var cap := chain_slot_cap()
 	if slot_index < 0 or slot_index >= cap:
 		return
 	var existing_idx := chain.find(uid)
 	if existing_idx >= 0:
-		if slot_index < chain.size():
-			swap_chain_slots(existing_idx, slot_index)
-		else:
-			chain.remove_at(existing_idx)
-			chain.append(uid)
+		swap_chain_slots(existing_idx, slot_index)
 		return
-	if slot_index < chain.size():
-		chain[slot_index] = uid
-	else:
-		chain.append(uid)
+	chain[slot_index] = uid
 
 
 func toggle_passive(uid: String) -> void:
@@ -492,16 +556,68 @@ func discard_passive(uid: String) -> void:
 	_remove_passive(uid)
 
 
-func equip_new_weapon(new_id: String) -> bool:
+func equip_new_weapon(new_id: String, replace_current := false) -> bool:
 	if not db.weapons.has(new_id):
 		return false
+	if carried_weapons.is_empty():
+		weapon_id = new_id
+		_normalize_chain()
+		carried_weapons.append({"id": new_id, "chain": chain})
+		active_weapon_index = 0
+		_record_seen("weapons", new_id)
+		return true
+
+	# Save current active chain snapshot
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index]["chain"] = chain
+
+	if not replace_current and carried_weapons.size() < 2 and new_id != weapon_id:
+		# Equip into 2nd apparatus slot with its starter spells
+		weapon_id = new_id
+		_record_seen("weapons", new_id)
+		var cap := chain_slot_cap()
+		var new_chain: Array = []
+		for _i in cap:
+			new_chain.append("")
+		_apply_weapon_starter_spells(new_id, new_chain, false)
+		carried_weapons.append({"id": new_id, "chain": new_chain})
+		active_weapon_index = carried_weapons.size() - 1
+		chain = new_chain
+		return true
+
+	# Replace active apparatus slot, preserving as many existing spells as fit
 	weapon_id = new_id
 	_record_seen("weapons", new_id)
-	# 保留尽可能多的连携；超出新武器槽位上限的尾部退回持有列表，不丢道具
 	var cap := chain_slot_cap()
 	while chain.size() > cap:
 		chain.pop_back()
+	while chain.size() < cap:
+		chain.append("")
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index] = {"id": new_id, "chain": chain}
+	if equipped_link_count() == 0:
+		_apply_weapon_starter_spells(new_id, chain, false)
 	return true
+
+
+func switch_weapon_slot(idx: int) -> bool:
+	if idx < 0 or idx >= carried_weapons.size() or idx == active_weapon_index:
+		return false
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index]["chain"] = chain
+	active_weapon_index = idx
+	var entry: Dictionary = carried_weapons[idx]
+	weapon_id = str(entry.get("id", weapon_id))
+	chain = entry.get("chain", []) as Array
+	_normalize_chain()
+	return true
+
+
+func swap_active_weapon() -> bool:
+	if carried_weapons.size() <= 1:
+		return false
+	var next_idx := (active_weapon_index + 1) % carried_weapons.size()
+	return switch_weapon_slot(next_idx)
 
 
 func enter_action_battle() -> bool:
@@ -776,6 +892,7 @@ func rest_expand_slot() -> String:
 		return "武器连携槽已达上限（10 格）。"
 	var step := 2 if str(current_weapon().get("apparatus_type", "")) == "prism_box" and chain_slot_cap() <= 8 else 1
 	weapon_bonus_slots_by_id[weapon_id] = bonus_slots_for(weapon_id) + step
+	_normalize_chain()
 	rest_used = true
 	rest_note = "为 %s 凿开了新的连携卡口，槽位 +%d（当前 %d 格）。" % [str(current_weapon().name), step, chain_slot_cap()]
 	return rest_note
@@ -951,7 +1068,7 @@ func synthesizable_groups(kind: String) -> Array:
 
 
 func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
-	if phase != "prep" and phase != "non_combat":
+	if phase != "prep" and phase != "non_combat" and phase != "battle":
 		return {"ok": false, "message": "当前阶段不可合成。"}
 	var nxt := next_rarity(rarity)
 	if nxt == "":
@@ -1289,10 +1406,13 @@ func _add_passive(id: String) -> String:
 
 
 func _try_equip_link(uid: String) -> void:
-	if chain.size() >= chain_slot_cap():
+	if chain.has(uid):
 		return
-	if not chain.has(uid):
-		chain.append(uid)
+	_normalize_chain()
+	for i in chain.size():
+		if str(chain[i]) == "":
+			chain[i] = uid
+			return
 
 
 func _try_equip_passive(uid: String) -> bool:
@@ -1324,11 +1444,167 @@ func _remove_link(uid: String) -> void:
 		if str(item.uid) != uid:
 			kept.append(item)
 	owned_links = kept
-	var chained: Array = []
-	for item in chain:
-		if str(item) != uid:
-			chained.append(item)
-	chain = chained
+	for i in chain.size():
+		if str(chain[i]) == uid:
+			chain[i] = ""
+	for cw in carried_weapons:
+		var ch: Array = cw.get("chain", []) as Array
+		for j in ch.size():
+			if str(ch[j]) == uid:
+				ch[j] = ""
+
+
+func prepare_room_clear_doors() -> Array:
+	var doors: Array = []
+	if fallen_god_mode and floor == 3 and stage == 10:
+		doors.append({
+			"kind": "fallen_ending",
+			"room_type": "fallen",
+			"label": "回归神的怀抱",
+			"sub": "外神终局",
+			"color": "d475ff",
+			"route_index": -1,
+		})
+		return doors
+	if floor >= 4:
+		doors.append({
+			"kind": "victory",
+			"room_type": "clear",
+			"label": "凯旋撤离深廊",
+			"sub": "通关结算",
+			"color": "f2d08b",
+			"route_index": -1,
+		})
+		return doors
+	if is_floor_end():
+		if floor < 3:
+			doors.append({
+				"kind": "floor_next",
+				"room_type": "floor_next",
+				"label": "深入第 %d 层" % (floor + 1),
+				"sub": "下层通道",
+				"color": "f2d08b",
+				"route_index": -1,
+			})
+		else:
+			if can_enter_outer_god():
+				doors.append({
+					"kind": "outer_god",
+					"room_type": "boss",
+					"label": "迈入外神门外",
+					"sub": "终局隐藏战",
+					"color": "ff4f5e",
+					"route_index": -1,
+				})
+			doors.append({
+				"kind": "victory",
+				"room_type": "clear",
+				"label": "携战利品撤离",
+				"sub": "通关结算",
+				"color": "f2d08b",
+				"route_index": -1,
+			})
+		return doors
+
+	if not db.route_rule(floor).is_empty() and stage + 1 < db.floor_stage_count(floor):
+		if route_choices.size() < 2:
+			route_choices = _build_route_choices(stage + 1)
+		if route_choices.size() >= 2:
+			for idx in route_choices.size():
+				var rtype := str(route_choices[idx])
+				doors.append({
+					"kind": "route",
+					"room_type": rtype,
+					"label": room_type_label(rtype),
+					"sub": _door_sub_hint(rtype),
+					"color": _door_color_hex(rtype),
+					"route_index": idx,
+				})
+			return doors
+
+	var nxt_type := _default_room_type(stage + 1)
+	doors.append({
+		"kind": "default_next",
+		"room_type": nxt_type,
+		"label": room_type_label(nxt_type),
+		"sub": _door_sub_hint(nxt_type),
+		"color": _door_color_hex(nxt_type),
+		"route_index": -1,
+	})
+	return doors
+
+
+func _door_sub_hint(rtype: String) -> String:
+	match rtype:
+		"fight":
+			return "前方遭遇"
+		"elite":
+			return "高阶异物"
+		"rest":
+			return "恢复与锻造"
+		"reward":
+			return "秘宝祭坛"
+		"shop":
+			return "铜币交易"
+		"boss":
+			return "层主镇守"
+	return "继续深入"
+
+
+func _door_color_hex(rtype: String) -> String:
+	match rtype:
+		"fight":
+			return "e8836b"
+		"elite":
+			return "c384ff"
+		"rest":
+			return "68cc7d"
+		"reward":
+			return "f2d08b"
+		"shop":
+			return "5ea8ff"
+		"boss":
+			return "ff4f5e"
+	return "d8d2c5"
+
+
+func enter_door_from_arena(door_info: Dictionary) -> String:
+	var kind := str(door_info.get("kind", ""))
+	if kind == "fallen_ending":
+		phase = "clear"
+		enter_fallen_god_ending()
+		return "result_clear"
+	if kind == "victory":
+		phase = "clear"
+		return "result_clear"
+	if kind == "floor_next":
+		phase = "clear"
+		if enter_next_floor():
+			enter_action_battle()
+			return "arena"
+		return "result_clear"
+	if kind == "outer_god":
+		phase = "clear"
+		if enter_outer_god():
+			enter_action_battle()
+			return "arena"
+		return "result_clear"
+	if kind == "route":
+		phase = "route_choice"
+		var ridx := int(door_info.get("route_index", 0))
+		if choose_route(ridx):
+			if is_combat_room():
+				enter_action_battle()
+				return "arena"
+			return "non_combat"
+	# default_next fallback
+	phase = "reward_next"
+	stage += 1
+	_enter_room(_default_room_type(stage))
+	if is_combat_room():
+		enter_action_battle()
+		return "arena"
+	return "non_combat"
 
 
 func _remove_passive(uid: String) -> void:

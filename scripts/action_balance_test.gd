@@ -167,6 +167,14 @@ func _run() -> int:
 		},
 	]
 
+	print("\n--- 5 大初始载匣零改动（仅自带低阶法术）首房可玩性验证 ---")
+	for swid in ["weapon_revolver_old", "weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+		var sw_def := db.weapon(swid)
+		var sw_starters: Array = sw_def.get("starter_spells", [])
+		var sres := _sim_fight(db, swid, sw_starters, [], 1, 1, "fight", 777)
+		print(" - 裸装自带法术 %-20s | 胜=%s | %.1fs | 余血 %d" % [str(sw_def.name), "是" if bool(sres.win) else "否", float(sres.time), int(sres.hp_end)])
+		_check(bool(sres.win), "%s 仅靠自带初始低阶法术可打穿 F1-S1" % str(sw_def.name))
+
 	var est_normal_t := 0.0
 	var est_boss_t := 0.0
 	for st in stages:
@@ -202,9 +210,13 @@ func _sim_fight(db: Content, wid: String, link_ids: Array, passive_ids: Array, f
 	if fnum >= 4:
 		flow.outer_god_id = "outer_god_clockmaker"
 	flow.phase = "prep"
-	flow.equip_new_weapon(wid)
-	for lid in link_ids:
-		flow.equip_link(flow._add_link(str(lid)))
+	flow.equip_new_weapon(wid, true)
+	flow.clear_chain()
+	for i in link_ids.size():
+		var lid := str(link_ids[i])
+		if lid == "":
+			continue
+		flow.place_link_in_slot(flow._add_link(lid), i)
 	for pid in passive_ids:
 		flow._try_equip_passive(flow._add_passive(str(pid)))
 	flow.hp = flow.max_hp()

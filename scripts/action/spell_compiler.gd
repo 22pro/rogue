@@ -17,6 +17,7 @@ static func compile(
 			"weapon_id": str(weapon.get("id", "")),
 			"weapon_name": "全异变外神躯",
 			"fallen_god": true,
+			"has_playable_spell": true,
 			"direct_fire_blocked": false,
 			"auto_fire_in_cone": false,
 			"clip_to_cone": false,
@@ -158,6 +159,11 @@ static func compile(
 	else:
 		_compile_linear(plan, chain_defs, global_ctx)
 
+	plan["has_playable_spell"] = (
+		not (plan.get("front_projectiles", []) as Array).is_empty()
+		or not (plan.get("back_projectiles", []) as Array).is_empty()
+		or not (plan.get("summon_spawns", []) as Array).is_empty()
+	)
 	return plan
 
 
@@ -166,8 +172,6 @@ static func _compile_revolver(plan: Dictionary, chain_defs: Array, gctx: Diction
 	var projs: Array = []
 	for p in linear.projectiles:
 		projs.append(p)
-	if projs.is_empty():
-		projs.append(_fallback_projectile(gctx, linear.mods, 0.75))
 	plan["front_projectiles"] = projs
 	plan["disposable_proc_summons"] = linear.proc_summons
 	# Revolver only fires proc summons attached via on_hit/on_kill; direct summon slots are rejected by gun chassis
@@ -176,12 +180,8 @@ static func _compile_revolver(plan: Dictionary, chain_defs: Array, gctx: Diction
 
 static func _compile_linear(plan: Dictionary, chain_defs: Array, gctx: Dictionary) -> void:
 	var linear := _parse_stream(chain_defs, gctx, {}, false)
-	var projs: Array = linear.projectiles
-	var sums: Array = linear.summons
-	if projs.is_empty() and sums.is_empty():
-		projs = [_fallback_projectile(gctx, linear.mods, 0.72)]
-	plan["front_projectiles"] = projs
-	plan["summon_spawns"] = sums
+	plan["front_projectiles"] = linear.projectiles
+	plan["summon_spawns"] = linear.summons
 	plan["disposable_proc_summons"] = linear.proc_summons
 	_merge_stream_globals(plan, linear)
 
@@ -191,8 +191,6 @@ static func _compile_gramophone(plan: Dictionary, chain_defs: Array, blocks: int
 	var projs: Array = []
 	for p in linear.projectiles:
 		projs.append(p)
-	if projs.is_empty() and linear.summons.is_empty():
-		projs.append(_fallback_projectile(gctx, linear.mods, 0.78))
 	# Gramophone activates up to `blocks` casts/salvos together sharing modifiers
 	if blocks > 1 and projs.size() == 1:
 		var base_p: Dictionary = projs[0]
@@ -201,9 +199,6 @@ static func _compile_gramophone(plan: Dictionary, chain_defs: Array, blocks: int
 			clone_p["spread_deg"] = float(clone_p.get("spread_deg", 0.0)) + 14.0
 			clone_p["damage"] = float(clone_p.damage) * 0.85
 			projs.append(clone_p)
-	elif projs.size() > blocks:
-		# Cap burst blocks nicely without inflating infinitely
-		pass
 	plan["front_projectiles"] = projs
 	plan["summon_spawns"] = linear.summons
 	plan["disposable_proc_summons"] = linear.proc_summons
@@ -219,23 +214,6 @@ static func _compile_specimen(plan: Dictionary, chain_defs: Array, gctx: Diction
 		s2["spawn_batch"] = 2
 		s2["inherits_payload"] = true
 		sums.append(s2)
-	if sums.is_empty():
-		sums.append({
-			"summon_id": "specimen_larva",
-			"name": "箱生幼体",
-			"hp": 42.0,
-			"attack_interval": 1.30,
-			"damage": maxf(float(gctx.base_damage) * 0.9, 10.0),
-			"duration": 18.0,
-			"max_cap": 10,
-			"glow": false,
-			"light_radius": 0.0,
-			"color": "b7d9b2",
-			"speed": 110.0,
-			"range": 260.0,
-			"spawn_batch": 2,
-			"inherits_payload": true,
-		})
 	var payloads: Array = []
 	for p in linear.projectiles:
 		var pd: Dictionary = p.duplicate(true)
@@ -256,12 +234,17 @@ static func _compile_prism(plan: Dictionary, chain_defs: Array, slot_cap: int, g
 	var left_items: Array = []
 	var right_mirrored: Array = []
 
-	for i in range(mini(chain_defs.size(), mid)):
-		left_items.append(chain_defs[i])
+	for i in range(mid):
+		if i < chain_defs.size():
+			left_items.append(chain_defs[i])
+		else:
+			left_items.append({})
 	# Right half parses right-to-left toward the mirror axis!
-	var max_idx := mini(chain_defs.size() - 1, slot_cap - 1)
-	for i in range(max_idx, mid - 1, -1):
-		right_mirrored.append(chain_defs[i])
+	for i in range(slot_cap - 1, mid - 1, -1):
+		if i < chain_defs.size():
+			right_mirrored.append(chain_defs[i])
+		else:
+			right_mirrored.append({})
 
 	# Innermost modifiers next to center mirror refract across at 0.75x
 	var refract_to_right := _extract_mirror_refraction(left_items)
@@ -285,11 +268,6 @@ static func _compile_prism(plan: Dictionary, chain_defs: Array, slot_cap: int, g
 	elif front_has_action != back_has_action:
 		plan["single_side_boost"] = true
 		plan["interval"] = maxf(float(plan.interval) * 0.833, 0.25)
-	elif not front_has_action and not back_has_action:
-		front_stream.projectiles.append(_fallback_projectile(gctx, front_stream.mods, 0.75))
-		back_stream.projectiles.append(_fallback_projectile(gctx, back_stream.mods, 0.75))
-		plan["dual_resonance"] = true
-		plan["aberration_cost"] = float(plan.aberration_cost) * 1.25
 
 	plan["front_projectiles"] = front_stream.projectiles
 	plan["back_projectiles"] = back_stream.projectiles
@@ -309,7 +287,14 @@ static func _compile_prism(plan: Dictionary, chain_defs: Array, slot_cap: int, g
 static func _extract_mirror_refraction(side_items: Array) -> Dictionary:
 	if side_items.is_empty():
 		return {}
-	var last_item: Dictionary = side_items[-1]
+	var last_item: Dictionary = {}
+	for i in range(side_items.size() - 1, -1, -1):
+		var cand = side_items[i]
+		if cand is Dictionary and not (cand as Dictionary).is_empty():
+			last_item = cand as Dictionary
+			break
+	if last_item.is_empty():
+		return {}
 	if str(last_item.get("spell_kind", "")) != "modifier":
 		return {}
 	var sp: Dictionary = last_item.get("action_spec", {})

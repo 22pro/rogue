@@ -192,14 +192,16 @@ func _build_chain_bar(weapon: Dictionary) -> Control:
 	row.add_child(w_badge)
 	chain_nodes.append(w_badge)
 	for uid in flow.chain:
+		if str(uid) == "":
+			continue
 		row.add_child(Kit.label_fit("→", 16, Color("8d8794")))
-		var l_def := Kit.db().link(flow._link_id(uid))
+		var l_def := Kit.db().link(flow._link_id(str(uid)))
 		var b := Kit.badge(str(l_def.get("name", "")), Kit.rarity_color(str(l_def.get("rarity", "white"))))
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
 		b.tooltip_text = GlossaryScript.link_tooltip(l_def, Kit.db())
 		row.add_child(b)
 		chain_nodes.append(b)
-	if flow.chain.is_empty():
+	if flow.equipped_link_count() == 0:
 		row.add_child(Kit.label("（未装填连携，空手直击）", 14, Color("8d8794")))
 	panel.add_child(row)
 	return panel
