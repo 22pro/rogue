@@ -87,14 +87,21 @@ func choose_weapon(id: String) -> void:
 	save_state()
 
 
+func _db() -> Content:
+	var gd := get_node_or_null("/root/GameData")
+	if gd != null:
+		return gd.db
+	return null
+
+
 func altar_max_rarity() -> String:
-	var tier := GameData.db.altar_tier_def(int(data.altar_level))
+	var tier := _db().altar_tier_def(int(data.altar_level))
 	return str(tier.get("max_rarity", "white"))
 
 
 func upgrade_altar() -> bool:
 	var next_lvl := int(data.altar_level) + 1
-	var tier := GameData.db.altar_tier_def(next_lvl)
+	var tier := _db().altar_tier_def(next_lvl)
 	if tier.is_empty():
 		return false
 	var cost := int(tier.get("cost", 999))
@@ -131,8 +138,8 @@ func altar_refresh() -> bool:
 func altar_take() -> String:
 	if str(data.altar_link) == "":
 		return "没有可选取的结果。"
-	var link_cap := int(GameData.db.balance.get("link_hold_cap", 10))
-	var pas_cap := int(GameData.db.balance.get("passive_hold_cap", 8))
+	var link_cap := int(_db().balance.get("link_hold_cap", 10))
+	var pas_cap := int(_db().balance.get("passive_hold_cap", 8))
 	if data.stash_links.size() >= link_cap or data.stash_passives.size() >= pas_cap:
 		return "随身背包已满。"
 	data.stash_links.append(str(data.altar_link))
@@ -158,7 +165,7 @@ func discard_stash_passive(index: int) -> void:
 
 
 func buy_upgrade(id: String) -> bool:
-	var def := GameData.db.upgrade_def(id)
+	var def := _db().upgrade_def(id)
 	if def.is_empty() or has_upgrade(id):
 		return false
 	var req := str(def.get("requires", ""))
@@ -174,7 +181,7 @@ func buy_upgrade(id: String) -> bool:
 
 
 func _roll_altar() -> void:
-	var db := GameData.db
+	var db := _db()
 	var pair := LootSystem.roll_altar_pair(db.link_list, db.passive_list, altar_max_rarity(), rng)
 	data.altar_link = str(pair.link.get("id", ""))
 	data.altar_passive = str(pair.passive.get("id", ""))

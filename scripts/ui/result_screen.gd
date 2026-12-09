@@ -5,41 +5,65 @@ const Kit = preload("res://scripts/ui/ui_kit.gd")
 signal home
 signal next_floor
 
+var flow: RunFlow
 var cleared := false
 var stage := 1
 var floor := 1
 var offer_next_floor := false
 
 
-func setup(did_clear: bool, reached: int, floor_in: int = 1, offer_next: bool = false) -> void:
-	cleared = did_clear
-	stage = reached
-	floor = floor_in
-	offer_next_floor = did_clear and offer_next
+func setup(run_or_clear, did_clear: bool = false, reached: int = 1, floor_in: int = 1, offer_next: bool = false) -> void:
+	if run_or_clear is RunFlow:
+		flow = run_or_clear as RunFlow
+		cleared = did_clear
+		stage = flow.stage
+		floor = flow.floor
+		offer_next_floor = did_clear and flow.can_enter_next_floor()
+	else:
+		cleared = bool(run_or_clear)
+		stage = reached
+		floor = floor_in
+		offer_next_floor = cleared and offer_next
 
 
 func _ready() -> void:
 	var box := Kit.page(self)
 	if cleared:
-		box.add_child(Kit.label("这一层走完了", 36, Color("f0e2c4")))
-		box.add_child(Kit.label("走廊还长，后面的门还锁着。", 20, Color("d9d0c2")))
-		if offer_next_floor:
-			box.add_child(Kit.label("第 %d 层的关卡骨架已经接上，房间名和敌人还是占位。" % (floor + 1), 16, Color("b7ad9e")))
-		elif floor > 1:
-			box.add_child(Kit.label("第 %d 层到此为止。" % floor, 16, Color("b7ad9e")))
-		else:
-			box.add_child(Kit.label("本层到此为止。岔路、商店和更深处都还没建。", 16, Color("b7ad9e")))
+		box.add_child(Kit.label("这一层走完了", 34, Color("f0e2c4")))
+		box.add_child(Kit.label("第 %d 层的门已经从里侧掀开，后面的通道更湿、更暗。" % floor, 18, Color("d9d0c2")))
 	else:
-		box.add_child(Kit.label("调查中断", 36, Color("f0c2ba")))
-		if floor > 1:
-			box.add_child(Kit.label("你倒在第 %d 层 · 第 %d 间。" % [floor, stage], 22))
-		else:
-			box.add_child(Kit.label("你倒在第 %d 关。" % stage, 22))
-		box.add_child(Kit.label("带出去的只有残屑。连携和被动留在了走廊里。", 16, Color("b7ad9e")))
+		box.add_child(Kit.label("调查中断", 34, Color("ff8c82")))
+		box.add_child(Kit.label("你倒在第 %d 层 · 第 %d 间。" % [floor, stage], 20, Color("f3ecdf")))
+		box.add_child(Kit.label("随身的连携与被动留在了深廊里，只有残屑被带回了旧屋。", 15, Color("b7ad9e")))
+
+	if flow != null:
+		var panel := Kit.card(false, "")
+		var col := Kit.column(6)
+		var w := flow.current_weapon()
+		var profile := flow.build_profile()
+		col.add_child(Kit.label("本局总结", 20, Color("f2d08b")))
+		col.add_child(Kit.label("最终武器：[%s] %s（%d 槽） · 流派：%s" % [
+			Kit.rarity_name(str(w.get("rarity", "white"))),
+			str(w.get("name", "")),
+			flow.chain_slot_cap(),
+			str(profile.get("label", "待成型")),
+		], 15))
+		col.add_child(Kit.label("当前残屑总额：%d · 剩余旧铜币：%d · 装备被动 %d 件" % [
+			int(flow.meta.get("scrap", 0)),
+			flow.coins,
+			flow.equipped_passives.size(),
+		], 15, Color("d9d0c2")))
+		panel.add_child(col)
+		box.add_child(panel)
+
+	var actions := Kit.row(12)
 	if offer_next_floor:
-		var go := Kit.button("进入第 %d 层" % (floor + 1))
+		var go := Kit.button("继续深入第 %d 层" % (floor + 1), 46)
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		go.pressed.connect(func(): next_floor.emit())
-		box.add_child(go)
-	var back := Kit.button("回到房子")
+		actions.add_child(go)
+	var back := Kit.button("回到旧屋", 46)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(func(): home.emit())
-	box.add_child(back)
+	actions.add_child(back)
+	box.add_child(actions)

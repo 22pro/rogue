@@ -1,12 +1,28 @@
 extends SceneTree
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
+const HouseScreenScript = preload("res://scripts/ui/house_screen.gd")
+const PrepScreenScript = preload("res://scripts/ui/prep_screen.gd")
+const BattleScreenScript = preload("res://scripts/ui/battle_screen.gd")
+const RewardScreenScript = preload("res://scripts/ui/reward_screen.gd")
+const NonCombatScreenScript = preload("res://scripts/ui/non_combat_screen.gd")
+const ResultScreenScript = preload("res://scripts/ui/result_screen.gd")
+const GameDataScript = preload("res://scripts/autoload/game_data.gd")
+const MetaStateScript = preload("res://scripts/autoload/meta_state.gd")
 
 var failures: Array = []
 
 
-func _init() -> void:
-	var code = _run()
+func _initialize() -> void:
+	if root.get_node_or_null("GameData") == null:
+		var gd: Node = GameDataScript.new()
+		gd.name = "GameData"
+		root.add_child(gd)
+	if root.get_node_or_null("MetaState") == null:
+		var ms: Node = MetaStateScript.new()
+		ms.name = "MetaState"
+		root.add_child(ms)
+	var code := await _run()
 	quit(code)
 
 
@@ -22,6 +38,7 @@ func _run() -> int:
 	_check_6tier_and_smart_drops(db)
 	_check_altar_constraints(db)
 	_check_floor1_10stage_and_rooms(db)
+	await _check_ui_screens(db)
 
 	if failures.is_empty():
 		print("SMOKE PASS")
@@ -281,8 +298,10 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			run1.discard_passive(str(run1.owned_passives[0].uid))
 		if run1.room_type == "boss":
 			run1.equip_new_weapon("weapon_keymaster_lantern")
+			run1.equip_link(run1._add_link("link_silver_rail"))
 			run1.equip_link(run1._add_link("link_burnt_page"))
 			run1.equip_link(run1._add_link("link_chapel_clasp"))
+			run1.equip_link(run1._add_link("link_wax_seal"))
 		_check(run1.confirm_prep(), "第 %d 间正常开战" % run1.stage)
 		if not bool(run1.last_result.win):
 			break
@@ -298,6 +317,81 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	_check(visited == 10 and run1.stage == 10 and run1.phase == "clear",
 		"第1层完整10间通关（走过 %d 间，最终 stage=%d, phase=%s）" % [visited, run1.stage, run1.phase])
 	_check(run1.can_enter_next_floor(), "第1层通关后可衔接进入第2层")
+
+
+func _check_ui_screens(db: Content) -> void:
+	var meta := {
+		"scrap": 10,
+		"weapon_id": "weapon_revolver_old",
+		"stash_links": ["link_brass_mag"],
+		"stash_passives": ["pas_silver_ring"],
+		"upgrades": {"meta_hp_1": true, "meta_warehouse_mid": true},
+		"altar_level": 3,
+	}
+	var flow := RunFlow.new()
+	flow.setup(db, meta, 999)
+
+	# 1. HouseScreen
+	var house: Control = HouseScreenScript.new()
+	root.add_child(house)
+	await process_frame
+	_check(house.get_child_count() > 0, "HouseScreen 成功构建 UI 树")
+	house.free()
+
+	# 2. PrepScreen
+	var prep: Control = PrepScreenScript.new()
+	prep.setup(flow)
+	root.add_child(prep)
+	await process_frame
+	_check(prep.get_child_count() > 0, "PrepScreen 成功构建 UI 树")
+	prep.free()
+
+	# 3. BattleScreen
+	flow.confirm_prep()
+	var battle: Control = BattleScreenScript.new()
+	battle.setup(flow)
+	root.add_child(battle)
+	await process_frame
+	battle._skip()
+	_check(battle.get_child_count() > 0 and battle.done, "BattleScreen 成功构建并完成跳过回放")
+	battle.free()
+
+	# 4. RewardScreen 覆盖全状态
+	for p in ["reward_link", "reward_passive", "reward_weapon", "route_choice", "reward_next"]:
+		flow.phase = p
+		if p == "reward_link":
+			flow.link_choices = flow._roll_links()
+		elif p == "reward_passive":
+			flow.passive_choices = flow._roll_passives()
+		elif p == "reward_weapon":
+			flow.weapon_choices = flow._roll_weapons(2)
+		elif p == "route_choice":
+			flow.route_choices = ["fight", "shop"]
+		var rw: Control = RewardScreenScript.new()
+		rw.setup(flow)
+		root.add_child(rw)
+		await process_frame
+		_check(rw.get_child_count() > 0, "RewardScreen (%s) 成功构建 UI 树" % p)
+		rw.free()
+
+	# 5. NonCombatScreen 覆盖 rest / reward / shop
+	for rtype in ["rest", "reward", "shop"]:
+		flow._enter_room(rtype)
+		var ncs: Control = NonCombatScreenScript.new()
+		ncs.setup(flow)
+		root.add_child(ncs)
+		await process_frame
+		_check(ncs.get_child_count() > 0, "NonCombatScreen (%s) 成功构建 UI 树" % rtype)
+		ncs.free()
+
+	# 6. ResultScreen (胜/负)
+	for cleared_flag in [true, false]:
+		var res_scr: Control = ResultScreenScript.new()
+		res_scr.setup(flow, cleared_flag)
+		root.add_child(res_scr)
+		await process_frame
+		_check(res_scr.get_child_count() > 0, "ResultScreen (%s) 成功构建 UI 树" % str(cleared_flag))
+		res_scr.free()
 
 
 func _check(cond: bool, message: String) -> void:

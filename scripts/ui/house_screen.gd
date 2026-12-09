@@ -4,6 +4,8 @@ const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 signal start_run
 
+var _note := ""
+
 
 func _ready() -> void:
 	call_deferred("_rebuild")
@@ -12,219 +14,282 @@ func _ready() -> void:
 func _rebuild() -> void:
 	for child in get_children():
 		child.free()
+
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 28
-	root.offset_top = 16
-	root.offset_right = -28
-	root.offset_bottom = -16
+	root.offset_left = 24
+	root.offset_top = 14
+	root.offset_right = -24
+	root.offset_bottom = -14
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
+
+	var top_bar := Kit.row(12)
+	var title_col := Kit.column(2)
+	title_col.add_child(Kit.label("深廊调查", 32, Color("f0e2c4")))
+	title_col.add_child(Kit.label("你在旧屋里醒来。清点枪械、祈求祭坛，再推门向下。", 15, Color("b7ad9e")))
+	top_bar.add_child(title_col)
+
+	var ms := Kit.meta_node()
+	var db: Content = Kit.db()
+	var status_row := Kit.row(8)
+	status_row.add_child(Kit.badge("残屑 %d" % int(ms.data.scrap), Color("f2d08b")))
+	status_row.add_child(Kit.badge("通关 %d 次" % int(ms.data.get("runs_cleared", 0)), Color("b7d9b2")))
+	var go_top := Kit.button("推门出发", 44)
+	go_top.custom_minimum_size = Vector2(150, 44)
+	go_top.pressed.connect(func(): start_run.emit())
+	status_row.add_child(go_top)
+	top_bar.add_child(status_row)
+	root.add_child(top_bar)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
+
 	var box := Kit.column(12)
 	scroll.add_child(box)
-	box.add_child(Kit.label("深廊调查", 36, Color("f0e2c4")))
-	box.add_child(Kit.label("你在一间旧屋里醒来。走廊还没开门。", 18, Color("b7ad9e")))
-	box.add_child(Kit.label("残屑 %d" % int(MetaState.data.scrap), 22, Color("e6c98a")))
 
-	var db = GameData.db
-	box.add_child(Kit.label("仓库", 26))
-	box.add_child(Kit.label("只能带走一把初级武器。", 16, Color("b7ad9e")))
-	var weapons := Kit.row(12)
-	for id in ["weapon_revolver_old", "weapon_folding_knife", "weapon_flashlight_baton"]:
-		weapons.add_child(_weapon_card(db.weapon(id)))
-	box.add_child(weapons)
+	var w_header := Kit.row(10)
+	w_header.add_child(Kit.label("仓库 · 选择起始武器", 22, Color("f0e2c4")))
+	if not ms.allows_mid_weapons():
+		w_header.add_child(Kit.badge("在购置区解锁『仓库中级许可』后可带绿色异物武器开局", Color("b7ad9e")))
+	else:
+		w_header.add_child(Kit.badge("已解锁：可携带中级异物武器", Color("68cc7d")))
+	box.add_child(w_header)
 
-	var lower := Kit.row(16)
+	var w_grid := GridContainer.new()
+	w_grid.columns = 3
+	w_grid.add_theme_constant_override("h_separation", 10)
+	w_grid.add_theme_constant_override("v_separation", 10)
+	w_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var available_weapons: Array = db.weapons_by_warehouse_tier(ms.allows_mid_weapons())
+	for w in available_weapons:
+		w_grid.add_child(_weapon_card(w))
+	box.add_child(w_grid)
+
+	var lower := Kit.row(14)
+	lower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(lower)
 
-	var altar_col := Kit.column(12)
+	var altar_col := Kit.column(8)
 	altar_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	altar_col.size_flags_stretch_ratio = 1.0
 	lower.add_child(altar_col)
-	altar_col.add_child(Kit.label("诡异祭坛", 26))
-	altar_col.add_child(Kit.label("消耗 1 残屑，随机带上 1 个普通连携和 1 个普通被动。", 16, Color("b7ad9e")))
+	altar_col.add_child(Kit.label("诡异祭坛", 22, Color("f0e2c4")))
 	altar_col.add_child(_altar(db))
-	if not MetaState.data.stash_links.is_empty() or not MetaState.data.stash_passives.is_empty():
-		altar_col.add_child(Kit.label("已经带上", 18))
+	if not ms.data.stash_links.is_empty() or not ms.data.stash_passives.is_empty():
+		altar_col.add_child(Kit.label("随身带入本局的祭品", 17, Color("d9d0c2")))
 		altar_col.add_child(_stash(db))
 
-	var upgrade_col := Kit.column(12)
+	var upgrade_col := Kit.column(8)
 	upgrade_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	upgrade_col.size_flags_stretch_ratio = 1.0
 	lower.add_child(upgrade_col)
-	upgrade_col.add_child(Kit.label("购置", 26))
-	var upgrades := Kit.row(12)
-	upgrades.add_child(_upgrade("meta_hp_1", "加固身体", "生命上限 +10"))
-	upgrades.add_child(_upgrade("meta_damage_1", "磨利武器", "伤害 +1"))
-	upgrade_col.add_child(upgrades)
+	upgrade_col.add_child(Kit.label("永久购置", 22, Color("f0e2c4")))
+	var u_grid := GridContainer.new()
+	u_grid.columns = 2
+	u_grid.add_theme_constant_override("h_separation", 8)
+	u_grid.add_theme_constant_override("v_separation", 8)
+	u_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for up_def in db.balance.get("upgrades", []):
+		u_grid.add_child(_upgrade_card(up_def))
+	upgrade_col.add_child(u_grid)
 
 	var footer := Kit.row(12)
 	root.add_child(footer)
-	var go := Kit.button("出发")
+	var go := Kit.button("推门出发", 44)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.size_flags_stretch_ratio = 3.0
 	go.pressed.connect(func(): start_run.emit())
 	footer.add_child(go)
-	var reset := Kit.button("清空局外")
+	var reset := Kit.button("清空局外存档", 44)
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.size_flags_stretch_ratio = 1.0
 	reset.pressed.connect(func():
-		MetaState.reset_progress()
+		Kit.meta_node().reset_progress()
+		_note = ""
 		call_deferred("_rebuild")
 	)
 	footer.add_child(reset)
 
 
-
 func _weapon_card(weapon: Dictionary) -> Control:
-	var selected = str(MetaState.data.weapon_id) == str(weapon.id)
-	var panel := Kit.card(selected)
-	var body := Kit.row(10)
-	body.add_child(Kit.weapon_icon(weapon, 64))
-	var text := Kit.column(4)
-	var title = str(weapon.name)
-	if selected:
-		title += " · 已选择"
-	text.add_child(Kit.label(title, 20))
-	text.add_child(Kit.label(str(weapon.flavor), 14, Color("b7ad9e")))
-	text.add_child(Kit.label("伤害 %d · 间隔 %s · 暴击 %s" % [
+	var wid := str(weapon.get("id", ""))
+	var rarity := str(weapon.get("rarity", "white"))
+	var selected := str(Kit.meta_node().data.weapon_id) == wid
+	var panel := Kit.card(selected, rarity)
+	var body := Kit.column(6)
+	var head := Kit.row(8)
+	head.add_child(Kit.weapon_icon(weapon, 48))
+	var t_col := Kit.column(2)
+	var tags_row := Kit.row(6)
+	tags_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+	tags_row.add_child(Kit.badge("%d 槽" % int(weapon.get("link_slots", 4)), Color("e6c98a")))
+	t_col.add_child(tags_row)
+	t_col.add_child(Kit.label(str(weapon.name) + (" · 已选" if selected else ""), 18))
+	t_col.add_child(Kit.label(Kit.archetype_text(weapon), 13, Color("9eb3cc")))
+	head.add_child(t_col)
+	body.add_child(head)
+
+	body.add_child(Kit.label("伤 %d · 间隔 %s · 暴 %s" % [
 		int(weapon.base_damage),
 		Kit.seconds(float(weapon.attack_interval)),
 		Kit.percent(float(weapon.crit_chance)),
-	], 15))
-	body.add_child(text)
-	var pick := Kit.button("已选择" if selected else "选取")
+	], 14, Color("e6dccb")))
+	body.add_child(Kit.label("特性 · %s：%s" % [str(weapon.get("trait_name", "")), str(weapon.get("trait_text", ""))], 13, Color("c8d7c2")))
+	var pick := Kit.button("已装备" if selected else "选用此武器", 36)
 	pick.disabled = selected
-	pick.pressed.connect(_choose_weapon.bind(str(weapon.id)))
-	text.add_child(pick)
+	pick.pressed.connect(_choose_weapon.bind(wid))
+	body.add_child(pick)
 	panel.add_child(body)
 	return panel
 
 
 func _choose_weapon(id: String) -> void:
-	MetaState.choose_weapon(id)
+	Kit.meta_node().choose_weapon(id)
 	call_deferred("_rebuild")
 
 
-func _altar(db) -> Control:
+func _altar(db: Content) -> Control:
+	var ms := Kit.meta_node()
 	var panel := Kit.card()
 	var body := Kit.column(8)
-	var offer_link = str(MetaState.data.altar_link)
+	var lvl := int(ms.data.get("altar_level", 1))
+	var tier_def: Dictionary = db.altar_tier_def(lvl)
+	var max_r := str(tier_def.get("max_rarity", "white"))
+	var next_def: Dictionary = db.altar_tier_def(lvl + 1)
+
+	var top := Kit.row(8)
+	top.add_child(Kit.badge("Lv.%d %s" % [lvl, str(tier_def.get("name", ""))], Kit.rarity_color(max_r)))
+	top.add_child(Kit.label("最高品级：%s" % Kit.rarity_name(max_r), 15, Kit.rarity_color(max_r)))
+	if not next_def.is_empty():
+		var next_cost := int(next_def.get("cost", 99))
+		var up_btn := Kit.button("升至 Lv.%d（%d 残屑）" % [lvl + 1, next_cost], 34)
+		up_btn.disabled = int(ms.data.scrap) < next_cost
+		up_btn.pressed.connect(func():
+			if ms.upgrade_altar():
+				_note = "祭坛已升至 Lv.%d！" % int(ms.data.altar_level)
+				call_deferred("_rebuild")
+		)
+		top.add_child(up_btn)
+	else:
+		top.add_child(Kit.badge("已至最高阶", Color("ff4f5e")))
+	body.add_child(top)
+	body.add_child(Kit.label("耗 1 残屑随 1 连携 + 1 被动；高阶档两者至多出现 1 件最高阶。", 13, Color("b7ad9e")))
+
+	var offer_link := str(ms.data.altar_link)
 	if offer_link == "":
-		var spend := Kit.button("消耗 1 残屑")
-		spend.disabled = int(MetaState.data.scrap) < 1
+		var spend := Kit.button("祈求祭品（1 残屑）", 38)
+		spend.disabled = int(ms.data.scrap) < 1
 		spend.pressed.connect(func():
-			if MetaState.altar_spend():
+			if ms.altar_spend():
+				_note = ""
 				call_deferred("_rebuild")
 		)
 		body.add_child(spend)
-		if int(MetaState.data.scrap) < 1:
-			body.add_child(Kit.label("残屑不足", 15, Color("d08a7a")))
+		if int(ms.data.scrap) < 1:
+			body.add_child(Kit.label("残屑不足", 14, Color("d08a7a")))
 	else:
-		var link = db.link(offer_link)
-		var passive = db.passive(str(MetaState.data.altar_passive))
-		var line := Kit.row(8)
-		line.add_child(Kit.link_swatch(link, 32))
-		line.add_child(Kit.label("连携 · " + str(link.name), 18))
-		line.add_child(Kit.passive_swatch(passive, 32))
-		line.add_child(Kit.label("被动 · " + str(passive.name), 18))
-		body.add_child(line)
-		body.add_child(Kit.label(str(link.effect_text) + "　" + str(passive.effect_text), 15, Color("d9d0c2")))
+		var link: Dictionary = db.link(offer_link)
+		var passive: Dictionary = db.passive(str(ms.data.altar_passive))
+		var line1 := Kit.row(8)
+		line1.add_child(Kit.link_swatch(link, 34))
+		line1.add_child(Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(link.get("rarity", "white"))), str(link.name), str(link.effect_text)], 14, Kit.rarity_color(str(link.get("rarity", "white")))))
+		body.add_child(line1)
+
+		var line2 := Kit.row(8)
+		line2.add_child(Kit.passive_swatch(passive, 34))
+		line2.add_child(Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(passive.get("rarity", "white"))), str(passive.name), str(passive.effect_text)], 14, Kit.rarity_color(str(passive.get("rarity", "white")))))
+		body.add_child(line2)
+
 		var actions := Kit.row(8)
-		var take := Kit.button("选取")
+		var take := Kit.button("收下带走", 38)
+		take.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		take.pressed.connect(func():
-			var message = MetaState.altar_take()
-			if message != "":
-				_note = message
-			else:
-				_note = ""
+			_note = ms.altar_take()
 			call_deferred("_rebuild")
 		)
-		var refresh := Kit.button("刷新（1 残屑）")
-		refresh.disabled = int(MetaState.data.scrap) < 1
+		var refresh := Kit.button("刷新（1 残屑）", 38)
+		refresh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		refresh.disabled = int(ms.data.scrap) < 1
 		refresh.pressed.connect(func():
-			if not MetaState.altar_refresh():
+			if not ms.altar_refresh():
 				_note = "残屑不足"
+			else:
+				_note = ""
 			call_deferred("_rebuild")
 		)
 		actions.add_child(take)
 		actions.add_child(refresh)
 		body.add_child(actions)
-		if _note != "":
-			body.add_child(Kit.label(_note, 15, Color("d08a7a")))
+	if _note != "":
+		body.add_child(Kit.label(_note, 14, Color("e6c98a")))
 	panel.add_child(body)
 	return panel
 
 
-var _note := ""
-
-
-func _stash(db) -> Control:
+func _stash(db: Content) -> Control:
+	var ms := Kit.meta_node()
 	var panel := Kit.card()
-	var body := Kit.column(4)
-	var index = 0
-	for id in MetaState.data.stash_links:
-		var item = db.link(str(id))
+	var body := Kit.column(5)
+	for index in ms.data.stash_links.size():
+		var item: Dictionary = db.link(str(ms.data.stash_links[index]))
 		var line := Kit.row(8)
-		line.add_child(Kit.link_swatch(item, 32))
-		line.add_child(Kit.label(str(item.name), 16))
-		var drop := Kit.button("丢弃")
-		drop.custom_minimum_size = Vector2(88, 36)
+		line.add_child(Kit.link_swatch(item, 28))
+		line.add_child(Kit.label("连携 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white")))))
+		var drop := Kit.button("丢弃", 30)
+		drop.custom_minimum_size = Vector2(72, 30)
 		drop.pressed.connect(_drop_link.bind(index))
 		line.add_child(drop)
 		body.add_child(line)
-		index += 1
-	index = 0
-	for id in MetaState.data.stash_passives:
-		var item = db.passive(str(id))
+	for index in ms.data.stash_passives.size():
+		var item: Dictionary = db.passive(str(ms.data.stash_passives[index]))
 		var line := Kit.row(8)
-		line.add_child(Kit.passive_swatch(item, 32))
-		line.add_child(Kit.label(str(item.name), 16))
-		var drop := Kit.button("丢弃")
-		drop.custom_minimum_size = Vector2(88, 36)
+		line.add_child(Kit.passive_swatch(item, 28))
+		line.add_child(Kit.label("被动 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white")))))
+		var drop := Kit.button("丢弃", 30)
+		drop.custom_minimum_size = Vector2(72, 30)
 		drop.pressed.connect(_drop_passive.bind(index))
 		line.add_child(drop)
 		body.add_child(line)
-		index += 1
 	panel.add_child(body)
 	return panel
 
 
 func _drop_link(index: int) -> void:
-	MetaState.discard_stash_link(index)
+	Kit.meta_node().discard_stash_link(index)
 	call_deferred("_rebuild")
 
 
 func _drop_passive(index: int) -> void:
-	MetaState.discard_stash_passive(index)
+	Kit.meta_node().discard_stash_passive(index)
 	call_deferred("_rebuild")
 
 
-func _upgrade(id: String, title: String, detail: String) -> Control:
-	var owned = false
-	if id == "meta_hp_1":
-		owned = bool(MetaState.data.upgrade_hp)
-	elif id == "meta_damage_1":
-		owned = bool(MetaState.data.upgrade_damage)
-	var panel := Kit.card(owned)
-	var body := Kit.column(6)
-	body.add_child(Kit.label(title, 18))
-	body.add_child(Kit.label(detail + " · 3 残屑", 15, Color("d9d0c2")))
+func _upgrade_card(def: Dictionary) -> Control:
+	var ms := Kit.meta_node()
+	var id := str(def.get("id", ""))
+	var req := str(def.get("requires", ""))
+	var cost := int(def.get("cost", 3))
+	var owned: bool = ms.has_upgrade(id)
+	var req_met: bool = req == "" or ms.has_upgrade(req)
+	var panel := Kit.card(owned, "green" if owned else "")
+	var body := Kit.column(5)
+	body.add_child(Kit.label(str(def.get("name", id)), 16))
+	body.add_child(Kit.label(str(def.get("text", "")) + " · %d 残屑" % cost, 14, Color("d9d0c2")))
 	if owned:
-		body.add_child(Kit.label("已购置", 16, Color("e6c98a")))
+		body.add_child(Kit.badge("已购置", Color("68cc7d")))
+	elif not req_met:
+		var req_def: Dictionary = Kit.db().upgrade_def(req)
+		body.add_child(Kit.label("需先购置：%s" % str(req_def.get("name", req)), 13, Color("8d8794")))
 	else:
-		var buy := Kit.button("购置")
-		buy.disabled = int(MetaState.data.scrap) < 3
+		var buy := Kit.button("购置（%d 残屑）" % cost, 34)
+		buy.disabled = int(ms.data.scrap) < cost
 		buy.pressed.connect(func():
-			MetaState.buy_upgrade(id)
-			call_deferred("_rebuild")
+			if ms.buy_upgrade(id):
+				call_deferred("_rebuild")
 		)
 		body.add_child(buy)
-		if int(MetaState.data.scrap) < 3:
-			body.add_child(Kit.label("残屑不足", 14, Color("d08a7a")))
 	panel.add_child(body)
 	return panel

@@ -20,80 +20,218 @@ func _rebuild() -> void:
 	for child in get_children():
 		child.free()
 	var box := Kit.page(self)
-	var weapon = GameData.db.weapon(flow.weapon_id)
+	var weapon := flow.current_weapon()
+	var profile := flow.build_profile()
+
 	var header := Kit.row(12)
-	header.add_child(Kit.weapon_icon(weapon, 64))
+	header.add_child(Kit.weapon_icon(weapon, 56))
 	var titles := Kit.column(4)
-	if flow.phase == "route_choice":
-		titles.add_child(Kit.label("二选一选路", 32, Color("f0e2c4")))
-		titles.add_child(Kit.label("选一条路。", 16, Color("d9d0c2")))
-	elif flow.phase == "reward_next":
-		titles.add_child(Kit.label("已选取", 32, Color("f0e2c4")))
-		var next_note := "本关奖励已选取，可进入下一关。"
-		if flow.is_floor_end():
-			next_note = "第 5 关精英已击败，继续查看本层结果。" if flow.floor <= 1 else "本层 Boss 已击败，继续查看本层结果。"
-		titles.add_child(Kit.label(next_note, 16, Color("d9d0c2")))
-	elif flow.phase == "reward_passive":
-		titles.add_child(Kit.label("被动三选一", 32, Color("f0e2c4")))
-		titles.add_child(Kit.label("必须选取 1 件（同屏三张不重复，跨场可再抽到同一件）。", 16, Color("b7ad9e")))
-	else:
-		titles.add_child(Kit.label("连携三选一", 32, Color("f0e2c4")))
-		titles.add_child(Kit.label("必须选取 1 件（同屏三张不重复，跨场可再抽到同一件）。", 16, Color("b7ad9e")))
-	titles.add_child(Kit.label("残屑 +%d" % flow.scrap_notice, 22, Color("e6c98a")))
-	titles.add_child(Kit.label(str(weapon.name), 16, Color("b7ad9e")))
+	match flow.phase:
+		"route_choice":
+			titles.add_child(Kit.label("二选一选路", 28, Color("f0e2c4")))
+			titles.add_child(Kit.label("前方的走廊分成两扇门，选一条继续向下。", 15, Color("d9d0c2")))
+		"reward_next":
+			titles.add_child(Kit.label("整备完毕", 28, Color("f0e2c4")))
+			var next_note := "本间战利品已收入行囊，准备推进下一间。"
+			if flow.is_floor_end():
+				next_note = "第 %d 层 Boss 已倒下！继续查看本层结算。" % flow.floor
+			titles.add_child(Kit.label(next_note, 15, Color("d9d0c2")))
+		"reward_weapon":
+			titles.add_child(Kit.label("发现独立武器匣", 28, Color("f0e2c4")))
+			titles.add_child(Kit.label("武器掉落与连携/被动不冲突；系统已按当前流派调整掉落倾向，可替换或折现。", 15, Color("b7ad9e")))
+		"reward_passive":
+			titles.add_child(Kit.label("被动三选一", 28, Color("f0e2c4")))
+			titles.add_child(Kit.label("精英 / Boss 专属：必须选取 1 件被动增益（同屏不重复）。", 15, Color("b7ad9e")))
+		_:
+			titles.add_child(Kit.label("连携三选一", 28, Color("f0e2c4")))
+			titles.add_child(Kit.label("必须选取 1 件连携部件（同屏三张不重复）。", 15, Color("b7ad9e")))
+
+	var notice_row := Kit.row(8)
+	if flow.scrap_notice > 0:
+		notice_row.add_child(Kit.badge("残屑 +%d" % flow.scrap_notice, Color("f2d08b")))
+	if flow.coins_notice > 0:
+		notice_row.add_child(Kit.badge("旧铜币 +%d（当前 %d）" % [flow.coins_notice, flow.coins], Color("e6c98a")))
+	notice_row.add_child(Kit.badge("当前武器：%s（%d槽）" % [str(weapon.get("name", "")), flow.chain_slot_cap()], Color("d9d0c2")))
+	notice_row.add_child(Kit.badge("流派：%s" % str(profile.get("label", "待成型")), Color("9cc4ff")))
+	titles.add_child(notice_row)
 	header.add_child(titles)
 	box.add_child(header)
 
 	if flow.phase == "route_choice":
-		var routes := Kit.row(12)
+		var routes := Kit.row(14)
 		for index in flow.route_choices.size():
-			var route := Kit.button(_route_label(str(flow.route_choices[index])))
-			route.pressed.connect(_choose_route.bind(index))
-			routes.add_child(route)
+			routes.add_child(_route_card(index, str(flow.route_choices[index])))
 		box.add_child(routes)
 		return
 
 	if flow.phase == "reward_next":
-		var next := Kit.button("下一关")
-		next.pressed.connect(func():
+		var next_btn := Kit.button("继续深入走廊", 46)
+		next_btn.pressed.connect(func():
 			flow.next_stage()
 			advance.emit()
 		)
-		box.add_child(next)
+		box.add_child(next_btn)
 		return
 
-	var choices = flow.link_choices if flow.phase == "reward_link" else flow.passive_choices
+	if flow.phase == "reward_weapon":
+		_build_weapon_offer(box, weapon, profile)
+		return
+
+	var is_passive := flow.phase == "reward_passive"
+	var choices: Array = flow.passive_choices if is_passive else flow.link_choices
 	var cards := Kit.row(12)
 	for item in choices:
-		cards.add_child(_choice(item, flow.phase == "reward_passive"))
+		cards.add_child(_choice(item, is_passive))
 	box.add_child(cards)
-	var pick := Kit.button("选取")
+
+	var pick := Kit.button("确认选取", 46)
 	pick.disabled = selected_id == ""
 	pick.pressed.connect(_pick)
 	box.add_child(pick)
 
 
+func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary, profile: Dictionary) -> void:
+	var cur_panel := Kit.card(false, str(cur_weapon.get("rarity", "white")))
+	var cur_row := Kit.row(10)
+	cur_row.add_child(Kit.weapon_icon(cur_weapon, 44))
+	cur_row.add_child(Kit.label("当前装备：[%s] %s · %d 槽 · 伤 %d · 间隔 %s · 特性：%s" % [
+		Kit.rarity_name(str(cur_weapon.get("rarity", "white"))),
+		str(cur_weapon.get("name", "")),
+		flow.chain_slot_cap(),
+		int(cur_weapon.get("base_damage", 0)) + flow.bonus_damage(),
+		Kit.seconds(float(cur_weapon.get("attack_interval", 1.0))),
+		str(cur_weapon.get("trait_text", "")),
+	], 14, Color("e8dfd0")))
+	cur_panel.add_child(cur_row)
+	box.add_child(cur_panel)
+
+	var top_arch: Array = profile.get("top_archetypes", [])
+	var cur_slots := flow.chain_slot_cap()
+	var w_row := Kit.row(12)
+	for w in flow.weapon_choices:
+		var wid := str(w.get("id", ""))
+		var rarity := str(w.get("rarity", "white"))
+		var w_slots := int(w.get("link_slots", 4)) + flow.weapon_bonus_slots
+		var diff := w_slots - cur_slots
+		var slot_txt := "槽位 %d → %d" % [cur_slots, w_slots]
+		if diff > 0:
+			slot_txt += " (+%d)" % diff
+		elif diff < 0:
+			slot_txt += " (%d，多余连携退回背包)" % diff
+		var matches_arch := false
+		for a in w.get("archetypes", []):
+			if top_arch.has(str(a)):
+				matches_arch = true
+				break
+
+		var panel := Kit.card(wid == selected_id, rarity)
+		panel.custom_minimum_size = Vector2(320, 230)
+		var body := Kit.column(7)
+		var head := Kit.row(8)
+		head.add_child(Kit.weapon_icon(w, 48))
+		var t_col := Kit.column(2)
+		var b_row := Kit.row(6)
+		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
+		if matches_arch:
+			b_row.add_child(Kit.badge("契合当前流派", Color("68cc7d")))
+		t_col.add_child(b_row)
+		t_col.add_child(Kit.label(str(w.get("name", "")), 20, Kit.rarity_color(rarity)))
+		t_col.add_child(Kit.label(Kit.archetype_text(w), 13, Color("9eb3cc")))
+		head.add_child(t_col)
+		body.add_child(head)
+
+		body.add_child(Kit.label("基础伤害 %d · 间隔 %s · 暴击 %s" % [
+			int(w.get("base_damage", 0)),
+			Kit.seconds(float(w.get("attack_interval", 1.0))),
+			Kit.percent(float(w.get("crit_chance", 0.0))),
+		], 15, Color("f3ecdf")))
+		body.add_child(Kit.label("特性 · %s：%s" % [str(w.get("trait_name", "")), str(w.get("trait_text", ""))], 14, Color("9fe0b0")))
+		body.add_child(Kit.label(str(w.get("flavor", "")), 13, Color("b7ad9e")))
+		var mark := Kit.button("已选中此武器" if wid == selected_id else "选择此武器", 38)
+		mark.pressed.connect(_select.bind(wid))
+		body.add_child(mark)
+		panel.add_child(body)
+		w_row.add_child(panel)
+	box.add_child(w_row)
+
+	var actions := Kit.row(12)
+	var equip_btn := Kit.button("换上选中武器", 44)
+	equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_btn.disabled = selected_id == ""
+	equip_btn.pressed.connect(_pick)
+	var skip_btn := Kit.button("放弃并折换 +15 旧铜币", 44)
+	skip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skip_btn.pressed.connect(func():
+		if flow.skip_weapon_offer():
+			selected_id = ""
+			advance.emit()
+	)
+	actions.add_child(equip_btn)
+	actions.add_child(skip_btn)
+	box.add_child(actions)
+
+
 func _choice(item: Dictionary, is_passive: bool) -> Control:
-	var id = str(item.id)
-	var panel := Kit.card(id == selected_id, str(item.rarity))
-	panel.custom_minimum_size = Vector2(240, 220)
+	var id := str(item.get("id", ""))
+	var rarity := str(item.get("rarity", "white"))
+	var panel := Kit.card(id == selected_id, rarity)
+	panel.custom_minimum_size = Vector2(240, 230)
 	var body := Kit.column(8)
 	var line := Kit.row(8)
-	var rarity_text := Kit.rarity_name(str(item.rarity))
-	var tag_color := Kit.passive_color(str(item.rarity)) if is_passive else Kit.rarity_color(str(item.rarity))
-	var kind_text := ("被动 · %s" % rarity_text) if is_passive else ("连携 · %s" % rarity_text)
 	if is_passive:
-		line.add_child(Kit.passive_swatch(item, 32))
+		line.add_child(Kit.passive_swatch(item, 36))
 	else:
-		line.add_child(Kit.link_swatch(item, 32))
-	line.add_child(Kit.label(kind_text, 14, tag_color))
+		line.add_child(Kit.link_swatch(item, 36))
+	var tag_col := Kit.column(2)
+	var kind_txt := ("被动 · %s" % Kit.rarity_name(rarity)) if is_passive else ("连携 · %s" % Kit.rarity_name(rarity))
+	tag_col.add_child(Kit.label(kind_txt, 14, Kit.rarity_color(rarity)))
+	tag_col.add_child(Kit.label(Kit.archetype_text(item), 12, Color("9eb3cc")))
+	line.add_child(tag_col)
 	body.add_child(line)
-	body.add_child(Kit.label(str(item.name), 22))
-	body.add_child(Kit.label(str(item.flavor), 15, Color("b7ad9e")))
-	body.add_child(Kit.label(str(item.effect_text), 16, Color("f3ecdf")))
-	var mark := Kit.button("已选中" if id == selected_id else "选中")
+	body.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
+	body.add_child(Kit.label(str(item.get("effect_text", "")), 15, Color("f3ecdf")))
+	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
+	var mark := Kit.button("已选中" if id == selected_id else "选中", 38)
 	mark.pressed.connect(_select.bind(id))
 	body.add_child(mark)
+	panel.add_child(body)
+	return panel
+
+
+func _route_card(index: int, kind: String) -> Control:
+	var next_room := Kit.db().room(flow.stage + 1, flow.floor)
+	var room_name := str(next_room.get("name", ""))
+	var desc := ""
+	var border_rarity := "white"
+	match kind:
+		"fight":
+			desc = "常规遭遇战。胜利后获得残屑、旧铜币与连携三选一。"
+			border_rarity = "white"
+		"elite":
+			desc = "高危精英战。胜利后固定蓝起品质，连携+被动双三选一+独立武器掉落！"
+			border_rarity = "blue"
+		"rest":
+			desc = "安全火盆旁。可回血 35%、锻打武器加伤、凿开新连携槽或拆解旧物。"
+			border_rarity = "green"
+		"reward":
+			desc = "无战事藏品室。自选流派武器匣、秘物连携箱或一袋旧铜币。"
+			border_rarity = "purple"
+		"shop":
+			desc = "异界商贩。用旧铜币选购武器、连携、被动、药水，或典当多余物件。"
+			border_rarity = "orange"
+	var panel := Kit.card(false, border_rarity)
+	panel.custom_minimum_size = Vector2(320, 190)
+	var body := Kit.column(10)
+	body.add_child(Kit.badge(flow.room_type_label(kind), Kit.rarity_color(border_rarity)))
+	var title_txt := flow.room_type_label(kind)
+	if room_name != "" and (kind == "fight" or kind == "elite"):
+		title_txt += " · " + room_name
+	body.add_child(Kit.label(title_txt, 22))
+	body.add_child(Kit.label(desc, 15, Color("d9d0c2")))
+	var btn := Kit.button("推开这扇门", 44)
+	btn.pressed.connect(_choose_route.bind(index))
+	body.add_child(btn)
 	panel.add_child(body)
 	return panel
 
@@ -106,11 +244,13 @@ func _select(id: String) -> void:
 func _pick() -> void:
 	if selected_id == "":
 		return
-	var ok = false
+	var ok := false
 	if flow.phase == "reward_link":
 		ok = flow.pick_link(selected_id)
 	elif flow.phase == "reward_passive":
 		ok = flow.pick_passive(selected_id)
+	elif flow.phase == "reward_weapon":
+		ok = flow.pick_weapon_offer(selected_id)
 	if ok:
 		selected_id = ""
 		advance.emit()
@@ -119,12 +259,3 @@ func _pick() -> void:
 func _choose_route(index: int) -> void:
 	if flow.choose_route(index):
 		advance.emit()
-
-
-func _route_label(kind: String) -> String:
-	var label = flow.room_type_label(kind)
-	var next_room = GameData.db.room(flow.stage + 1, flow.floor)
-	var short_name = str(next_room.get("name", ""))
-	if short_name == "":
-		return label
-	return "%s · %s" % [label, short_name]

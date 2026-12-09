@@ -21,43 +21,50 @@ var non_combat_floor3_tex := {}
 var house_tex: Texture2D
 var result_victory_tex: Texture2D
 var result_defeat_tex: Texture2D
+var route_tex: Texture2D
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = Kit.theme()
 	var backdrop := ColorRect.new()
-	backdrop.color = Color("12141c")
+	backdrop.color = Color("0f1118")
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
-	corridor_tex = load("res://assets/backgrounds/corridor_960x540.png")
-	battle_tex = load("res://assets/backgrounds/room_battle_01.png")
-	if ResourceLoader.exists("res://assets/backgrounds/room_battle_floor2.png"):
-		battle_floor2_tex = load("res://assets/backgrounds/room_battle_floor2.png")
-	if ResourceLoader.exists("res://assets/backgrounds/room_battle_floor3.png"):
-		battle_floor3_tex = load("res://assets/backgrounds/room_battle_floor3.png")
-	if ResourceLoader.exists("res://assets/backgrounds/house_960x540.png"):
-		house_tex = load("res://assets/backgrounds/house_960x540.png")
-	if ResourceLoader.exists("res://assets/backgrounds/result_victory_960x540.png"):
-		result_victory_tex = load("res://assets/backgrounds/result_victory_960x540.png")
-	if ResourceLoader.exists("res://assets/backgrounds/result_defeat_960x540.png"):
-		result_defeat_tex = load("res://assets/backgrounds/result_defeat_960x540.png")
+
+	corridor_tex = _load_tex("res://assets/backgrounds/corridor_960x540.png")
+	battle_tex = _load_tex("res://assets/backgrounds/room_battle_01.png")
+	battle_floor2_tex = _load_tex("res://assets/backgrounds/room_battle_floor2.png")
+	battle_floor3_tex = _load_tex("res://assets/backgrounds/room_battle_floor3.png")
+	house_tex = _load_tex("res://assets/backgrounds/house_960x540.png")
+	result_victory_tex = _load_tex("res://assets/backgrounds/result_victory_960x540.png")
+	result_defeat_tex = _load_tex("res://assets/backgrounds/result_defeat_960x540.png")
+	route_tex = _load_tex("res://assets/backgrounds/route_960x540.png")
+
 	for kind in ["rest", "reward", "shop"]:
-		var path = "res://assets/backgrounds/room_%s_floor2.png" % kind
-		if ResourceLoader.exists(path):
-			non_combat_floor2_tex[kind] = load(path)
-		var path3 = "res://assets/backgrounds/room_%s_floor3.png" % kind
-		if ResourceLoader.exists(path3):
-			non_combat_floor3_tex[kind] = load(path3)
+		var tex2 := _load_tex("res://assets/backgrounds/room_%s_floor2.png" % kind)
+		if tex2 != null:
+			non_combat_floor2_tex[kind] = tex2
+		var tex3 := _load_tex("res://assets/backgrounds/room_%s_floor3.png" % kind)
+		if tex3 != null:
+			non_combat_floor3_tex[kind] = tex3
+
 	room_art = TextureRect.new()
 	room_art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	room_art.texture = corridor_tex
 	room_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	room_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	room_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	room_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(room_art)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.04, 0.05, 0.08, 0.44)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
 	_read_shot()
 	if shot_mode == "prep" or shot_mode == "battle":
 		_start_run()
@@ -72,9 +79,17 @@ func _ready() -> void:
 		_capture_and_quit()
 
 
+func _load_tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res = load(path)
+		if res is Texture2D:
+			return res
+	return null
+
+
 func _read_shot() -> void:
-	var args = OS.get_cmdline_user_args()
-	var index = args.find("--shot")
+	var args := OS.get_cmdline_user_args()
+	var index := args.find("--shot")
 	if index >= 0 and index + 1 < args.size():
 		shot_mode = str(args[index + 1])
 		MetaState.reset_progress()
@@ -82,10 +97,10 @@ func _read_shot() -> void:
 
 func _capture_and_quit() -> void:
 	await get_tree().create_timer(0.6).timeout
-	var image = get_viewport().get_texture().get_image()
-	var path = "/tmp/shenlang-%s.png" % shot_mode
+	var image := get_viewport().get_texture().get_image()
+	var path := "user://shot_%s.png" % shot_mode
 	image.save_png(path)
-	print("SHOT ", path)
+	print("SHOT ", ProjectSettings.globalize_path(path))
 	get_tree().quit()
 
 
@@ -111,7 +126,6 @@ func _use_battle_room(enabled: bool) -> void:
 		room_art.texture = battle_tex
 
 
-# 第二层、第三层非战斗房按房型用 room_rest/reward/shop_floorN.png；没有对应文件或不是这两层时，用走廊底图。
 func _use_non_combat_room() -> void:
 	if room_art == null:
 		return
@@ -120,21 +134,23 @@ func _use_non_combat_room() -> void:
 		return
 	if flow.floor == 3 and non_combat_floor3_tex.has(flow.room_type):
 		room_art.texture = non_combat_floor3_tex[flow.room_type]
-	elif flow.floor == 2 and non_combat_floor2_tex.has(flow.room_type):
+	elif non_combat_floor2_tex.has(flow.room_type):
+		# 第1层与第2层非战斗房共用同房型底图，避免退回简陋走廊
 		room_art.texture = non_combat_floor2_tex[flow.room_type]
 
 
-
-# 房子专用底图：assets/backgrounds/house_960x540.png。文件没有时继续用走廊底图。
 func _use_house_bg() -> void:
 	if room_art == null:
 		return
 	room_art.texture = house_tex if house_tex != null else corridor_tex
 
 
-# 结算胜利：assets/backgrounds/result_victory_960x540.png
-# 结算失败：assets/backgrounds/result_defeat_960x540.png
-# 对应文件没有时继续用走廊底图。
+func _use_route_bg() -> void:
+	if room_art == null:
+		return
+	room_art.texture = route_tex if route_tex != null else corridor_tex
+
+
 func _use_result_bg(cleared: bool) -> void:
 	if room_art == null:
 		return
@@ -148,7 +164,7 @@ func _use_result_bg(cleared: bool) -> void:
 
 func _show_house() -> void:
 	_use_house_bg()
-	var screen = HouseScreen.new()
+	var screen := HouseScreen.new()
 	screen.start_run.connect(func(): call_deferred("_start_run"))
 	_mount(screen)
 
@@ -161,7 +177,7 @@ func _start_run() -> void:
 
 func _show_prep() -> void:
 	_use_battle_room(true)
-	var screen = PrepScreen.new()
+	var screen := PrepScreen.new()
 	screen.setup(flow)
 	screen.confirmed.connect(func(): call_deferred("_show_battle"))
 	_mount(screen)
@@ -169,7 +185,7 @@ func _show_prep() -> void:
 
 func _show_battle() -> void:
 	_use_battle_room(true)
-	var screen = BattleScreen.new()
+	var screen := BattleScreen.new()
 	screen.setup(flow)
 	screen.finished.connect(func(): call_deferred("_after_battle"))
 	_mount(screen)
@@ -184,8 +200,11 @@ func _after_battle() -> void:
 
 
 func _show_reward() -> void:
-	_use_battle_room(true)
-	var screen = RewardScreen.new()
+	if flow.phase == "route_choice":
+		_use_route_bg()
+	else:
+		_use_battle_room(true)
+	var screen := RewardScreen.new()
 	screen.setup(flow)
 	screen.advance.connect(func(): call_deferred("_after_reward"))
 	_mount(screen)
@@ -195,6 +214,7 @@ func _after_reward() -> void:
 	if flow.phase == "prep":
 		_show_prep()
 	elif flow.phase == "clear":
+		MetaState.save_state()
 		_show_result(true)
 	elif flow.phase == "non_combat":
 		_show_non_combat()
@@ -204,13 +224,14 @@ func _after_reward() -> void:
 
 func _show_non_combat() -> void:
 	_use_non_combat_room()
-	var screen = NonCombatScreen.new()
+	var screen := NonCombatScreen.new()
 	screen.setup(flow)
 	screen.leave.connect(func(): call_deferred("_leave_non_combat"))
 	_mount(screen)
 
 
 func _leave_non_combat() -> void:
+	MetaState.save_state()
 	flow.continue_non_combat()
 	flow.next_stage()
 	_after_reward()
@@ -218,8 +239,8 @@ func _leave_non_combat() -> void:
 
 func _show_result(cleared: bool) -> void:
 	_use_result_bg(cleared)
-	var screen = ResultScreen.new()
-	screen.setup(cleared, flow.stage, flow.floor, flow.can_enter_next_floor())
+	var screen := ResultScreen.new()
+	screen.setup(flow, cleared)
 	screen.home.connect(func(): call_deferred("_show_house"))
 	screen.next_floor.connect(func():
 		if flow.enter_next_floor():
