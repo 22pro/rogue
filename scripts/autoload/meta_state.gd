@@ -1,5 +1,7 @@
 extends Node
 
+const RUN_SAVE_PATH := "user://run_save.json"
+
 var data := {
 	"scrap": 2,
 	"weapon_id": "weapon_revolver_old",
@@ -106,6 +108,7 @@ func reset_progress() -> void:
 	if sfx != null and sfx.has_method("set_muted"):
 		sfx.set_muted(false)
 	save_state()
+	clear_run_snapshot()
 
 
 func toggle_mute() -> bool:
@@ -271,9 +274,53 @@ func buy_upgrade(id: String) -> bool:
 
 func _roll_altar() -> void:
 	var db := _db()
-	var pair := LootSystem.roll_altar_pair(db.link_list, db.passive_list, altar_max_rarity(), rng)
+	var pas_pool := db.passive_list.filter(func(p): return str((p as Dictionary).get("id", "")) != "pas_outer_god_flesh")
+	var pair := LootSystem.roll_altar_pair(db.link_list, pas_pool, altar_max_rarity(), rng)
 	data.altar_link = str(pair.link.get("id", ""))
 	data.altar_passive = str(pair.passive.get("id", ""))
+
+
+func has_run_snapshot() -> bool:
+	return FileAccess.file_exists(RUN_SAVE_PATH) and not load_run_snapshot().is_empty()
+
+
+func save_run_snapshot(snapshot: Dictionary) -> void:
+	if snapshot.is_empty():
+		return
+	var json_str := JSON.stringify(snapshot)
+	var f := FileAccess.open(RUN_SAVE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(json_str)
+		f.close()
+
+
+func load_run_snapshot() -> Dictionary:
+	if not FileAccess.file_exists(RUN_SAVE_PATH):
+		return {}
+	var txt := FileAccess.get_file_as_string(RUN_SAVE_PATH)
+	if txt.strip_edges() == "":
+		return {}
+	var parsed = JSON.parse_string(txt)
+	if parsed is Dictionary:
+		return parsed as Dictionary
+	return {}
+
+
+func clear_run_snapshot() -> void:
+	if FileAccess.file_exists(RUN_SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_SAVE_PATH))
+
+
+func run_snapshot_summary() -> Dictionary:
+	var snap := load_run_snapshot()
+	if snap.is_empty():
+		return {}
+	return {
+		"floor": int(snap.get("floor", 1)),
+		"stage": int(snap.get("stage", 1)),
+		"weapon_name": str(snap.get("summary_weapon_name", "载匣")),
+		"hp": int(snap.get("hp", 100)),
+	}
 
 
 func _as_array(value) -> Array:

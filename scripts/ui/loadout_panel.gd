@@ -12,6 +12,10 @@ var show_header := true
 var show_close_button := false
 var status_note := ""
 var selected_slot := -1
+var hovered_slot := -1
+var _slot_tiles: Array = []
+var _slot_rarities: Array = []
+var _cur_slot_links: Array = []
 var _rebuild_queued := false
 
 
@@ -131,6 +135,10 @@ func _rebuild() -> void:
 	var slot_cap := flow.chain_slot_cap()
 	if selected_slot >= slot_cap:
 		selected_slot = -1
+	_slot_tiles.clear()
+	_slot_rarities.clear()
+	_cur_slot_links.clear()
+	hovered_slot = -1
 
 	if flow.fallen_god_mode:
 		var god_warn := Kit.card(true, "red")
@@ -146,13 +154,16 @@ func _rebuild() -> void:
 		var cw: Dictionary = flow.carried_weapons[widx]
 		var cw_def := db.weapon(str(cw.get("id", "")))
 		var is_active := widx == flow.active_weapon_index
-		var tab_btn := Kit.button("[%d] %s（%d槽）%s" % [
+		var at_name := str(GlossaryScript.APPARATUS_INFO.get(str(cw_def.get("apparatus_type", "")), {}).get("name", ""))
+		var tab_btn := Kit.button("[%d] %s(%s·%d槽)%s" % [
 			widx + 1,
 			str(cw_def.get("name", "载匣")),
+			at_name.substr(0, 2),
 			int(cw_def.get("link_slots", 4)) + flow.bonus_slots_for(str(cw.get("id", ""))),
-			" · 使用中" if is_active else " · 点击切换",
+			"·用" if is_active else "",
 		], 34)
 		tab_btn.disabled = is_active
+		tab_btn.tooltip_text = GlossaryScript.weapon_tooltip(cw_def, db, flow.bonus_damage(), flow.bonus_slots_for(str(cw.get("id", ""))))
 		tab_btn.pressed.connect(func():
 			flow.switch_weapon_slot(widx)
 			selected_slot = -1
@@ -160,7 +171,7 @@ func _rebuild() -> void:
 		)
 		w_tabs.add_child(tab_btn)
 	if flow.carried_weapons.size() > 1:
-		w_tabs.add_child(Kit.badge("战斗中按 Q 快切", Color("a8d8ff")))
+		w_tabs.add_child(Kit.badge("战斗按 1-5 / Q 快切", Color("a8d8ff")))
 	top_bar.add_child(w_tabs)
 
 	if show_close_button:
@@ -177,11 +188,16 @@ func _rebuild() -> void:
 	var slot_defs := flow.chain_slot_defs()
 	var preview_data := flow.preview()
 	var compiled_plan := SpellCompiler.compile(w_def, slot_defs, flow.equipped_passive_defs(), flow.bonus_damage(), db.fusions, flow.fallen_god_mode, flow.action_compile_context())
+	_cur_slot_links = compiled_plan.get("slot_links", [])
 	var steps: Array = preview_data.get("slot_steps", [])
 	var eq_cnt := flow.equipped_link_count()
 
 	var chain_head := Kit.row(8)
-	chain_head.add_child(Kit.weapon_icon(w_def, 34))
+	var w_ic := Kit.weapon_icon(w_def, 36)
+	w_ic.mouse_filter = Control.MOUSE_FILTER_STOP
+	w_ic.tooltip_text = GlossaryScript.weapon_tooltip(w_def, db, flow.bonus_damage(), flow.bonus_slots_for(str(w_def.get("id", ""))))
+	chain_head.add_child(w_ic)
+	chain_head.add_child(GlossaryScript.category_badge("weapon", w_def))
 	var chain_title := "载匣术式槽（%d/%d · 左键拖拽换位 · 右键卸回背包）" % [eq_cnt, slot_cap]
 	if atype == "prism_box":
 		chain_title = "双相棱镜槽（%d/%d · 左半区→朝前 | 【镜】 | ←右半区朝后）" % [eq_cnt, slot_cap]
@@ -245,9 +261,12 @@ func _rebuild() -> void:
 		if is_filled and step_cursor < steps.size():
 			step_info = steps[step_cursor]
 			step_cursor += 1
-		cur_row.add_child(_build_chain_slot(idx, step_info, db, slot_cap))
+		var link_info: Dictionary = _cur_slot_links[idx] if idx < _cur_slot_links.size() else {}
+		var tile := _build_chain_slot(idx, step_info, link_info, db, slot_cap)
+		cur_row.add_child(tile)
 	slots_col.add_child(cur_row)
 	add_child(slots_col)
+	_apply_slot_link_highlights(selected_slot)
 
 	# 3. Live compiled summary + active chain reactions
 	var front_n: int = (compiled_plan.get("front_projectiles", []) as Array).size()
@@ -396,7 +415,7 @@ func _rebuild() -> void:
 	add_child(bag_panel)
 
 
-func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap: int) -> Control:
+func _build_chain_slot(index: int, step_info: Dictionary, link_info: Dictionary, db: Content, slot_cap: int) -> Control:
 	var uid := str(flow.chain[index]) if index < flow.chain.size() else ""
 	var filled := uid != ""
 	var item := db.link(flow._link_id(uid)) if filled else {}
@@ -406,8 +425,29 @@ func _build_chain_slot(index: int, step_info: Dictionary, db: Content, slot_cap:
 	tile.tile_role = "chain_slot"
 	tile.add_theme_stylebox_override("panel", _tile_style(index == selected_slot, rarity))
 	tile.custom_minimum_size = Vector2(142, 60) if slot_cap >= 6 else Vector2(154, 64)
-	tile.tooltip_text = GlossaryScript.link_tooltip(item, db, step_info)
+	var tip_str := GlossaryScript.link_tooltip(item, db, step_info)
+	var mod_labels: PackedStringArray = link_info.get("mod_labels", PackedStringArray())
+	if not mod_labels.is_empty():
+		tip_str += "\n\n【已挂载生效修饰清单】\n· " + " · ".join(mod_labels)
+	var linked_ids: Array = link_info.get("linked_slots", [])
+	if not linked_ids.is_empty():
+		var slot_nums: PackedStringArray = []
+		for lid in linked_ids:
+			slot_nums.append("#%d" % (int(lid) + 1))
+		tip_str += "\n【连携关联槽位】" + ", ".join(slot_nums)
+	tile.tooltip_text = tip_str
 	tile.accept_kinds = ["chain_slot", "bag_link"]
+	_slot_tiles.append(tile)
+	_slot_rarities.append(rarity)
+	tile.mouse_entered.connect(func():
+		hovered_slot = index
+		_apply_slot_link_highlights(hovered_slot)
+	)
+	tile.mouse_exited.connect(func():
+		if hovered_slot == index:
+			hovered_slot = -1
+		_apply_slot_link_highlights(selected_slot)
+	)
 	if filled:
 		tile.drag_payload = {
 			"kind": "chain_slot",
@@ -523,6 +563,34 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content, bag_drop_f
 	_ignore_mouse_tree(sw)
 	tile.add_child(sw)
 	return tile
+
+
+func _apply_slot_link_highlights(focus_slot: int) -> void:
+	var partner_set := {}
+	if focus_slot >= 0 and focus_slot < _cur_slot_links.size():
+		var info: Dictionary = _cur_slot_links[focus_slot]
+		for p_idx in info.get("linked_slots", []):
+			partner_set[int(p_idx)] = true
+	for i in _slot_tiles.size():
+		var tile := _slot_tiles[i] as PanelContainer
+		if tile == null or not is_instance_valid(tile):
+			continue
+		var r := str(_slot_rarities[i]) if i < _slot_rarities.size() else ""
+		if i == selected_slot:
+			tile.add_theme_stylebox_override("panel", _tile_style(true, r))
+		elif i == focus_slot:
+			var st := _tile_style(false, r)
+			st.border_color = Color("a8e6ff")
+			st.set_border_width_all(3)
+			tile.add_theme_stylebox_override("panel", st)
+		elif partner_set.has(i):
+			var st2 := _tile_style(false, r)
+			st2.border_color = Color("5be0a0")
+			st2.bg_color = Color(0.14, 0.23, 0.24, 0.96)
+			st2.set_border_width_all(3)
+			tile.add_theme_stylebox_override("panel", st2)
+		else:
+			tile.add_theme_stylebox_override("panel", _tile_style(false, r))
 
 
 func _tile_style(selected: bool, rarity: String) -> StyleBoxFlat:

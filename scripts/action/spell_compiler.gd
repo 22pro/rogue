@@ -177,6 +177,7 @@ static func compile(
 		or not (plan.get("back_projectiles", []) as Array).is_empty()
 		or not (plan.get("summon_spawns", []) as Array).is_empty()
 	)
+	plan["slot_links"] = _build_slot_links(atype, slot_cap, chain_defs)
 	return plan
 
 
@@ -234,7 +235,7 @@ static func _compile_specimen(plan: Dictionary, chain_defs: Array, gctx: Diction
 	var sums: Array = []
 	for s in linear.summons:
 		var s2: Dictionary = s.duplicate(true)
-		s2["spawn_batch"] = 2
+		s2["spawn_batch"] = maxi(int(s2.get("spawn_batch", 1)), 1) + 1
 		s2["inherits_payload"] = true
 		s2["attack_interval"] = maxf(float(s2.get("attack_interval", 1.15)) * ivl_scale, 0.45)
 		sums.append(s2)
@@ -445,6 +446,8 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var expanded: Array = []
 	var tail_mods: Array = []
 	var saved_trigger_tail_mods: Array = []
+	var last_spell_kind := ""
+	var last_bound_proj: Dictionary = {}
 
 	# Pass 1: expand pure echo_prev (bridge_mirror is handled explicitly in Pass 2)
 	for raw in items:
@@ -466,10 +469,15 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		if sk == "modifier":
 			var a := amp_next
 			amp_next = 1.0
-			# 犹格双向折返神镜：复读左侧法术并令其命中自动增幅触发右侧法术
+			# 犹格双向折返神镜：复读左侧法术/召唤并令其命中/爆破自动增幅触发右侧术式或召唤
 			if bool(sp.get("bridge_mirror", false)):
 				tail_mods.clear()
-				if not projectiles.is_empty():
+				if last_spell_kind == "summon" and not summons.is_empty():
+					var left_s: Dictionary = summons[-1]
+					left_s["spawn_batch"] = mini(int(left_s.get("spawn_batch", 1)) + 1, 4)
+					left_s["max_cap"] = mini(int(left_s.get("max_cap", 5)) + 2, 10)
+					left_s["mirror_boosted"] = true
+				elif not projectiles.is_empty():
 					var left_p: Dictionary = projectiles[-1]
 					left_p["count"] = mini(int(left_p.get("count", 1)) + 1, 12)
 					left_p["spread_deg"] = maxf(float(left_p.get("spread_deg", 0.0)), 8.0)
@@ -708,20 +716,49 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				var n_req := waiting_every_n
 				waiting_every_n = 0
 				every_n_triggers.append({"n": n_req, "every": n_req, "spell": proj_entry, "spawn_spell": proj_entry})
-			elif waiting_hit_trigger and not projectiles.is_empty():
-				projectiles[-1]["on_hit_spawn"] = proj_entry
+			elif waiting_hit_trigger and (not projectiles.is_empty() or not summons.is_empty() or not last_bound_proj.is_empty()):
+				if not last_bound_proj.is_empty() and (last_bound_proj.get("on_hit_spawn", {}) as Dictionary).is_empty():
+					last_bound_proj["on_hit_spawn"] = proj_entry
+					last_bound_proj = {}
+				elif not projectiles.is_empty():
+					projectiles[-1]["on_hit_spawn"] = proj_entry
+					last_bound_proj = proj_entry
+				else:
+					summons[-1]["on_attack_spawn"] = proj_entry
 				waiting_hit_trigger = false
-			elif waiting_end_trigger and not projectiles.is_empty():
-				projectiles[-1]["on_end_spawn"] = proj_entry
+			elif waiting_end_trigger and (not projectiles.is_empty() or not summons.is_empty() or not last_bound_proj.is_empty()):
+				if not last_bound_proj.is_empty() and (last_bound_proj.get("on_end_spawn", {}) as Dictionary).is_empty():
+					last_bound_proj["on_end_spawn"] = proj_entry
+					last_bound_proj = {}
+				elif not projectiles.is_empty():
+					projectiles[-1]["on_end_spawn"] = proj_entry
+					last_bound_proj = proj_entry
+				else:
+					summons[-1]["on_death_spawn"] = proj_entry
 				waiting_end_trigger = false
-			elif waiting_kill_trigger and not projectiles.is_empty():
-				projectiles[-1]["on_kill_spawn"] = proj_entry
+			elif waiting_kill_trigger and (not projectiles.is_empty() or not summons.is_empty() or not last_bound_proj.is_empty()):
+				if not last_bound_proj.is_empty() and (last_bound_proj.get("on_kill_spawn", {}) as Dictionary).is_empty():
+					last_bound_proj["on_kill_spawn"] = proj_entry
+					last_bound_proj = {}
+				elif not projectiles.is_empty():
+					projectiles[-1]["on_kill_spawn"] = proj_entry
+					last_bound_proj = proj_entry
+				else:
+					summons[-1]["on_death_spawn"] = proj_entry
 				waiting_kill_trigger = false
-			elif waiting_crit_trigger and not projectiles.is_empty():
-				projectiles[-1]["on_crit_spawn"] = proj_entry
+			elif waiting_crit_trigger and (not projectiles.is_empty() or not summons.is_empty() or not last_bound_proj.is_empty()):
+				if not last_bound_proj.is_empty() and (last_bound_proj.get("on_crit_spawn", {}) as Dictionary).is_empty():
+					last_bound_proj["on_crit_spawn"] = proj_entry
+					last_bound_proj = {}
+				elif not projectiles.is_empty():
+					projectiles[-1]["on_crit_spawn"] = proj_entry
+					last_bound_proj = proj_entry
+				else:
+					summons[-1]["on_attack_spawn"] = proj_entry
 				waiting_crit_trigger = false
 			elif waiting_bounce_trigger and not projectiles.is_empty():
 				projectiles[-1]["on_bounce_spawn"] = proj_entry
+				last_bound_proj = proj_entry
 				waiting_bounce_trigger = false
 			elif waiting_timer_trigger and pending_orbit_anchor and projectiles.is_empty():
 				# 公转 + 定时脉动触发器 + 投射法术：生成公转星核载体，周期发射右侧法术
@@ -804,35 +841,89 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_every_n = 0
 				pending_orbit_anchor = false
 				projectiles.append(proj_entry)
+				last_spell_kind = "projectile"
+				last_bound_proj = {}
 			continue
 
 		if sk == "summon":
 			tail_mods.clear()
 			saved_trigger_tail_mods.clear()
 			var a_s := amp_next
+			var sum_split := mini(extra_split + split_next, 5)
 			amp_next = 1.0
 			split_next = 0
 			var cap_bonus := int(gctx.get("summon_cap_plus", 0))
+			var eff_sz_s := clampf(size_mul, 0.7, 2.4)
+			var eff_aoe_s := extra_aoe * aoe_mul * clampf(eff_sz_s, 0.75, 2.2) if extra_aoe > 0.0 else 0.0
+			var eff_dmg_mul_s := dmg_mul if dmg_mul <= 3.0 else 3.0 + (dmg_mul - 3.0) * 0.45
+			var s_style := str(sp.get("attack_style", "bolt"))
+			var s_batch := 1
+			var s_cap := int(sp.get("max_cap", 8)) + cap_bonus
+			var s_range := float(sp.get("range", 260.0)) * range_mul
+			if sum_split >= 2 and s_style in ["melee_cleave", "melee_spin", "kamikaze", "black_hole", "echo_nova"]:
+				s_batch += 1
+				s_cap += 1
+				s_range *= 1.15
+			var s_mods := {
+				"homing": clampf(extra_homing, 0.0, 1.0),
+				"pierce": extra_pierce,
+				"bounce": extra_bounce,
+				"split_on_hit": mini(split_on_hit, 6),
+				"split_on_end": mini(split_on_end, 6),
+				"chain_lightning": mini(chain_lightning, 6),
+				"poison_pool": poison_pool,
+				"fire_pool": fire_pool,
+				"pull_radius": pull_radius * clampf(eff_sz_s, 0.7, 2.0) if pull_radius > 0.0 else 0.0,
+				"pull_strength": pull_strength,
+				"aoe": eff_aoe_s,
+				"freeze_dur": freeze_dur,
+				"slow": slow_val,
+				"corrupt": extra_corrupt + int(gctx.get("passive_corrupt", 0)),
+				"dot_dps": extra_dot_dps,
+				"burst_repeat": burst_repeat,
+				"lifesteal": lifesteal,
+				"kill_burst": mini(kill_burst, 6),
+				"shockwave": shockwave,
+				"erase_enemy_bullets": erase_enemy_bullets,
+				"boomerang": boomerang,
+				"wave_amp": wave_amp,
+				"crit_chance": clampf(crit_add, 0.0, 1.0),
+				"crit_mult": crit_mult,
+				"vs_exposed_mul": vs_exposed_mul,
+				"execute_ratio": execute_ratio,
+				"coins_on_kill": coins_on_kill,
+				"speed_mul": speed_mul,
+			}
 			var sum_entry := {
 				"summon_id": str(sp.get("summon_id", "tentacle")),
 				"ai_role": str(sp.get("ai_role", "default")),
+				"attack_style": s_style,
+				"flying": bool(sp.get("flying", false)),
 				"name": str(sp.get("name", item.get("name", "造物"))),
-				"hp": float(sp.get("hp", 50.0)) * a_s * clampf(size_mul, 0.8, 1.8),
-				"attack_interval": maxf(float(sp.get("attack_interval", 1.25)) * interval_mul, 0.50),
-				"damage": (float(sp.get("damage", 14.0)) + maxf(float(gctx.base_damage) - 10.0, 0.0) * 0.45 + dmg_add * 0.4) * dmg_mul * float(gctx.pas_dmg_mul) * a_s,
+				"hp": float(sp.get("hp", 50.0)) * a_s * clampf(eff_sz_s, 0.8, 2.0),
+				"attack_interval": maxf(float(sp.get("attack_interval", 1.25)) * interval_mul, 0.45),
+				"damage": (float(sp.get("damage", 14.0)) + maxf(float(gctx.base_damage) - 10.0, 0.0) * 0.45 + dmg_add * 0.4) * eff_dmg_mul_s * float(gctx.pas_dmg_mul) * a_s,
 				"duration": float(sp.get("duration", 16.0)),
-				"max_cap": int(sp.get("max_cap", 8)) + cap_bonus,
+				"max_cap": s_cap,
+				"spawn_batch": s_batch,
 				"glow": bool(sp.get("glow", false)) or extra_glow,
 				"light_radius": maxf(float(sp.get("light_radius", 0.0)), light_radius),
 				"color": str(sp.get("color", "9cc4ff")),
-				"speed": float(sp.get("speed", 100.0)),
-				"range": float(sp.get("range", 260.0)) * range_mul,
+				"speed": float(sp.get("speed", 100.0)) * (1.0 + clampf(extra_homing * 0.25, 0.0, 0.25)),
+				"range": s_range,
+				"size_mul": eff_sz_s,
+				"multicast": sum_split,
 				"orbit_mode": orbit or str(sp.get("ai_role", "")) == "watcher",
+				"mods": s_mods,
+				"on_attack_spawn": {},
+				"on_death_spawn": {},
+				"on_attack_summon": {},
+				"on_death_summon": {},
 			}
 			if waiting_hit_trigger or waiting_kill_trigger or waiting_end_trigger or waiting_crit_trigger:
 				var proc := sum_entry.duplicate(true)
-				proc["duration"] = 3.5
-				proc["max_cap"] = 3 + cap_bonus
+				proc["duration"] = 5.0
+				proc["max_cap"] = 4 + cap_bonus
 				proc["disposable"] = true
 				proc["inherits_payload"] = false
 				if not projectiles.is_empty():
@@ -840,6 +931,16 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 						projectiles[-1]["on_hit_summon"] = proc
 					else:
 						projectiles[-1]["on_kill_summon"] = proc
+				elif not summons.is_empty():
+					var parent_s: Dictionary = summons[-1]
+					if waiting_kill_trigger or waiting_end_trigger or str(parent_s.get("attack_style", "")) == "kamikaze":
+						parent_s["on_death_summon"] = proc
+					else:
+						parent_s["on_attack_summon"] = proc
+				elif not revolver_mode:
+					summons.append(sum_entry)
+					last_spell_kind = "summon"
+					last_bound_proj = {}
 				proc_summons.append(proc)
 				waiting_hit_trigger = false
 				waiting_kill_trigger = false
@@ -848,6 +949,8 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_crit_trigger = false
 			elif not revolver_mode:
 				summons.append(sum_entry)
+				last_spell_kind = "summon"
+				last_bound_proj = {}
 
 	# Pass 3: Tail-modifier backfill (modifiers placed after the last top-level spell still enhance it)
 	if not saved_trigger_tail_mods.is_empty():
@@ -1105,14 +1208,58 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 
 	for raw_s in summons:
 		var s: Dictionary = raw_s
-		s["hp"] = float(s.get("hp", 50.0)) * clampf(t_size_mul, 0.8, 1.8)
+		var new_s_sz := clampf(float(s.get("size_mul", 1.0)) * t_size_mul, 0.7, 2.4)
+		s["size_mul"] = new_s_sz
+		s["hp"] = float(s.get("hp", 50.0)) * clampf(t_size_mul, 0.8, 2.0)
 		s["damage"] = (float(s.get("damage", 14.0)) + t_dmg_add * 0.4 * pas_dmg_mul * total_dmg_mul) * eff_t_mul
 		s["range"] = float(s.get("range", 260.0)) * t_range_mul
+		s["multicast"] = mini(int(s.get("multicast", 0)) + t_split, 5)
+		if t_split >= 2 and str(s.get("attack_style", "bolt")) in ["melee_cleave", "melee_spin", "kamikaze", "black_hole", "echo_nova"]:
+			s["spawn_batch"] = mini(int(s.get("spawn_batch", 1)) + 1, 4)
+			s["max_cap"] = int(s.get("max_cap", 5)) + 1
+			s["range"] = float(s.range) * 1.15
 		if t_glow:
 			s["glow"] = true
 			s["light_radius"] = maxf(float(s.get("light_radius", 0.0)), t_light_radius)
 		if t_orbit:
 			s["orbit_mode"] = true
+		var sm: Dictionary = s.get("mods", {})
+		sm["homing"] = clampf(float(sm.get("homing", 0.0)) + t_homing, 0.0, 1.0)
+		sm["pierce"] = int(sm.get("pierce", 0)) + t_pierce
+		sm["bounce"] = int(sm.get("bounce", 0)) + t_bounce
+		sm["split_on_hit"] = mini(int(sm.get("split_on_hit", 0)) + t_split_on_hit, 6)
+		sm["split_on_end"] = mini(int(sm.get("split_on_end", 0)) + t_split_on_end, 6)
+		sm["chain_lightning"] = mini(int(sm.get("chain_lightning", 0)) + t_chain_lightning, 6)
+		if t_poison_pool:
+			sm["poison_pool"] = true
+		if t_fire_pool:
+			sm["fire_pool"] = true
+		if float(sm.get("pull_radius", 0.0)) > 0.0 or t_pull_radius > 0.0:
+			sm["pull_radius"] = maxf(float(sm.get("pull_radius", 0.0)), t_pull_radius) * clampf(t_size_mul, 0.7, 2.0)
+			sm["pull_strength"] = maxf(float(sm.get("pull_strength", 0.0)), t_pull_strength)
+		sm["aoe"] = (float(sm.get("aoe", 0.0)) + t_extra_aoe) * (t_aoe_mul if (float(sm.get("aoe", 0.0)) + t_extra_aoe) > 0.0 else 1.0)
+		sm["freeze_dur"] = maxf(float(sm.get("freeze_dur", 0.0)), t_freeze_dur)
+		sm["slow"] = maxf(float(sm.get("slow", 0.0)), t_slow)
+		sm["corrupt"] = int(sm.get("corrupt", 0)) + t_corrupt
+		sm["dot_dps"] = float(sm.get("dot_dps", 0.0)) + t_dot_dps
+		sm["burst_repeat"] = maxi(int(sm.get("burst_repeat", 1)), t_burst_repeat)
+		sm["lifesteal"] = float(sm.get("lifesteal", 0.0)) + t_lifesteal
+		sm["kill_burst"] = mini(int(sm.get("kill_burst", 0)) + t_kill_burst, 6)
+		if t_shockwave:
+			sm["shockwave"] = true
+		if t_erase_bullets:
+			sm["erase_enemy_bullets"] = true
+		if t_boomerang:
+			sm["boomerang"] = true
+		sm["wave_amp"] = maxf(float(sm.get("wave_amp", 0.0)), t_wave_amp)
+		sm["crit_chance"] = clampf(float(sm.get("crit_chance", 0.0)) + t_crit, 0.0, 1.0)
+		sm["coins_on_kill"] = int(sm.get("coins_on_kill", 0)) + t_coins
+		sm["speed_mul"] = float(sm.get("speed_mul", 1.0)) * t_speed_mul
+		s["mods"] = sm
+		for sub_s_key in ["on_attack_summon", "on_death_summon"]:
+			var sub_s = s.get(sub_s_key, {})
+			if sub_s is Dictionary and not (sub_s as Dictionary).is_empty():
+				_apply_tail_modifiers([], [sub_s], tail_mods, total_dmg_mul, gctx)
 
 
 static func _merge_stream_globals(plan: Dictionary, stream: Dictionary, secondary := false) -> void:
@@ -1220,6 +1367,7 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 		"corrupt_burst_bonus": 0.0,
 		"crit_grant_armor": 0,
 		"crit_shred_armor": 0.0,
+		"reward_reroll_plus": 0,
 	}
 	var floor_num := int(context.get("floor_num", 1))
 	for item in passive_defs:
@@ -1328,6 +1476,8 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 					out["crit_grant_armor"] = int(out.crit_grant_armor) + int(eff.get("value", 2))
 				"crit_shred_armor":
 					out["crit_shred_armor"] = float(out.crit_shred_armor) + float(eff.get("value", 5.0))
+				"reward_reroll_plus":
+					out["reward_reroll_plus"] = mini(int(out.reward_reroll_plus) + int(eff.get("value", 1)), 2)
 	return out
 
 
@@ -1353,3 +1503,87 @@ static func _collect_fusions(weapon: Dictionary, chain_defs: Array, fusions: Arr
 		if ok:
 			active.append(f)
 	return active
+
+
+static func _build_slot_links(atype: String, slot_cap: int, chain_defs: Array) -> Array:
+	var n := maxi(slot_cap, chain_defs.size())
+	var out: Array = []
+	for _i in n:
+		out.append({"role": "empty", "linked_slots": [], "mod_labels": PackedStringArray()})
+	if atype == "prism_box":
+		var mid := maxi(slot_cap / 2, 4)
+		var left_idx: Array[int] = []
+		for i in range(mini(mid, chain_defs.size())):
+			left_idx.append(i)
+		_trace_slot_links(left_idx, chain_defs, out)
+		var right_idx: Array[int] = []
+		for i in range(mini(slot_cap, chain_defs.size()) - 1, mid - 1, -1):
+			right_idx.append(i)
+		_trace_slot_links(right_idx, chain_defs, out)
+	else:
+		var all_idx: Array[int] = []
+		for i in range(mini(slot_cap, chain_defs.size())):
+			all_idx.append(i)
+		_trace_slot_links(all_idx, chain_defs, out)
+	return out
+
+
+static func _trace_slot_links(order: Array[int], chain_defs: Array, out: Array) -> void:
+	var pending_mods: Array[int] = []
+	var tail_mods: Array[int] = []
+	var last_spell_slot := -1
+	var waiting_trigger := false
+	for slot_idx in order:
+		var raw = chain_defs[slot_idx] if slot_idx < chain_defs.size() else {}
+		if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+			continue
+		var item: Dictionary = raw
+		var sk := str(item.get("spell_kind", "modifier"))
+		var sp: Dictionary = item.get("action_spec", {})
+		out[slot_idx]["role"] = sk
+		if sk == "modifier":
+			if bool(sp.get("bridge_mirror", false)):
+				tail_mods.clear()
+				if last_spell_slot >= 0:
+					_link_pair(slot_idx, last_spell_slot, item, out)
+				waiting_trigger = true
+				pending_mods.append(slot_idx)
+			else:
+				pending_mods.append(slot_idx)
+				if last_spell_slot >= 0 and not waiting_trigger:
+					tail_mods.append(slot_idx)
+		elif sk == "trigger":
+			tail_mods.clear()
+			pending_mods.append(slot_idx)
+			waiting_trigger = true
+		elif sk == "projectile" or sk == "summon":
+			if waiting_trigger and last_spell_slot >= 0:
+				_link_pair(last_spell_slot, slot_idx, item, out)
+			for m_idx in pending_mods:
+				var m_item: Dictionary = chain_defs[m_idx]
+				_link_pair(m_idx, slot_idx, m_item, out)
+			pending_mods.clear()
+			tail_mods.clear()
+			waiting_trigger = false
+			last_spell_slot = slot_idx
+	if last_spell_slot >= 0:
+		for m_idx in tail_mods:
+			var m_item: Dictionary = chain_defs[m_idx]
+			_link_pair(m_idx, last_spell_slot, m_item, out)
+
+
+static func _link_pair(from_idx: int, to_idx: int, from_item: Dictionary, out: Array) -> void:
+	if from_idx == to_idx:
+		return
+	var f_arr: Array = out[from_idx]["linked_slots"]
+	if not f_arr.has(to_idx):
+		f_arr.append(to_idx)
+	var t_arr: Array = out[to_idx]["linked_slots"]
+	if not t_arr.has(from_idx):
+		t_arr.append(from_idx)
+	var nm := str(from_item.get("name", ""))
+	if nm != "":
+		var labels: PackedStringArray = out[to_idx]["mod_labels"]
+		if not labels.has(nm):
+			labels.append(nm)
+			out[to_idx]["mod_labels"] = labels

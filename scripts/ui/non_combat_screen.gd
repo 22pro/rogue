@@ -236,12 +236,17 @@ func _reward_drop_card(index: int, entry: Dictionary) -> Control:
 			head.add_child(Kit.link_swatch(item, 44))
 		else:
 			head.add_child(Kit.passive_swatch(item, 44))
-		var t_col := Kit.column(2)
-		var k_txt := "载匣武器" if kind == "weapon" else ("槽内术式" if kind == "link" else "遗物被动")
-		t_col.add_child(Kit.badge("%s · %s" % [k_txt, Kit.rarity_name(rarity)], Kit.rarity_color(rarity)))
-		t_col.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
+		var t_col := Kit.column(3)
+		t_col.add_child(GlossaryScript.category_badge(kind, item))
+		t_col.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))], 19, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
+		if kind == "weapon":
+			panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
+		elif kind == "link":
+			panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db())
+		else:
+			panel.tooltip_text = GlossaryScript.passive_tooltip(item)
 
 		if kind == "weapon":
 			col.add_child(Kit.label("%d 槽 · 伤 %d · 间隔 %s · 暴 %s" % [
@@ -335,8 +340,8 @@ func _build_legacy_flesh_altar_reward(box: VBoxContainer) -> void:
 
 func _build_shop(box: VBoxContainer) -> void:
 	var bar := Kit.row(10)
-	bar.add_child(Kit.label("货架上摆着沾着海盐与机油的物件，只认旧铜币。", 15, Color("d9d0c2")))
-	var ref_btn := Kit.button("刷新货架（%d 旧铜币）" % flow.shop_refresh_cost, 36)
+	bar.add_child(Kit.label("货架按类别分区陈列（悬停任意商品查看完整属性与词条；仅使用旧铜币交易）。", 15, Color("d9d0c2")))
+	var ref_btn := Kit.button("刷新全部货架（%d 旧铜币）" % flow.shop_refresh_cost, 36)
 	ref_btn.disabled = flow.coins < flow.shop_refresh_cost
 	ref_btn.pressed.connect(func():
 		status_msg = flow.shop_refresh()
@@ -345,14 +350,37 @@ func _build_shop(box: VBoxContainer) -> void:
 	bar.add_child(ref_btn)
 	box.add_child(bar)
 
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var buckets := {
+		"weapon": [],
+		"link": [],
+		"passive": [],
+		"potion": [],
+	}
 	for index in flow.shop_items.size():
-		grid.add_child(_shop_card(index, flow.shop_items[index]))
-	box.add_child(grid)
+		var k := str((flow.shop_items[index] as Dictionary).get("kind", "potion"))
+		if not buckets.has(k):
+			k = "potion"
+		(buckets[k] as Array).append(index)
+
+	var shelf_specs := [
+		{"key": "weapon", "title": "【武器载匣区】", "color": Color("ffd369")},
+		{"key": "link", "title": "【槽内术式区】", "color": Color("9cc4ff")},
+		{"key": "passive", "title": "【常驻遗物区】", "color": Color("d475ff")},
+		{"key": "potion", "title": "【战地补给区】", "color": Color("68cc7d")},
+	]
+	for spec in shelf_specs:
+		var idx_list: Array = buckets.get(str(spec.key), [])
+		if idx_list.is_empty():
+			continue
+		box.add_child(Kit.label(str(spec.title), 16, spec.color as Color))
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for s_idx in idx_list:
+			grid.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
+		box.add_child(grid)
 
 	box.add_child(Kit.label("典当行囊物件（按半价换回旧铜币）", 17, Color("f0e2c4")))
 	box.add_child(_inventory_salvage(false))
@@ -366,10 +394,19 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 	var price := int(entry.get("price", 0))
 	var sold := bool(entry.get("sold", false))
 	var panel := Kit.card(false, "" if sold else rarity)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	if kind == "weapon":
+		panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
+	elif kind == "link":
+		panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db())
+	elif kind == "passive":
+		panel.tooltip_text = GlossaryScript.passive_tooltip(item)
+	else:
+		panel.tooltip_text = str(item.get("effect_text", "战地补给"))
 	var body := Kit.column(5)
 	var top := Kit.row(8)
 	if kind == "weapon":
-		top.add_child(Kit.weapon_icon(item, 40))
+		top.add_child(Kit.weapon_icon(item, 42))
 	elif kind == "link":
 		top.add_child(Kit.link_swatch(item, 40))
 	elif kind == "passive":
@@ -377,14 +414,18 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 	else:
 		top.add_child(Kit.badge("药剂", Color("68cc7d")))
 	var t_col := Kit.column(2)
-	var kind_lbl := "武器" if kind == "weapon" else ("连携" if kind == "link" else ("被动" if kind == "passive" else "补给"))
-	t_col.add_child(Kit.label("[%s·%s] %s" % [kind_lbl, Kit.rarity_name(rarity), str(item.get("name", ""))], 15, Kit.rarity_color(rarity)))
-	var detail := str(item.get("effect_text", item.get("trait_text", "")))
+	t_col.add_child(GlossaryScript.category_badge(kind, item))
+	t_col.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))], 15, Kit.rarity_color(rarity)))
+	var detail := str(item.get("action_text", item.get("effect_text", item.get("trait_text", ""))))
 	if kind == "weapon":
-		detail = "%d槽 · 伤%d · %s" % [int(item.get("link_slots", 4)), int(item.get("base_damage", 0)), str(item.get("trait_text", ""))]
+		detail = "%d槽 · 伤%d · 间隔%s" % [int(item.get("link_slots", 4)), int(item.get("base_damage", 0)), Kit.seconds(float(item.get("attack_interval", 1.0)))]
 	t_col.add_child(Kit.label(detail, 13, Color("e8dfd0")))
 	top.add_child(t_col)
 	body.add_child(top)
+	if kind == "weapon":
+		body.add_child(GlossaryScript.weapon_trait_pills(item, Kit.db()))
+	elif kind == "link" or kind == "passive":
+		body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
 	var buy := Kit.button("已售出" if sold else "购买（%d 铜币）" % price, 34)
 	buy.disabled = sold or flow.coins < price
 	buy.pressed.connect(func():
@@ -444,10 +485,12 @@ func _weapon_reward_card(w: Dictionary) -> Control:
 	var wid := str(w.get("id", ""))
 	var r := str(w.get("rarity", "white"))
 	var panel := Kit.card(wid == selected_id, r)
+	panel.tooltip_text = GlossaryScript.weapon_tooltip(w, Kit.db())
 	var body := Kit.column(6)
 	var head := Kit.row(8)
 	head.add_child(Kit.weapon_icon(w, 44))
 	var col := Kit.column(2)
+	col.add_child(GlossaryScript.category_badge("weapon", w))
 	col.add_child(Kit.label("[%s] %s（%d 槽）" % [Kit.rarity_name(r), str(w.get("name", "")), int(w.get("link_slots", 4))], 18, Kit.rarity_color(r)))
 	head.add_child(col)
 	body.add_child(head)

@@ -86,10 +86,27 @@ func _rebuild() -> void:
 		cards.add_child(_choice(item, is_passive))
 	box.add_child(cards)
 
+	var act_row := Kit.row(12)
 	var pick := Kit.button("确认选取", 46)
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pick.disabled = selected_id == ""
 	pick.pressed.connect(_pick)
-	box.add_child(pick)
+	act_row.add_child(pick)
+
+	var rr_left := flow.reward_rerolls_left
+	var rr_max := flow.max_reward_rerolls()
+	var rr_cost := flow.reward_reroll_cost()
+	var rr_txt := "刷新三选一（%d 铜币 · 剩 %d/%d 次）" % [rr_cost, rr_left, rr_max] if rr_left > 0 else "本轮刷新次数已用完（上限 %d 次）" % rr_max
+	var rr_btn := Kit.button(rr_txt, 46)
+	rr_btn.disabled = not flow.can_reroll_reward()
+	rr_btn.pressed.connect(func():
+		if flow.reroll_current_reward():
+			Kit.play_sfx("reward")
+			selected_id = ""
+			call_deferred("_rebuild")
+	)
+	act_row.add_child(rr_btn)
+	box.add_child(act_row)
 
 
 func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
@@ -123,16 +140,14 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 
 		var panel := Kit.card(wid == selected_id, rarity)
 		panel.custom_minimum_size = Vector2(320, 230)
+		panel.tooltip_text = GlossaryScript.weapon_tooltip(w, Kit.db())
 		var body := Kit.column(7)
 		var head := Kit.row(8)
 		head.add_child(Kit.weapon_icon(w, 48))
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(6)
+		b_row.add_child(GlossaryScript.category_badge("weapon", w))
 		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
-		var atype := str(w.get("apparatus_type", ""))
-		if GlossaryScript.APPARATUS_INFO.has(atype):
-			var ad: Dictionary = GlossaryScript.APPARATUS_INFO[atype]
-			b_row.add_child(Kit.badge(str(ad.name), Color(str(ad.color))))
 		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
 		if w_locked:
 			b_row.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
@@ -177,6 +192,7 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var panel := Kit.card(id == selected_id, rarity)
 	panel.custom_minimum_size = Vector2(240, 230)
+	panel.tooltip_text = GlossaryScript.passive_tooltip(item) if is_passive else GlossaryScript.link_tooltip(item, Kit.db())
 	var body := Kit.column(8)
 	var line := Kit.row(8)
 	if is_passive:

@@ -135,7 +135,7 @@
       "icon": "link_empty_vial",
       "glyph": "灵",
       "flavor": "瓶塞松动后飘出的半透明灵魂残影，会自动飘向猎物射出冷光弹。",
-      "effect_text": "召唤游魂射手（不占主光锥）",
+      "effect_text": "飞越障碍游魂 · 远程奥术飞弹",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -160,9 +160,11 @@
         "light_radius": 72,
         "color": "9cc4ff",
         "speed": 115,
-        "range": 280
+        "range": 280,
+        "attack_style": "bolt",
+        "flying": true
       },
-      "action_text": "【召唤】唤出 1 只机动玻璃魂灵（上限 4 只），自动追踪并朝敌人发射灵质弹。",
+      "action_text": "【召唤 · 游魂】唤出玻璃魂灵（上限 4 只），自由飞越石柱障碍并发射高继承奥术飞弹。",
       "icon_motif": "sum_pylon"
     },
     {
@@ -737,7 +739,7 @@
       "icon": "",
       "glyph": "羊",
       "flavor": "森林母神的狂野后嗣，每只都像失控的黑雾般疯狂撕扯走廊里的一切。",
-      "effect_text": "红阶母神幼嗣（高血高伤·上限 5 只）",
+      "effect_text": "近战冲锋顺劈斩 + 震荡击退",
       "effects": [
         {
           "type": "mul_damage",
@@ -766,9 +768,11 @@
         "light_radius": 100,
         "color": "ff4f78",
         "speed": 130,
-        "range": 330
+        "range": 330,
+        "attack_style": "melee_cleave",
+        "flying": false
       },
-      "action_text": "【召唤】唤出高机动深渊触手幼嗣（上限 5 只），超高攻速与 320 射程收割全场。",
+      "action_text": "【召唤 · 近战猎手】唤出高机动黑山羊幼嗣（上限 5 只），绕柱贴脸劈出猩红扇形顺劈斩，可附带连锁电/毒火/暴击等全部修饰。",
       "icon_motif": "sum_tentacle"
     },
     {
@@ -782,7 +786,7 @@
       "icon": "",
       "glyph": "虫",
       "flavor": "背甲按秒针跳动的半机械甲虫，喜欢排成队列冲锋或连成爆裂虫群。",
-      "effect_text": "高射速自爆节拍甲虫（可最多同时存在 6 只）",
+      "effect_text": "高速绕柱自爆虫（爆破继承全部修饰）",
       "effects": [
         {
           "type": "mul_interval",
@@ -807,9 +811,11 @@
         "light_radius": 0,
         "color": "e6c98a",
         "speed": 175,
-        "range": 240
+        "range": 240,
+        "attack_style": "kamikaze",
+        "flying": false
       },
-      "action_text": "【召唤 · 自爆虫】唤出 1 只高速甲虫（上限 6 只），全速扑向敌人并在贴脸时引爆造成双倍范围伤害。",
+      "action_text": "【召唤 · 自爆虫】唤出高速机械甲虫（上限 6 只），绕柱追击并在贴脸时炸出猩红冲击波（继承巨化/电弧/毒火/裂弹）。",
       "icon_motif": "sum_swarm"
     },
     {
@@ -823,7 +829,7 @@
       "icon": "",
       "glyph": "触",
       "flavor": "培养皿破裂后爬出的半活体触须，会像炮台一样喷吐你放在链里的法术！",
-      "effect_text": "召唤炮台触须（标本箱与常规皆强力）",
+      "effect_text": "地下触须突刺（可越障碍·继承链修饰）",
       "effects": [
         {
           "type": "conditional_vs_dot_bonus",
@@ -845,9 +851,11 @@
         "light_radius": 0,
         "color": "a78bfa",
         "speed": 95,
-        "range": 290
+        "range": 290,
+        "attack_style": "ground_spike",
+        "flying": false
       },
-      "action_text": "【召唤】唤出耐用腐蚀触须（上限 5 只），持续存在 18 秒并稳定倾泻高伤酸液弹。",
+      "action_text": "【召唤 · 地刺】唤出育皿触须（上限 5 只），从敌人脚下破土刺出暗紫触须（无视石柱阻挡），完整继承全部连携修饰。",
       "icon_motif": "sum_tentacle"
     },
     {
@@ -949,7 +957,7 @@
       "icon": "",
       "glyph": "眼",
       "flavor": "围绕你身周缓缓旋转的三角裂口眼，时刻在角落里替你放冷箭。",
-      "effect_text": "红阶环绕护卫眼（永不挡道·穿透激光箭）",
+      "effect_text": "护卫穿透激光（配追踪可变弯曲光束）",
       "effects": [
         {
           "type": "multicast",
@@ -981,9 +989,11 @@
         "light_radius": 120,
         "color": "c2f0ff",
         "speed": 120,
-        "range": 380
+        "range": 380,
+        "attack_style": "laser",
+        "flying": true
       },
-      "action_text": "【召唤 · 护卫环绕】唤出 1 枚环绕你的裂隙魔眼（上限 4 只），自动朝全场射出高伤穿透射线。",
+      "action_text": "【召唤 · 激光眼】唤出环绕护卫魔眼（上限 4 只），朝敌人瞬发穿透激光；装入追踪修饰后可折弯成追踪光束绕柱狙杀！",
       "icon_motif": "sum_loop"
     },
     {
@@ -1185,7 +1195,7 @@
         "armor"
       ],
       "flavor": "用生锈铁丝和亚麻碎布扎成的守护傀儡，沉默地替调查员挡在黑暗前。",
-      "effect_text": "高耐久挡子弹前排傀儡",
+      "effect_text": "前排铁丝魔偶 · 贴脸旋转荆棘刀轮",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -1212,9 +1222,11 @@
         "light_radius": 0,
         "color": "b08968",
         "speed": 100,
-        "range": 240
+        "range": 240,
+        "attack_style": "melee_spin",
+        "flying": false
       },
-      "action_text": "【召唤】唤出厚实铁丝傀儡（上限 4 只），75 生命极耐打，能替你拦截正面敌方弹幕。",
+      "action_text": "【召唤 · 荆棘近战】唤出高耐久铁丝魔偶（上限 4 只），替你挡弹并绕柱贴身旋斩敌人，完美继承各类附魔与暴击词条。",
       "icon_motif": "sum_golem"
     },
     {
@@ -1386,7 +1398,7 @@
         "armor"
       ],
       "flavor": "用尸体脂肪揉成的微光灵体，不管身处多暗的走廊都能照出猎物的破绽。",
-      "effect_text": "强力移动照明光源 + 持续火弹",
+      "effect_text": "强光烛灵 · 跨障碍抛射熔蜡火球",
       "effects": [
         {
           "type": "lifesteal_ratio",
@@ -1413,9 +1425,11 @@
         "light_radius": 118,
         "color": "ffe79e",
         "speed": 118,
-        "range": 270
+        "range": 270,
+        "attack_style": "mortar_fire",
+        "flying": true
       },
-      "action_text": "【召唤 · 光源】唤出温暖烛泪灯灵（上限 4 只），自带 118 半径强光圈照亮敌方暴出弱点。",
+      "action_text": "【召唤 · 火炮照明】唤出飞越障碍的烛泪灵体（上限 4 只），强光破暗并跨柱抛射爆裂熔蜡火球留下火海。",
       "icon_motif": "sum_pylon"
     },
     {
@@ -1525,7 +1539,7 @@
         "ritual"
       ],
       "flavor": "翅膀上浮现琥珀眼纹的深廊扑蛾，专往怪物成堆的阴影深处钻。",
-      "effect_text": "移动照明蛾 + 环绕护卫眼联动",
+      "effect_text": "护卫照明蛾 · 射出强光曝露射线",
       "effects": [
         {
           "type": "tag",
@@ -1556,9 +1570,11 @@
         "light_radius": 124,
         "color": "ffd369",
         "speed": 140,
-        "range": 290
+        "range": 290,
+        "attack_style": "light_beam",
+        "flying": true
       },
-      "action_text": "【召唤 · 照明】唤出逐光扑蛾（上限 5 只），高速巡逻并照亮大范围阴影区。",
+      "action_text": "【召唤 · 光束破暗】唤出绕身飞行的逐光扑蛾（上限 5 只），高频射出强光射线强制照亮曝露敌人。",
       "icon_motif": "sum_moth"
     },
     {
@@ -2032,7 +2048,7 @@
         "control"
       ],
       "flavor": "沉重得连脚步声都会被吸进去的暗紫石柱，把狂奔的怪物死死钉在泥泞里。",
-      "effect_text": "重力牵引图腾（拉拽 + 减速周围怪物）",
+      "effect_text": "生成坍缩黑洞（牵引敌群+持续毁伤）",
       "effects": [
         {
           "type": "scale_by_left_slots",
@@ -2056,9 +2072,11 @@
         "light_radius": 96,
         "color": "a78bfa",
         "speed": 0,
-        "range": 170
+        "range": 170,
+        "attack_style": "black_hole",
+        "flying": false
       },
-      "action_text": "【召唤 · 重力柱】在身侧立起暗紫石柱（上限 3 座），定期发出引力波拉扯 155 范围敌人并减速 35%。",
+      "action_text": "【召唤 · 黑洞碑】在身前立起重力方碑（上限 3 座），脉动射出虚空黑洞牵引敌群并持续坍缩伤害！",
       "icon_motif": "sum_pylon"
     },
     {
@@ -2495,7 +2513,7 @@
         "ritual"
       ],
       "flavor": "没有钟绳却会自己鸣响的远古青铜钟魂，每声震响都能替调查员平复一丝疯狂。",
-      "effect_text": "范围震波 + 每次鸣响自动泄压 -2% 畸变",
+      "effect_text": "飞越障碍回声震波 + 泄压降畸变",
       "effects": [
         {
           "type": "tag",
@@ -2526,9 +2544,11 @@
         "light_radius": 115,
         "color": "ffe79e",
         "speed": 85,
-        "range": 160
+        "range": 160,
+        "attack_style": "echo_nova",
+        "flying": true
       },
-      "action_text": "【召唤 · 圣钟】唤出悬浮回声灵钟（上限 3 座），定时震碎周围 132 范围敌人并帮你清理 2% 畸变。",
+      "action_text": "【召唤 · 圣钟】唤出悬浮铜钟灵（上限 3 座），定时扩散金色回声震波伤害周边并每次清理 2% 畸变。",
       "icon_motif": "sum_eye"
     },
     {

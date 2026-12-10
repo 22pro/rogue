@@ -1,6 +1,8 @@
 class_name RunFlow
 extends RefCounted
 
+const MAX_CARRIED_WEAPONS := 5
+
 var db: Content
 var meta: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -36,6 +38,8 @@ var rest_note := ""
 var reward_room_mode := ""
 var reward_room_note := ""
 var reward_drops: Array = []
+var reward_rerolls_left := 1
+var reward_rerolls_used := 0
 var flesh_altar_appeared_this_run := false
 var reward_has_flesh_altar := false
 var shop_items: Array = []
@@ -603,8 +607,8 @@ func equip_new_weapon(new_id: String, replace_current := false) -> bool:
 	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
 		carried_weapons[active_weapon_index]["chain"] = chain
 
-	if not replace_current and carried_weapons.size() < 2 and new_id != weapon_id:
-		# Equip into 2nd apparatus slot with its starter spells
+	if not replace_current and carried_weapons.size() < MAX_CARRIED_WEAPONS and new_id != weapon_id:
+		# Equip into next apparatus slot (up to 5) with its starter spells
 		weapon_id = new_id
 		_record_seen("weapons", new_id)
 		var cap := chain_slot_cap()
@@ -863,9 +867,11 @@ func _advance_reward_queue() -> void:
 	match next_step:
 		"link":
 			link_choices = _roll_links()
+			_reset_reward_rerolls()
 			phase = "reward_link"
 		"passive":
 			passive_choices = _roll_passives()
+			_reset_reward_rerolls()
 			phase = "reward_passive"
 		"weapon":
 			weapon_choices = _roll_weapons(2)
@@ -1128,10 +1134,12 @@ func choose_reward_room_option(option: String) -> bool:
 		"link":
 			reward_room_mode = "link"
 			link_choices = _roll_links(min_r)
+			_reset_reward_rerolls()
 			return true
 		"passive":
 			reward_room_mode = "passive"
 			passive_choices = _roll_passives(min_r)
+			_reset_reward_rerolls()
 			return true
 		"coins":
 			reward_room_mode = "done"
@@ -1334,7 +1342,7 @@ func _generate_shop() -> void:
 			"price": maxi(int(round(float(db.shop_price_for(l, false)) * d_mul)), 8),
 			"sold": false,
 		})
-	var passives := LootSystem.roll_item_offer(db.passive_list, w_pool, rng, 2)
+	var passives := LootSystem.roll_item_offer(_normal_passive_pool(), w_pool, rng, 2)
 	for p in passives:
 		shop_items.append({
 			"kind": "passive",
@@ -1636,10 +1644,66 @@ func _picks_has_id(picks: Array, pid: String) -> bool:
 	return false
 
 
+func _normal_passive_pool() -> Array:
+	var out: Array = []
+	for p in db.passive_list:
+		if str((p as Dictionary).get("id", "")) != "pas_outer_god_flesh":
+			out.append(p)
+	return out
+
+
+func max_reward_rerolls() -> int:
+	var bonus := 0
+	for p in equipped_passive_defs():
+		for eff in p.get("effects", []):
+			if str((eff as Dictionary).get("type", "")) == "reward_reroll_plus":
+				bonus += int((eff as Dictionary).get("value", 1))
+	return clampi(1 + bonus, 1, 3)
+
+
+func reward_reroll_cost() -> int:
+	return 8 + maxi(floor - 1, 0) * 6 + reward_rerolls_used * 6
+
+
+func _reset_reward_rerolls() -> void:
+	reward_rerolls_used = 0
+	reward_rerolls_left = max_reward_rerolls()
+
+
+func can_reroll_reward() -> bool:
+	var in_offer := (phase == "reward_link" or phase == "reward_passive") or (phase == "non_combat" and room_type == "reward" and (reward_room_mode == "link" or reward_room_mode == "passive"))
+	return in_offer and reward_rerolls_left > 0 and coins >= reward_reroll_cost()
+
+
+func reroll_current_reward() -> Dictionary:
+	if not can_reroll_reward():
+		return {"ok": false, "message": "旧铜币不足或刷新次数已耗尽。"}
+	var cost := reward_reroll_cost()
+	coins -= cost
+	reward_rerolls_left -= 1
+	reward_rerolls_used += 1
+	var is_passive := (phase == "reward_passive") or (phase == "non_combat" and reward_room_mode == "passive")
+	var min_r := reward_room_min_rarity() if phase == "non_combat" else db.min_rarity_for(floor, room_type)
+	var old_set := {}
+	for it in (passive_choices if is_passive else link_choices):
+		old_set[str((it as Dictionary).get("id", ""))] = true
+	if is_passive:
+		var cand := LootSystem.roll_item_offer(_normal_passive_pool(), db.weights_for(floor, stage, room_type, equipped_passive_defs()), rng, 3, min_r, old_set)
+		if cand.size() < 3:
+			cand = _roll_passives(min_r)
+		passive_choices = cand
+	else:
+		var cand_l := LootSystem.roll_item_offer(db.link_list, db.weights_for(floor, stage, room_type, equipped_passive_defs()), rng, 3, min_r, old_set)
+		if cand_l.size() < 3:
+			cand_l = _roll_links(min_r)
+		link_choices = cand_l
+	return {"ok": true, "cost": cost, "left": reward_rerolls_left, "message": "花费 %d 铜币重抽三选一。" % cost}
+
+
 func _roll_passives(min_rarity_override := "") -> Array:
 	var min_r := min_rarity_override if min_rarity_override != "" else db.min_rarity_for(floor, room_type)
 	return LootSystem.roll_item_offer(
-		db.passive_list,
+		_normal_passive_pool(),
 		db.weights_for(floor, stage, room_type, equipped_passive_defs()),
 		rng,
 		3,
@@ -1932,3 +1996,208 @@ func _next_uid() -> String:
 	var uid := "u%d" % uid_seq
 	uid_seq += 1
 	return uid
+
+
+func to_save_dict() -> Dictionary:
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index]["chain"] = chain.duplicate()
+	var cw_out: Array = []
+	for w in carried_weapons:
+		var wd: Dictionary = w
+		cw_out.append({
+			"id": str(wd.get("id", "")),
+			"chain": (wd.get("chain", []) as Array).duplicate(),
+		})
+	var drops_out: Array = []
+	for dr in reward_drops:
+		var dd: Dictionary = dr
+		var it: Dictionary = dd.get("item", {})
+		drops_out.append({
+			"kind": str(dd.get("kind", "coins")),
+			"item_id": str(it.get("id", "")),
+			"coins": int(dd.get("coins", 0)),
+			"claimed": bool(dd.get("claimed", false)),
+		})
+	var shop_out: Array = []
+	for sh in shop_items:
+		var sd: Dictionary = sh
+		var it: Dictionary = sd.get("item", {})
+		shop_out.append({
+			"kind": str(sd.get("kind", "")),
+			"item_id": str(it.get("id", "")),
+			"price": int(sd.get("price", 0)),
+			"sold": bool(sd.get("sold", false)),
+		})
+	return {
+		"version": 1,
+		"floor": floor,
+		"stage": stage,
+		"room_type": room_type,
+		"phase": phase,
+		"hp": hp,
+		"coins": coins,
+		"weapon_id": weapon_id,
+		"active_weapon_index": active_weapon_index,
+		"carried_weapons": cw_out,
+		"weapon_bonus_damage_by_id": weapon_bonus_damage_by_id.duplicate(true),
+		"weapon_bonus_slots_by_id": weapon_bonus_slots_by_id.duplicate(true),
+		"owned_links": owned_links.duplicate(true),
+		"owned_passives": owned_passives.duplicate(true),
+		"equipped_passives": equipped_passives.duplicate(),
+		"notes_healed": notes_healed.duplicate(true),
+		"route_choices": route_choices.duplicate(),
+		"path_types": path_types.duplicate(),
+		"reward_queue": reward_queue.duplicate(),
+		"link_choice_ids": _extract_ids(link_choices),
+		"passive_choice_ids": _extract_ids(passive_choices),
+		"weapon_choice_ids": _extract_ids(weapon_choices),
+		"reward_rerolls_left": reward_rerolls_left,
+		"reward_rerolls_used": reward_rerolls_used,
+		"entry_hp": entry_hp,
+		"uid_seq": uid_seq,
+		"rest_used": rest_used,
+		"rest_note": rest_note,
+		"reward_room_mode": reward_room_mode,
+		"reward_room_note": reward_room_note,
+		"reward_drops": drops_out,
+		"flesh_altar_appeared_this_run": flesh_altar_appeared_this_run,
+		"reward_has_flesh_altar": reward_has_flesh_altar,
+		"shop_items": shop_out,
+		"shop_refresh_cost": shop_refresh_cost,
+		"shop_note": shop_note,
+		"elites_defeated": elites_defeated,
+		"outer_god_id": outer_god_id,
+		"outer_god_cleared": outer_god_cleared,
+		"active_enemy_id": active_enemy_id,
+		"sanity_eyes": sanity_eyes,
+		"overdrive_100_count": overdrive_100_count,
+		"max_hp_penalty_ratio": max_hp_penalty_ratio,
+		"lantern_angle_bonus": lantern_angle_bonus,
+		"lantern_range_bonus": lantern_range_bonus,
+		"aberration_gain_mul": aberration_gain_mul,
+		"fallen_god_mode": fallen_god_mode,
+		"fallen_ending": fallen_ending,
+		"scrap_fraction_acc": scrap_fraction_acc,
+		"summary_weapon_name": str(current_weapon().get("name", "")),
+	}
+
+
+func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> bool:
+	if d.is_empty() or content == null:
+		return false
+	db = content
+	meta = meta_dict
+	rng.randomize()
+	floor = clampi(int(d.get("floor", 1)), 1, 4)
+	stage = maxi(int(d.get("stage", 1)), 1)
+	room_type = str(d.get("room_type", "fight"))
+	phase = str(d.get("phase", "prep"))
+	weapon_id = str(d.get("weapon_id", "weapon_revolver_old"))
+	if not db.weapons.has(weapon_id):
+		return false
+	weapon_bonus_damage_by_id = (d.get("weapon_bonus_damage_by_id", {}) as Dictionary).duplicate(true)
+	weapon_bonus_slots_by_id = (d.get("weapon_bonus_slots_by_id", {}) as Dictionary).duplicate(true)
+	owned_links = (d.get("owned_links", []) as Array).duplicate(true)
+	owned_passives = (d.get("owned_passives", []) as Array).duplicate(true)
+	equipped_passives = []
+	for uid in d.get("equipped_passives", []):
+		equipped_passives.append(str(uid))
+	carried_weapons = []
+	for cw in d.get("carried_weapons", []):
+		var cd: Dictionary = cw
+		var c_arr: Array = []
+		for u in cd.get("chain", []):
+			c_arr.append(str(u))
+		carried_weapons.append({"id": str(cd.get("id", weapon_id)), "chain": c_arr})
+	active_weapon_index = clampi(int(d.get("active_weapon_index", 0)), 0, maxi(carried_weapons.size() - 1, 0))
+	if not carried_weapons.is_empty():
+		weapon_id = str(carried_weapons[active_weapon_index].get("id", weapon_id))
+		chain = carried_weapons[active_weapon_index].get("chain", []) as Array
+	else:
+		chain = []
+		_normalize_chain()
+		carried_weapons.append({"id": weapon_id, "chain": chain})
+	notes_healed = (d.get("notes_healed", {}) as Dictionary).duplicate(true)
+	route_choices = _str_arr(d.get("route_choices", []))
+	path_types = _str_arr(d.get("path_types", []))
+	reward_queue = _str_arr(d.get("reward_queue", []))
+	link_choices = _restore_items("link", d.get("link_choice_ids", []))
+	passive_choices = _restore_items("passive", d.get("passive_choice_ids", []))
+	weapon_choices = _restore_items("weapon", d.get("weapon_choice_ids", []))
+	reward_rerolls_left = int(d.get("reward_rerolls_left", 1))
+	reward_rerolls_used = int(d.get("reward_rerolls_used", 0))
+	hp = int(d.get("hp", 100))
+	coins = int(d.get("coins", 15))
+	entry_hp = int(d.get("entry_hp", hp))
+	uid_seq = maxi(int(d.get("uid_seq", 1)), 1)
+	rest_used = bool(d.get("rest_used", false))
+	rest_note = str(d.get("rest_note", ""))
+	reward_room_mode = str(d.get("reward_room_mode", ""))
+	reward_room_note = str(d.get("reward_room_note", ""))
+	flesh_altar_appeared_this_run = bool(d.get("flesh_altar_appeared_this_run", false))
+	reward_has_flesh_altar = bool(d.get("reward_has_flesh_altar", false))
+	shop_refresh_cost = int(d.get("shop_refresh_cost", 15))
+	shop_note = str(d.get("shop_note", ""))
+	elites_defeated = int(d.get("elites_defeated", 0))
+	outer_god_id = str(d.get("outer_god_id", ""))
+	outer_god_cleared = bool(d.get("outer_god_cleared", false))
+	active_enemy_id = str(d.get("active_enemy_id", ""))
+	sanity_eyes = clampi(int(d.get("sanity_eyes", 3)), 0, 3)
+	overdrive_100_count = maxi(int(d.get("overdrive_100_count", 0)), 0)
+	max_hp_penalty_ratio = clampf(float(d.get("max_hp_penalty_ratio", 0.0)), 0.0, 0.75)
+	lantern_angle_bonus = float(d.get("lantern_angle_bonus", 0.0))
+	lantern_range_bonus = float(d.get("lantern_range_bonus", 0.0))
+	aberration_gain_mul = float(d.get("aberration_gain_mul", 1.0))
+	fallen_god_mode = bool(d.get("fallen_god_mode", false))
+	fallen_ending = bool(d.get("fallen_ending", false))
+	scrap_fraction_acc = float(d.get("scrap_fraction_acc", 0.0))
+	reward_drops = []
+	for dr in d.get("reward_drops", []):
+		var dd: Dictionary = dr
+		var dk := str(dd.get("kind", "coins"))
+		var iid := str(dd.get("item_id", ""))
+		var it := db.weapon(iid) if dk == "weapon" else (db.link(iid) if dk == "link" else (db.passive(iid) if dk == "passive" else {}))
+		reward_drops.append({"kind": dk, "item": it, "coins": int(dd.get("coins", 0)), "claimed": bool(dd.get("claimed", false))})
+	shop_items = []
+	for sh in d.get("shop_items", []):
+		var sd: Dictionary = sh
+		var sk := str(sd.get("kind", ""))
+		var sid := str(sd.get("item_id", ""))
+		var sit := {}
+		if sk == "weapon":
+			sit = db.weapon(sid)
+		elif sk == "link":
+			sit = db.link(sid)
+		elif sk == "passive":
+			sit = db.passive(sid)
+		elif sk == "potion":
+			sit = {"id": "shop_potion", "name": "浑浊药水", "rarity": "green", "effect_text": "立刻回复 30% 最大生命"}
+		if not sit.is_empty():
+			shop_items.append({"kind": sk, "item": sit, "price": int(sd.get("price", 15)), "sold": bool(sd.get("sold", false))})
+	_normalize_chain()
+	return true
+
+
+func _extract_ids(arr: Array) -> Array:
+	var out: Array = []
+	for it in arr:
+		if it is Dictionary:
+			out.append(str((it as Dictionary).get("id", "")))
+	return out
+
+
+func _restore_items(kind: String, ids: Array) -> Array:
+	var out: Array = []
+	for raw in ids:
+		var sid := str(raw)
+		var it := db.weapon(sid) if kind == "weapon" else (db.link(sid) if kind == "link" else db.passive(sid))
+		if not it.is_empty():
+			out.append(it)
+	return out
+
+
+func _str_arr(raw: Array) -> Array:
+	var out: Array = []
+	for x in raw:
+		out.append(str(x))
+	return out

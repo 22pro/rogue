@@ -1,0 +1,324 @@
+class_name SandboxBuilderPanel
+extends VBoxContainer
+
+const Kit = preload("res://scripts/ui/ui_kit.gd")
+const GlossaryScript = preload("res://scripts/ui/glossary.gd")
+
+signal changed
+signal closed
+
+var flow: RunFlow
+var active_tab := "link" # "weapon" | "link" | "passive"
+var rarity_filter := "all"
+var sub_filter := "all"
+var status_line := ""
+
+
+func setup(run: RunFlow) -> void:
+	flow = run
+	if is_inside_tree():
+		call_deferred("_rebuild")
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 8)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if flow != null:
+		call_deferred("_rebuild")
+
+
+func _clear_children_safe() -> void:
+	for ch in get_children():
+		remove_child(ch)
+		ch.queue_free()
+
+
+func _rebuild() -> void:
+	_clear_children_safe()
+	if flow == null:
+		return
+	var db := Kit.db()
+
+	# 1. Header + close
+	var top := Kit.row(10)
+	var title := Kit.label("【魔法工艺式 · 自由试射军械库】点击任意载匣/术式/遗物即刻装入或开关（共 %d 载匣 · %d 术式 · %d 遗物）" % [
+		db.weapons.size(),
+		db.links.size(),
+		db.passives.size(),
+	], 15, Color("f2d08b"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var close_btn := Kit.button("× 关闭军械库 (B / ESC)", 32)
+	close_btn.custom_minimum_size = Vector2(180, 32)
+	close_btn.pressed.connect(func(): closed.emit())
+	top.add_child(close_btn)
+	add_child(top)
+
+	# 2. Combo presets + quick reset
+	var p_row := Kit.row(6)
+	p_row.add_child(Kit.badge("一键连携预设：", Color("a8d8ff")))
+	for preset in [
+		{"id": "curved_laser", "label": "弯曲追踪激光"},
+		{"id": "mirror_summon", "label": "双相神镜召唤链"},
+		{"id": "blackhole_storm", "label": "黑洞雷毒齐射"},
+		{"id": "five_weapons", "label": "5把底盘全装(1-5切)"},
+	]:
+		var pid := str(preset.id)
+		var pb := Kit.button(str(preset.label), 30)
+		pb.pressed.connect(func(): _apply_preset(pid))
+		p_row.add_child(pb)
+	var clr_btn := Kit.button("清空当前载匣槽", 30)
+	clr_btn.pressed.connect(func():
+		flow.phase = "prep"
+		flow.clear_chain()
+		flow.phase = "battle"
+		status_line = "已清空当前载匣全部槽位，可按 Tab 或在下方点选术式重排。"
+		changed.emit()
+		call_deferred("_rebuild")
+	)
+	p_row.add_child(clr_btn)
+	add_child(p_row)
+
+	if status_line != "":
+		add_child(Kit.label(status_line, 13, Color("68cc7d")))
+
+	# 3. Category tabs & filter chips
+	var tab_row := Kit.row(8)
+	for t in [
+		{"id": "weapon", "txt": "武器载匣 (%d)" % db.weapons.size()},
+		{"id": "link", "txt": "槽内术式 (%d)" % db.links.size()},
+		{"id": "passive", "txt": "常驻遗物 (%d)" % db.passives.size()},
+	]:
+		var tid := str(t.id)
+		var tb := Kit.button(str(t.txt), 32)
+		tb.disabled = (active_tab == tid)
+		tb.pressed.connect(func():
+			active_tab = tid
+			rarity_filter = "all"
+			sub_filter = "all"
+			call_deferred("_rebuild")
+		)
+		tab_row.add_child(tb)
+
+	tab_row.add_child(Kit.label("品质：", 13, Color("b7ad9e")))
+	for rk in ["all", "white", "green", "blue", "purple", "orange", "red"]:
+		var rname := "全部" if rk == "all" else Kit.rarity_name(rk)
+		var rb := Kit.button(rname, 26)
+		rb.disabled = (rarity_filter == rk)
+		rb.pressed.connect(func():
+			rarity_filter = rk
+			call_deferred("_rebuild")
+		)
+		tab_row.add_child(rb)
+	add_child(tab_row)
+
+	if active_tab == "link":
+		var srow := Kit.row(6)
+		srow.add_child(Kit.label("术式分类：", 13, Color("b7ad9e")))
+		for sk in [["all", "全部"], ["projectile", "投射"], ["summon", "召唤"], ["modifier", "修饰"], ["trigger", "触发"]]:
+			var sk_id := str(sk[0])
+			var sb := Kit.button(str(sk[1]), 26)
+			sb.disabled = (sub_filter == sk_id)
+			sb.pressed.connect(func():
+				sub_filter = sk_id
+				call_deferred("_rebuild")
+			)
+			srow.add_child(sb)
+		add_child(srow)
+	elif active_tab == "weapon":
+		var wrow := Kit.row(6)
+		wrow.add_child(Kit.label("底盘分类：", 13, Color("b7ad9e")))
+		for ak in [["all", "全部"], ["revolver", "左轮"], ["lantern", "提灯"], ["gramophone", "留声机"], ["specimen_box", "标本箱"], ["prism_box", "棱镜盒"]]:
+			var ak_id := str(ak[0])
+			var wb := Kit.button(str(ak[1]), 26)
+			wb.disabled = (sub_filter == ak_id)
+			wb.pressed.connect(func():
+				sub_filter = ak_id
+				call_deferred("_rebuild")
+			)
+			wrow.add_child(wb)
+		add_child(wrow)
+
+	# 4. Items Grid inside ScrollContainer
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 355)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var list: Array = db.weapon_list if active_tab == "weapon" else (db.link_list if active_tab == "link" else db.passive_list)
+	for raw in list:
+		var item: Dictionary = raw
+		var r := str(item.get("rarity", "white"))
+		if rarity_filter != "all" and r != rarity_filter:
+			continue
+		if active_tab == "link" and sub_filter != "all" and str(item.get("spell_kind", "modifier")) != sub_filter:
+			continue
+		if active_tab == "weapon" and sub_filter != "all" and str(item.get("apparatus_type", "revolver")) != sub_filter:
+			continue
+		grid.add_child(_item_card(item, db))
+
+	scroll.add_child(grid)
+	add_child(scroll)
+
+
+func _item_card(item: Dictionary, db: Content) -> Control:
+	var iid := str(item.get("id", ""))
+	var rarity := str(item.get("rarity", "white"))
+	var equipped_pas := false
+	if active_tab == "passive":
+		for uid in flow.equipped_passives:
+			if flow._passive_id(str(uid)) == iid:
+				equipped_pas = true
+				break
+
+	var panel := Kit.card(equipped_pas, rarity)
+	panel.custom_minimum_size = Vector2(246, 86)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	if active_tab == "weapon":
+		panel.tooltip_text = GlossaryScript.weapon_tooltip(item, db)
+	elif active_tab == "link":
+		panel.tooltip_text = GlossaryScript.link_tooltip(item, db)
+	else:
+		panel.tooltip_text = GlossaryScript.passive_tooltip(item)
+
+	var row := Kit.row(6)
+	if active_tab == "weapon":
+		row.add_child(Kit.weapon_icon(item, 36))
+	elif active_tab == "link":
+		row.add_child(Kit.link_swatch(item, 34))
+	else:
+		row.add_child(Kit.passive_swatch(item, 34))
+
+	var col := Kit.column(3)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var nm := Kit.label("[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))], 13, Kit.rarity_color(rarity))
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(nm)
+
+	var sub := ""
+	if active_tab == "weapon":
+		var aname := str(GlossaryScript.APPARATUS_INFO.get(str(item.get("apparatus_type", "")), {}).get("name", "载匣"))
+		sub = "%s·%d槽·伤%d" % [aname.substr(0, 3), int(item.get("link_slots", 4)), int(item.get("base_damage", 0))]
+	elif active_tab == "link":
+		sub = str(item.get("action_text", item.get("effect_text", "")))
+	else:
+		sub = ("已激活·点击卸除" if equipped_pas else str(item.get("effect_text", "")))
+	var sub_lbl := Kit.label(sub, 11, Color("d9d0c2"))
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(sub_lbl)
+	var spc := Control.new()
+	spc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spc)
+
+	var act_btn := Kit.button(
+		"放入/替换" if active_tab == "weapon" else ("装入载匣" if active_tab == "link" else ("已装备(点卸)" if equipped_pas else "装备遗物")),
+		24
+	)
+	act_btn.pressed.connect(func(): _on_pick_item(item))
+	col.add_child(act_btn)
+	row.add_child(col)
+	panel.add_child(row)
+	return panel
+
+
+func _on_pick_item(item: Dictionary) -> void:
+	if flow == null:
+		return
+	var iid := str(item.get("id", ""))
+	flow.phase = "prep"
+	if active_tab == "weapon":
+		var existing_idx := -1
+		for idx in flow.carried_weapons.size():
+			if str((flow.carried_weapons[idx] as Dictionary).get("id", "")) == iid:
+				existing_idx = idx
+				break
+		if existing_idx >= 0:
+			flow.switch_weapon_slot(existing_idx)
+			status_line = "已切换至已有载匣 [%d]：%s" % [existing_idx + 1, str(item.get("name", ""))]
+		elif flow.carried_weapons.size() < RunFlow.MAX_CARRIED_WEAPONS:
+			flow.equip_new_weapon(iid, false)
+			status_line = "已收入第 %d 武器位：%s（按 1–5 快切）" % [flow.carried_weapons.size(), str(item.get("name", ""))]
+		else:
+			flow.equip_new_weapon(iid, true)
+			status_line = "已替换当前武器位为：%s" % str(item.get("name", ""))
+	elif active_tab == "link":
+		var uid := flow._add_link(iid)
+		if flow.equipped_link_count() < flow.chain_slot_cap():
+			flow.equip_link(uid)
+			status_line = "已装入【%s】至当前载匣空槽。" % str(item.get("name", ""))
+		else:
+			status_line = "当前载匣槽已满，【%s】已放入背包（按 Tab 可拖拽调整）。" % str(item.get("name", ""))
+	else:
+		var found_uid := ""
+		for uid in flow.equipped_passives:
+			if flow._passive_id(str(uid)) == iid:
+				found_uid = str(uid)
+				break
+		if found_uid != "":
+			flow.toggle_passive(found_uid)
+			status_line = "已卸除测试遗物：%s" % str(item.get("name", ""))
+		else:
+			var puid := flow._add_passive(iid)
+			flow.toggle_passive(puid)
+			status_line = "已激活测试遗物：%s" % str(item.get("name", ""))
+	flow.phase = "battle"
+	Kit.play_sfx("reward")
+	changed.emit()
+	call_deferred("_rebuild")
+
+
+func _apply_preset(preset_id: String) -> void:
+	if flow == null:
+		return
+	flow.phase = "prep"
+	flow.carried_weapons.clear()
+	flow.owned_links.clear()
+	flow.active_weapon_index = 0
+	var setups: Array = []
+	match preset_id:
+		"curved_laser":
+			setups = [
+				{"wid": "weapon_brass_gramophone", "links": ["link_guild_coin_die", "link_burnt_page", "link_thunder_bell_clapper", "link_ash_shard", "link_outer_corrupt_eye"]},
+			]
+			status_line = "已加载【弯曲追踪激光】流派：左键试射观察多段追踪弯曲射线与连锁雷弧！"
+		"mirror_summon":
+			setups = [
+				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_phase_mirror", "link_parasite_tick", "link_mirror_anchor"]},
+			]
+			status_line = "已加载【双相神镜召唤链】流派：双触须继承雷弧，神镜触发甲虫与重力碑！"
+		"blackhole_storm":
+			setups = [
+				{"wid": "weapon_biphase_prism", "links": ["link_astral_ink_codex", "link_thunder_bell_clapper", "link_void_conduit", "link_black_coral_spore", "link_burnt_page", "link_mirror_shard", "link_empty_vial", "link_amber_bell"]},
+			]
+			status_line = "已加载【深渊黑洞雷毒雨】流派：正反双向散射黑洞 + 裂变追踪 + 蛾子魂灵！"
+		_:
+			setups = [
+				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_needle", "link_damp_detonator"]},
+				{"wid": "weapon_kerosene_lamp", "links": ["link_thunder_bell_clapper", "link_burnt_page", "link_boiling_bile", "link_copper_pipe"]},
+				{"wid": "weapon_brass_gramophone", "links": ["link_guild_coin_die", "link_ash_shard", "link_outer_corrupt_eye", "link_astral_ink_codex"]},
+				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_unspoken_loop", "link_thorn_wire", "link_nameless_sigil"]},
+				{"wid": "weapon_biphase_prism", "links": ["link_abyss_ink_bottle", "link_black_coral_spore", "link_phase_mirror", "link_elder_corrupt_seal", "link_flesh_wax", "link_mirror_anchor", "link_amber_bell", "link_parasite_tick"]},
+			]
+			status_line = "已加载 5 把满编载匣预设！关闭军械库后直接按 1–5 测试五种武器流派与十种造物。"
+
+	for idx in setups.size():
+		var sp: Dictionary = setups[idx]
+		flow.equip_new_weapon(str(sp.wid), false)
+		flow.switch_weapon_slot(idx)
+		flow.clear_chain()
+		for lid in sp.links:
+			flow.equip_link(flow._add_link(str(lid)))
+	flow.switch_weapon_slot(0)
+	flow.phase = "battle"
+	Kit.play_sfx("reward")
+	changed.emit()
+	call_deferred("_rebuild")

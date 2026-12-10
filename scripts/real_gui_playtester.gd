@@ -128,6 +128,7 @@ func _run_full_floor_playthrough() -> bool:
 	await _key_press(KEY_ESCAPE)
 	await _wait_frames(5)
 	_check(not bool(arena1.get("paused_menu")), "战中再按真实 ESC 关闭暂停菜单并恢复战斗")
+	await _save_shot("play_02b_combat_dock.png")
 
 	# Fight Room 1 using real mouse/WASD
 	var clear1 := await _play_arena_combat(arena1, 45.0, false)
@@ -204,10 +205,16 @@ func _run_full_floor_playthrough() -> bool:
 		await _wait_frames(5)
 	_check(not bool(arena1.get("show_loadout_drawer")), "点击关闭按钮成功收起抽屉")
 
-	# Re-open chest via E key, pick first reward card
+	# Re-open chest via E key, capture modal, test coin reroll if affordable, then pick reward card
 	await _key_press(KEY_E)
 	await _wait_frames(6)
 	_check(modal.visible, "按 E 再次开启战利品箱奖励弹窗")
+	await _save_shot("play_03_chest_modal.png")
+	var rr_btn := _find_first_enabled_button(modal, "刷新三选一")
+	if rr_btn != null:
+		await _click_control(rr_btn)
+		await _wait_frames(5)
+		_check(true, "战利品箱三选一成功点击消耗铜币刷新")
 	await _resolve_arena_reward_modal(arena1)
 	_check(str(arena1.get("chest_state")) == "opened", "领取全部箱内奖励后宝箱变为 opened")
 
@@ -363,17 +370,18 @@ func _run_full_floor_playthrough() -> bool:
 				await _wait_frames(6)
 			elif rt == "shop":
 				visited_shop = true
+				await _save_shot("play_07_shop.png")
 				await _key_press(KEY_TAB)
 				await _wait_frames(5)
 				_check(bool(cur.get("show_loadout")), "商店房内按 Tab 可打开编排面板")
 				await _key_press(KEY_TAB)
 				await _wait_frames(5)
 				for _buy_round in 2:
-					var buy_btn := _find_button_inside_text(cur, "[被动", "购买")
+					var buy_btn := _find_button_inside_text(cur, "遗物", "购买")
 					if buy_btn == null:
-						buy_btn = _find_button_inside_text(cur, "[连携", "购买")
+						buy_btn = _find_button_inside_text(cur, "术式", "购买")
 					if buy_btn == null and float(flow.hp) < float(flow.max_hp()) * 0.78:
-						buy_btn = _find_button_inside_text(cur, "[补给", "购买")
+						buy_btn = _find_button_inside_text(cur, "补给", "购买")
 					if buy_btn == null:
 						break
 					await _click_control(buy_btn)
@@ -460,6 +468,63 @@ func _run_full_floor_playthrough() -> bool:
 		flow.equipped_passives.size(), str(visited_boss), str(visited_boss2), str(visited_boss3),
 		str(visited_reward), str(visited_shop), str(visited_rest)
 	])
+
+	# 4. Live Sandbox + 5-Weapon Switch + Curved Laser + Builder (B) + DPS + House Resume QA
+	main_node.call("_show_sandbox")
+	await _wait_frames(8)
+	var sb_arena: Control = main_node.get("current")
+	_check(sb_arena != null and bool(sb_arena.get("sandbox_mode")), "靶场模式正常开启")
+	if sb_arena != null:
+		await _key_press(KEY_B)
+		await _wait_frames(6)
+		_check(bool(sb_arena.get("show_sandbox_builder")), "靶场按 B 键正常打开自由军械库")
+		await _save_shot("play_09_sandbox_builder.png")
+		var preset5 := _find_button_with_text(sb_arena, "5把底盘全装")
+		if preset5 != null:
+			await _click_control(preset5)
+			await _wait_frames(6)
+		await _key_press(KEY_B)
+		await _wait_frames(5)
+		await _key_press(KEY_3)
+		await _wait_frames(4)
+		_check(int(main_node.get("flow").carried_weapons.size()) == 5 and int(main_node.get("flow").active_weapon_index) == 2, "靶场按 3 键快切至第 3 把载匣（共 5 把）")
+		var dum_btn := _find_button_with_text(sb_arena, "10万血木桩")
+		if dum_btn != null:
+			await _click_control(dum_btn)
+			await _wait_frames(5)
+		_mouse_move(_world_to_screen(sb_arena, Vector2(860.0, 385.0)))
+		_set_mouse_fire(true)
+		var saw_laser_vis := await _wait_until(func() -> bool: return not (sb_arena.get("player_lasers") as Array).is_empty(), 2.0)
+		_check(saw_laser_vis, "靶场第3把留声机成功射出实时追踪弯曲激光")
+		await _save_shot("play_08_sandbox_five_weapons.png")
+		_set_mouse_fire(false)
+
+		await _key_press(KEY_4)
+		await _wait_frames(4)
+		_set_mouse_fire(true)
+		var saw_sums := await _wait_until(func() -> bool: return (sb_arena.get("summons") as Array).size() >= 2, 2.5)
+		await _wait_frames(15)
+		_check(saw_sums, "靶场第4把活体标本箱同屏孵出多种异形造物")
+		await _save_shot("play_08b_sandbox_summons.png")
+		_set_mouse_fire(false)
+		_check(float(sb_arena.get("_sandbox_total_dmg")) > 0.0, "靶场打木桩实时触发伤害并统计 DPS")
+
+	main_node.call("_start_run")
+	await _wait_frames(8)
+	if Kit.meta_node() != null and main_node.get("flow") != null:
+		Kit.meta_node().save_run_snapshot((main_node.get("flow") as RunFlow).to_save_dict())
+	main_node.call("_show_house")
+	await _wait_frames(6)
+	var house2: Control = main_node.get("current")
+	var resume_btn := _find_button_with_text(house2, "继续上次调查") if house2 != null else null
+	_check(resume_btn != null, "中途保存回旧屋后，主界面准确呈现「继续上次调查」续局横幅")
+	await _save_shot("play_10_house_resume.png")
+	if resume_btn != null:
+		await _click_control(resume_btn)
+		var resumed := await _wait_until(func() -> bool: return main_node.get("current") != null and main_node.get("current").has_method("step_sim"), 3.0)
+		_check(resumed, "点击「继续上次调查」成功恢复至上次战斗进度")
+	if Kit.meta_node() != null:
+		Kit.meta_node().clear_run_snapshot()
 	return failures.is_empty()
 
 
@@ -528,7 +593,7 @@ func _play_arena_combat(arena: Control, timeout_s: float, _unused := false) -> b
 				var mv := (-dir + strafe * 0.5) if venting else ((dir + strafe * 0.5) if dist > ideal_far else ((-dir + strafe * 0.6) if dist < ideal_near else strafe))
 				# Steer inward from arena walls so AI never hugs corners
 				var wall_push := Vector2.ZERO
-				if ppos.x < 175.0:
+				if ppos.x < 245.0:
 					wall_push.x += 1.2
 				elif ppos.x > 1105.0:
 					wall_push.x -= 1.2

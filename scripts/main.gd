@@ -15,6 +15,7 @@ var flow: RunFlow
 var current: Control
 var shot_mode := ""
 var autoplay_mode := false
+var in_sandbox := false
 var room_art: TextureRect
 var corridor_tex: Texture2D
 var battle_tex: Texture2D
@@ -291,10 +292,25 @@ func _use_result_bg(cleared: bool) -> void:
 		room_art.texture = corridor_tex
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_active_run()
+
+
+func _save_active_run() -> void:
+	if in_sandbox or autoplay_mode or shot_mode != "" or flow == null:
+		return
+	if flow.phase in ["clear", "defeat"]:
+		return
+	MetaState.save_run_snapshot(flow.to_save_dict())
+
+
 func _show_house() -> void:
+	in_sandbox = false
 	_use_house_bg()
 	var screen := HouseScreen.new()
 	screen.start_run.connect(func(): call_deferred("_start_run"))
+	screen.resume_run.connect(func(): call_deferred("_resume_run"))
 	screen.open_codex.connect(func(): call_deferred("_show_codex"))
 	screen.open_tutorial.connect(func(): call_deferred("_show_tutorial"))
 	screen.open_sandbox.connect(func(): call_deferred("_show_sandbox"))
@@ -302,6 +318,7 @@ func _show_house() -> void:
 
 
 func _show_sandbox() -> void:
+	in_sandbox = true
 	flow = RunFlow.new()
 	var isolated_meta: Dictionary = MetaState.data.duplicate(true)
 	flow.setup(GameData.db, isolated_meta, 2026, {})
@@ -337,9 +354,31 @@ func _init_run_flow() -> void:
 
 
 func _start_run() -> void:
+	in_sandbox = false
+	MetaState.clear_run_snapshot()
 	_init_run_flow()
 	flow.enter_action_battle()
+	_save_active_run()
 	_show_battle()
+
+
+func _resume_run() -> void:
+	var snap := MetaState.load_run_snapshot()
+	if snap.is_empty():
+		_start_run()
+		return
+	in_sandbox = false
+	flow = RunFlow.new()
+	if not flow.from_save_dict(snap, GameData.db, MetaState.data):
+		_start_run()
+		return
+	if flow.phase == "non_combat":
+		_show_non_combat()
+	elif flow.phase in ["route_choice", "reward_link", "reward_passive", "reward_weapon", "reward_next"]:
+		_show_reward()
+	else:
+		flow.enter_action_battle()
+		_show_battle()
 
 
 func _show_prep() -> void:
@@ -361,7 +400,15 @@ func _show_battle() -> void:
 	_use_battle_room(true)
 	var screen := ArenaScreenScript.new()
 	screen.setup(flow)
-	screen.retreat_home.connect(func(): call_deferred("_show_house"))
+	screen.retreat_home.connect(func():
+		MetaState.clear_run_snapshot()
+		call_deferred("_show_house")
+	)
+	if screen.has_signal("save_and_retreat_home"):
+		screen.connect("save_and_retreat_home", func():
+			_save_active_run()
+			call_deferred("_show_house")
+		)
 	screen.finished.connect(func(report: Dictionary):
 		call_deferred("_after_battle", report)
 	)
@@ -373,22 +420,27 @@ func _after_battle(report: Dictionary) -> void:
 		flow.apply_action_battle_result(report)
 	MetaState.save_state()
 	if flow.phase == "defeat":
+		MetaState.clear_run_snapshot()
 		_show_result(false)
 		return
 	var door: Dictionary = report.get("chosen_door", {})
 	if not door.is_empty():
 		var dest := flow.enter_door_from_arena(door)
 		MetaState.save_state()
+		_save_active_run()
 		if dest == "arena":
 			_show_battle()
 		elif dest == "non_combat":
 			_show_non_combat()
 		else:
+			MetaState.clear_run_snapshot()
 			_show_result(true)
 		return
 	if flow.phase == "clear":
+		MetaState.clear_run_snapshot()
 		_show_result(true)
 	else:
+		_save_active_run()
 		_show_reward()
 
 
@@ -406,18 +458,23 @@ func _show_reward() -> void:
 func _after_reward() -> void:
 	if flow.phase == "prep":
 		flow.enter_action_battle()
+		_save_active_run()
 		_show_battle()
 	elif flow.phase == "clear":
 		MetaState.save_state()
+		MetaState.clear_run_snapshot()
 		_show_result(true)
 	elif flow.phase == "non_combat":
+		_save_active_run()
 		_show_non_combat()
 	else:
+		_save_active_run()
 		_show_reward()
 
 
 func _show_non_combat() -> void:
 	_use_non_combat_room()
+	_save_active_run()
 	var screen := NonCombatScreen.new()
 	screen.setup(flow)
 	screen.leave.connect(func(): call_deferred("_leave_non_combat"))
@@ -432,6 +489,7 @@ func _leave_non_combat() -> void:
 
 
 func _show_result(cleared: bool) -> void:
+	MetaState.clear_run_snapshot()
 	_use_result_bg(cleared)
 	var screen := ResultScreen.new()
 	screen.setup(flow, cleared)

@@ -2116,6 +2116,58 @@
       "icon_motif": "pas_coin",
       "action_text": "【遗物】每次击杀敌怪获得 1.8 秒疾风效果（移速 +28%、攻速大幅提升），常驻冷却 -6%。",
       "spell_kind": "passive"
+    },
+    {
+      "id": "pas_silver_fate_die",
+      "name": "银匙命运骰",
+      "rarity": "blue",
+      "archetypes": [
+        "greed",
+        "ritual"
+      ],
+      "icon": "",
+      "glyph": "骰",
+      "flavor": "每次掷出都不止六面，只是桌上讨债的永远是那只没露面的手套。",
+      "effect_text": "三选一可多刷 +1 次 · 杀敌 +2 铜币",
+      "effects": [
+        {
+          "type": "reward_reroll_plus",
+          "value": 1
+        },
+        {
+          "type": "on_kill_coins",
+          "value": 2
+        }
+      ],
+      "icon_motif": "pas_coin",
+      "action_text": "【遗物】战利品三选一刷新次数上限 +1（全局最高 3 次），击杀敌人额外 +2 铜币。",
+      "spell_kind": "passive"
+    },
+    {
+      "id": "pas_yellow_gambler_chip",
+      "name": "黄印老千筹码",
+      "rarity": "purple",
+      "archetypes": [
+        "greed",
+        "crit"
+      ],
+      "icon": "",
+      "glyph": "筹",
+      "flavor": "捏碎一枚就能多看一轮底牌，但别问筹码上沾的是机油还是别的什么。",
+      "effect_text": "三选一可多刷 +1 次 · 商店再打 88 折",
+      "effects": [
+        {
+          "type": "reward_reroll_plus",
+          "value": 1
+        },
+        {
+          "type": "shop_discount",
+          "value": 0.12
+        }
+      ],
+      "icon_motif": "pas_amulet",
+      "action_text": "【遗物】战利品三选一刷新次数上限 +1（全局最高 3 次），异界商店全品再降 12%。",
+      "spell_kind": "passive"
     }
   ]
 }

@@ -134,6 +134,7 @@ const EFFECT_TYPES := {
 	"shop_discount": true,
 	"crate_bonus": true,
 	"mul_crit_damage": true,
+	"reward_reroll_plus": true,
 }
 
 const VALID_APPARATUS_TYPES := {

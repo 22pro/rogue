@@ -197,7 +197,7 @@ static func passive_tooltip(item: Dictionary) -> String:
 	var sk_txt := str(SPELL_KIND_INFO.get(sk, {}).get("name", ""))
 	var action_desc := str(item.get("action_text", item.get("effect_text", "")))
 	var lines: Array[String] = [
-		"[%s%s] %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", str(item.get("name", ""))],
+		"[常驻遗物 · %s%s] %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", str(item.get("name", ""))],
 		action_desc,
 	]
 	for eff in item.get("effects", []):
@@ -210,3 +210,64 @@ static func passive_tooltip(item: Dictionary) -> String:
 		lines.append("")
 		lines.append("「%s」" % flv)
 	return "\n".join(lines)
+
+
+static func weapon_tooltip(weapon: Dictionary, db: Content = null, bonus_dmg := 0, bonus_slots := 0) -> String:
+	if weapon.is_empty():
+		return "未装备武器载匣"
+	var rarity := str(weapon.get("rarity", "white"))
+	var atype := str(weapon.get("apparatus_type", "revolver"))
+	var ainfo: Dictionary = APPARATUS_INFO.get(atype, {"name": atype, "desc": ""})
+	var base_slots := int(weapon.get("link_slots", 4))
+	var w_locked := bool(weapon.get("slot_locked", false))
+	var eff_slots := clampi(base_slots + (0 if w_locked else bonus_slots), 4, 10)
+	var base_dmg := int(weapon.get("base_damage", 0))
+	var total_dmg := base_dmg + bonus_dmg
+	var starter_id := str(weapon.get("starter_spell", ""))
+	var starter_name := starter_id
+	if db != null and starter_id != "":
+		var st := db.link(starter_id)
+		if not st.is_empty():
+			starter_name = str(st.get("name", starter_id))
+	var lines: Array[String] = [
+		"[武器载匣 · %s] %s" % [Kit.rarity_name(rarity), str(weapon.get("name", ""))],
+		"底盘类型：%s" % str(ainfo.get("name", atype)),
+		"底盘机制：%s" % str(ainfo.get("desc", "")),
+		"术式槽位：%d 槽%s | 基础威力：%d%s" % [
+			eff_slots,
+			"（禁忌限槽）" if w_locked else (("（含锻槽+%d）" % bonus_slots) if bonus_slots > 0 else ""),
+			total_dmg,
+			("（基础%d + 锻造+%d）" % [base_dmg, bonus_dmg]) if bonus_dmg > 0 else "",
+		],
+		"冷却：%s | 暴击：%s | 激发畸变：+%s%%" % [
+			Kit.seconds(float(weapon.get("attack_interval", 0.9))),
+			Kit.percent(float(weapon.get("crit_chance", 0.0))),
+			"%.1f" % float(weapon.get("aberration_cost", 4.0)),
+		],
+	]
+	if starter_name != "":
+		lines.append("出厂自带术式：%s" % starter_name)
+	var trait_txt := str(weapon.get("trait_text", ""))
+	if trait_txt != "":
+		lines.append("专属特性：%s" % trait_txt)
+	var flv := str(weapon.get("flavor", ""))
+	if flv != "":
+		lines.append("")
+		lines.append("「%s」" % flv)
+	return "\n".join(lines)
+
+
+static func category_badge(kind: String, item: Dictionary) -> Control:
+	if kind == "weapon":
+		var atype := str(item.get("apparatus_type", ""))
+		var ad: Dictionary = APPARATUS_INFO.get(atype, {})
+		var aname := str(ad.get("name", "载匣"))
+		var col := Color(str(ad.get("color", "ffd369")))
+		return Kit.badge("武器 · %s" % aname, col)
+	if kind == "link":
+		var sk := str(item.get("spell_kind", "modifier"))
+		var sd: Dictionary = SPELL_KIND_INFO.get(sk, {"name": "术式", "color": "9cc4ff"})
+		return Kit.badge("术式 · %s" % str(sd.get("name", "术式")), Color(str(sd.get("color", "9cc4ff"))))
+	if kind == "passive":
+		return Kit.badge("遗物 · 常驻被动", Color("d475ff"))
+	return Kit.badge("补给 · 战地药水", Color("68cc7d"))

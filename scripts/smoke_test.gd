@@ -845,7 +845,8 @@ func _check_v3_magicraft_overhaul(db: Content) -> void:
 		var t: Texture2D = ItemArtScript.texture_for(p, "passive")
 		if t == null or t.get_width() != 24 or t.get_height() != 24:
 			missing_art += 1
-	_check(missing_art == 0, "ItemArt 为全部 205 件武器/术式/被动均生成了 24x24 像素图标")
+	var total_items := db.weapon_list.size() + db.link_list.size() + db.passive_list.size()
+	_check(missing_art == 0, "ItemArt 为全部 %d 件武器/术式/被动均生成了 24x24 像素图标" % total_items)
 
 	# 5. LoadoutPanel drag-and-drop zero-crash regression test
 	pf.phase = "battle"
@@ -894,6 +895,87 @@ func _check_v3_magicraft_overhaul(db: Content) -> void:
 	_check(doors.size() == 2, "清图后生成 2 扇右侧可走入通道门")
 	var next_dest := df.enter_door_from_arena(doors[0])
 	_check(next_dest in ["arena", "non_combat"], "穿过实体门后直接无缝接入下一间房间（%s）" % next_dest)
+
+	await _check_v4_overhaul(db)
+
+
+func _check_v4_overhaul(db: Content) -> void:
+	var GlossaryScript = load("res://scripts/ui/glossary.gd")
+	var ms := root.get_node("MetaState")
+
+	# 1. 5-weapon carry & 1-5 index switch + weapon tooltip / category_badge
+	var f5 := RunFlow.new()
+	f5.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 404)
+	for wid in ["weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+		f5.equip_new_weapon(wid, false)
+	_check(f5.carried_weapons.size() == 5 and f5.active_weapon_index == 4, "最多同时携带 5 把载匣并自动切到新获载匣")
+	_check(f5.switch_weapon_slot(0) and f5.weapon_id == "weapon_revolver_old" and f5.switch_weapon_slot(3) and f5.weapon_id == "weapon_living_specimen_box",
+		"1–5 槽位任意切换精准保留每把载匣独立配置")
+	var w_tip: String = GlossaryScript.weapon_tooltip(f5.current_weapon(), db, 2, 1)
+	var badge_node: Control = GlossaryScript.category_badge("weapon", f5.current_weapon())
+	_check(w_tip.find("底盘类型") >= 0 and w_tip.find("术式槽位") >= 0 and is_instance_valid(badge_node), "武器悬停属性与类别角标生成正常")
+	if is_instance_valid(badge_node):
+		badge_node.free()
+
+	# 2. pas_outer_god_flesh excluded from normal passive rolls & shop offers
+	var saw_flesh_leak := false
+	for _i in 40:
+		for po in f5._roll_passives():
+			if str((po as Dictionary).get("id", "")) == "pas_outer_god_flesh":
+				saw_flesh_leak = true
+		f5.coins = 999
+		f5._generate_shop()
+		for si in f5.shop_items:
+			if str((si as Dictionary).get("item", {}).get("id", "")) == "pas_outer_god_flesh":
+				saw_flesh_leak = true
+		for ao in ms._roll_altar():
+			if str((ao as Dictionary).get("id", "")) == "pas_outer_god_flesh":
+				saw_flesh_leak = true
+	_check(not saw_flesh_leak, "连续 40 轮常规遗物/商店/旧屋祭坛均未泄露外神之肉")
+
+	# 3. Coin-cost reward reroll (base 1, capped at 3 with passives)
+	f5.floor = 1
+	f5.coins = 100
+	f5.phase = "reward_link"
+	f5.link_choices = f5._roll_links()
+	f5._reset_reward_rerolls()
+	_check(f5.max_reward_rerolls() == 1 and f5.can_reroll_reward(), "基础三选一具备 1 次耗铜币刷新次数")
+	var cost0 := f5.reward_reroll_cost()
+	_check(f5.reroll_current_reward() and f5.coins == 100 - cost0 and not f5.can_reroll_reward(), "耗币刷新三选一正确扣币并计入已用次数")
+	for pid in ["pas_silver_fate_die", "pas_yellow_gambler_chip", "pas_silver_fate_die"]:
+		f5._try_equip_passive(f5._add_passive(pid))
+	f5._reset_reward_rerolls()
+	_check(f5.max_reward_rerolls() == 3, "多件刷新遗物叠加后上限严格锁在 3 次（当前=%d）" % f5.max_reward_rerolls())
+
+	# 4. Run snapshot to_save_dict / from_save_dict roundtrip
+	f5.floor = 2
+	f5.stage = 6
+	var snap := f5.to_save_dict()
+	var f5_restored := RunFlow.new()
+	_check(f5_restored.from_save_dict(snap, db, {"scrap": 12, "upgrades": {}}), "RunFlow.to_save_dict / from_save_dict 临时存档还原成功")
+	_check(f5_restored.carried_weapons.size() == 5 and f5_restored.floor == 2 and f5_restored.stage == 6 and f5_restored.coins == f5.coins,
+		"临时存档完整还原 5 把载匣、层数(%d)、房间(%d)与铜币(%d)" % [f5_restored.floor, f5_restored.stage, f5_restored.coins])
+
+	# 5. Summon modifier inheritance & bridge_mirror + slot_links
+	var s_plan: Dictionary = SpellCompiler.compile(
+		db.weapon("weapon_living_specimen_box"),
+		[
+			db.link("link_thunder_bell_clapper"),
+			db.link("link_guild_coin_die"),
+			db.link("link_dark_tide_core"),
+			db.link("link_phase_mirror"),
+			db.link("link_parasite_tick"),
+		],
+		[], 0, db.fusions
+	)
+	var spawns: Array = s_plan.get("summon_spawns", [])
+	var slot_links: Array = s_plan.get("slot_links", [])
+	var s0: Dictionary = spawns[0] if spawns.size() > 0 else {}
+	var s0_mods: Dictionary = s0.get("mods", {})
+	_check(spawns.size() >= 2 and int(s0.get("spawn_batch", 1)) >= 2 and int(s0_mods.get("chain_lightning", 0)) > 0 and float(s0_mods.get("homing_bonus", 0.0)) > 0.0,
+		"召唤系完整继承左侧连锁雷弧/追踪修饰，且双相折返神镜正确增殖左侧召唤并触发右侧甲虫")
+	_check(slot_links.size() >= 5 and (slot_links[2] as Dictionary).get("linked_slots", []).has(0),
+		"SpellCompiler.slot_links 精准记录槽位关联关系供界面悬停高亮")
 
 
 func _check(cond: bool, message: String) -> void:

@@ -199,15 +199,15 @@ static func _load_icon_texture(candidates: PackedStringArray) -> Texture2D:
 	return null
 
 
-static func _icon_frame(child: Control, fill: Color, border: Color, size: int) -> PanelContainer:
+static func _icon_frame(child: Control, fill: Color, border: Color, size: int, border_w := 2, corner := 4) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
+	style.set_border_width_all(border_w)
+	style.set_corner_radius_all(corner)
 	style.set_content_margin_all(3)
 	frame.add_theme_stylebox_override("panel", style)
 	child.custom_minimum_size = Vector2(size, size)
@@ -215,13 +215,13 @@ static func _icon_frame(child: Control, fill: Color, border: Color, size: int) -
 	return frame
 
 
-static func _make_texture_box(texture: Texture2D, border: Color, size: int) -> Control:
+static func _make_texture_box(texture: Texture2D, border: Color, size: int, border_w := 2, corner := 4, fill := Color("141926")) -> Control:
 	var node := TextureRect.new()
 	node.texture = texture
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	return _icon_frame(node, Color("141926"), border, size)
+	return _icon_frame(node, fill, border, size, border_w, corner)
 
 
 static func _make_swatch(color: Color, size: int, badge_txt := "", empty := false) -> Control:
@@ -252,19 +252,22 @@ static func empty_slot_swatch(size := 36) -> Control:
 static func weapon_icon(weapon: Dictionary, size := 56) -> Control:
 	var r := str(weapon.get("rarity", "white"))
 	var tex := ItemArtScript.texture_for(weapon, "weapon")
-	return _make_texture_box(tex, rarity_color(r), size)
+	# 武器采用粗金属厚框，区别于方形术式与圆形遗物
+	return _make_texture_box(tex, rarity_color(r).lightened(0.12), size, 3, 6, Color("1c202e"))
 
 
 static func link_swatch(item: Dictionary, size := 36) -> Control:
 	var r := str(item.get("rarity", "white"))
 	var tex := ItemArtScript.texture_for(item, "link")
-	return _make_texture_box(tex, rarity_color(r), size)
+	# 术式采用方形符文框
+	return _make_texture_box(tex, rarity_color(r), size, 2, 3, Color("11192a"))
 
 
 static func passive_swatch(item: Dictionary, size := 36) -> Control:
 	var r := str(item.get("rarity", "white"))
 	var tex := ItemArtScript.texture_for(item, "passive")
-	return _make_texture_box(tex, passive_color(r), size)
+	# 遗物采用圆形徽章框
+	return _make_texture_box(tex, passive_color(r), size, 2, maxi(size / 2, 14), Color("1e1528"))
 
 
 static func rarity_name(rarity: String) -> String:

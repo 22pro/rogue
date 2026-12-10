@@ -4,6 +4,7 @@ const Kit = preload("res://scripts/ui/ui_kit.gd")
 const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 
 signal start_run
+signal resume_run
 signal open_codex
 signal open_tutorial
 signal open_sandbox
@@ -82,6 +83,28 @@ func _rebuild() -> void:
 
 	var box := Kit.column(8)
 	scroll.add_child(box)
+
+	if ms.has_run_snapshot():
+		var snap: Dictionary = ms.run_snapshot_summary()
+		var res_card := Kit.card(true, "orange")
+		var res_row := Kit.row(12)
+		res_row.add_child(Kit.badge("发现未完成调查存档", Color("ffd369")))
+		res_row.add_child(Kit.label("第 %d 层 · 第 %d 间 | 当前武器：%s（生命 %d）" % [
+			int(snap.get("floor", 1)), int(snap.get("stage", 1)), str(snap.get("weapon_name", "")), int(snap.get("hp", 100))
+		], 15, Color("f0e2c4")))
+		var res_btn := Kit.button("继续上次调查 →", 36)
+		res_btn.custom_minimum_size = Vector2(160, 36)
+		res_btn.pressed.connect(func(): resume_run.emit())
+		res_row.add_child(res_btn)
+		var drop_btn := Kit.button("清除临时档", 36)
+		drop_btn.custom_minimum_size = Vector2(110, 36)
+		drop_btn.pressed.connect(func():
+			ms.clear_run_snapshot()
+			call_deferred("_rebuild")
+		)
+		res_row.add_child(drop_btn)
+		res_card.add_child(res_row)
+		box.add_child(res_card)
 
 	var w_header := Kit.row(10)
 	w_header.add_child(Kit.label("仓库 · 选择起始武器", 22, Color("f0e2c4")))

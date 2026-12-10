@@ -249,7 +249,7 @@ func _sim_fight(db: Content, wid: String, link_ids: Array, passive_ids: Array, f
 			# Strafe orthogonally
 			mv += Vector2(-dir.y, dir.x) * (0.75 if int(arena.sim_elapsed * 0.6) % 2 == 0 else -0.75)
 			# Soft repel from arena edges
-			if arena.player_pos.x < 130.0:
+			if arena.player_pos.x < 250.0:
 				mv.x += 1.0
 			elif arena.player_pos.x > 1150.0:
 				mv.x -= 1.0

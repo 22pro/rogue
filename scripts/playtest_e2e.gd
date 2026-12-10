@@ -602,6 +602,84 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 	_check(s1 == "二重+1" and s2 == "三重+2" and s3 == "公转星环" and s4 == "巨化×1.7",
 		"槽位短标签精准匹配（%s / %s / %s / %s）" % [s1, s2, s3, s4])
 
+	# 7. v4.0 E2E: curved homing laser, summon attack styles, post-clear safe fire, sandbox builder
+	_sim_case.call(["link_guild_coin_die", "link_ash_shard"], Callable(), func(a) -> bool:
+		var saw_curved := false
+		for _t in 6:
+			a.step_sim(0.04)
+			for pl in a.player_lasers:
+				var pts = (pl as Dictionary).get("points", null)
+				if pts is PackedVector2Array and (pts as PackedVector2Array).size() >= 5:
+					saw_curved = true
+		return saw_curved,
+		"实战：寻踪追踪 + 苍白激光射出多段折线追踪弯曲激光")
+
+	_sim_case.call(["link_dark_tide_core", "link_thunder_bell_clapper"], func(a):
+		a.flow.phase = "prep"
+		a.flow.equip_new_weapon("weapon_living_specimen_box", true)
+		a.flow.clear_chain()
+		a.flow.place_link_in_slot(a.flow._add_link("link_dark_tide_core"), 0)
+		a.flow.place_link_in_slot(a.flow._add_link("link_thunder_bell_clapper"), 1)
+		a.flow.phase = "battle"
+		a._recompile_live_loadout()
+	, func(a) -> bool:
+		var saw_spike := false
+		for _t in 35:
+			a.step_sim(0.05)
+			for sa in a.slash_arcs:
+				if str((sa as Dictionary).get("shape", "")) == "spike":
+					saw_spike = true
+		return saw_spike,
+		"实战：育皿触须释放地下突刺(ground_spike)攻击形态")
+
+	_sim_case.call(["link_mirror_anchor"], func(a):
+		a.flow.phase = "prep"
+		a.flow.equip_new_weapon("weapon_living_specimen_box", true)
+		a.flow.clear_chain()
+		a.flow.place_link_in_slot(a.flow._add_link("link_mirror_anchor"), 0)
+		a.flow.phase = "battle"
+		a._recompile_live_loadout()
+		(a.enemies[0] as Dictionary)["pos"] = a.player_pos + Vector2(90.0, 0.0)
+	, func(a) -> bool:
+		var saw_bh := false
+		for _t in 35:
+			a.step_sim(0.05)
+			for sa in a.slash_arcs:
+				if float((sa as Dictionary).get("radius", 0.0)) >= 140.0:
+					saw_bh = true
+		return saw_bh,
+		"实战：伊本重力碑释放黑洞(black_hole)范围牵引坍缩")
+
+	# 8. Post-clear practice fire without aberration/HP cost + SandboxBuilderPanel preset check
+	var pa: ArenaScreen = ArenaScreenScript.new()
+	var pf := RunFlow.new()
+	pf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 909)
+	pf.enter_action_battle()
+	pa.setup(pf, true, false)
+	root.add_child(pa)
+	await process_frame
+	pa.enemies.clear()
+	pa.pending_spawns.clear()
+	pa._on_all_waves_cleared()
+	var ab0: float = pa.aberration.value
+	var hp0: float = pa.hp
+	pa._perform_attack(true)
+	_check(pa.player_bullets.size() > 0 and is_equal_approx(pa.aberration.value, ab0) and is_equal_approx(pa.hp, hp0),
+		"战后清图安全试射：成功射出弹幕且不涨畸变不扣血")
+	pa._open_room_chest()
+	_check(pa.chest_state == "closed" and pa.player_bullets.is_empty() and pa.summons.is_empty(),
+		"清图开启宝箱前自动清理遗留试射弹幕与召唤物")
+	pa.free()
+
+	var SandboxBuilderScript := load("res://scripts/ui/sandbox_builder_panel.gd")
+	var sbp: Control = SandboxBuilderScript.new()
+	sbp.setup(pf)
+	root.add_child(sbp)
+	await process_frame
+	sbp._apply_preset("five_weapons")
+	_check(pf.carried_weapons.size() == 5, "SandboxBuilderPanel 一键预设成功装配 5 把不同底盘载匣")
+	sbp.free()
+
 
 func _find_button_with_text(node: Node, substr: String) -> Button:
 	if node is Button and (node as Button).text.find(substr) >= 0:
