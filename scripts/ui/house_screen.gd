@@ -183,8 +183,8 @@ func _weapon_card(weapon: Dictionary) -> Control:
 		es,
 	], 14, Color("e6dccb")))
 	body.add_child(GlossaryScript.weapon_trait_pills(weapon, Kit.db()))
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	panel.tooltip_text = GlossaryScript.weapon_tooltip(weapon, Kit.db())
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	GlossaryScript.bind_weapon_tooltip(panel, weapon, Kit.db())
 	var pick := Kit.button("已装备" if selected else "选用此武器", 36)
 	pick.disabled = selected
 	pick.pressed.connect(_choose_weapon.bind(wid))
@@ -240,28 +240,24 @@ func _altar(db: Content) -> Control:
 	else:
 		var link: Dictionary = db.link(offer_link)
 		var passive: Dictionary = db.passive(str(ms.data.altar_passive))
-		var l_tip := GlossaryScript.link_tooltip(link, db)
-		var p_tip := GlossaryScript.passive_tooltip(passive, db)
 		var line1 := Kit.row(8)
 		line1.mouse_filter = Control.MOUSE_FILTER_STOP
-		line1.tooltip_text = l_tip
+		GlossaryScript.bind_link_tooltip(line1, link, db)
 		var sw1 := Kit.link_swatch(link, 34)
-		sw1.tooltip_text = l_tip
-		var lb1 := Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(link.get("rarity", "white"))), str(link.name), str(link.effect_text)], 14, Kit.rarity_color(str(link.get("rarity", "white"))))
-		lb1.mouse_filter = Control.MOUSE_FILTER_PASS
-		lb1.tooltip_text = l_tip
+		sw1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lb1 := Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(link.get("rarity", "white"))), str(link.name), " / ".join(GlossaryScript.item_effect_lines(link, 1))], 14, Kit.rarity_color(str(link.get("rarity", "white"))))
+		lb1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line1.add_child(sw1)
 		line1.add_child(lb1)
 		body.add_child(line1)
 
 		var line2 := Kit.row(8)
 		line2.mouse_filter = Control.MOUSE_FILTER_STOP
-		line2.tooltip_text = p_tip
+		GlossaryScript.bind_passive_tooltip(line2, passive, db)
 		var sw2 := Kit.passive_swatch(passive, 34)
-		sw2.tooltip_text = p_tip
-		var lb2 := Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(passive.get("rarity", "white"))), str(passive.name), str(passive.effect_text)], 14, Kit.rarity_color(str(passive.get("rarity", "white"))))
-		lb2.mouse_filter = Control.MOUSE_FILTER_PASS
-		lb2.tooltip_text = p_tip
+		sw2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lb2 := Kit.label("[%s] %s · %s" % [Kit.rarity_name(str(passive.get("rarity", "white"))), str(passive.name), " / ".join(GlossaryScript.item_effect_lines(passive, 1))], 14, Kit.rarity_color(str(passive.get("rarity", "white"))))
+		lb2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line2.add_child(sw2)
 		line2.add_child(lb2)
 		body.add_child(line2)
@@ -298,15 +294,13 @@ func _stash(db: Content) -> Control:
 	var body := Kit.column(5)
 	for index in ms.data.stash_links.size():
 		var item: Dictionary = db.link(str(ms.data.stash_links[index]))
-		var tip := GlossaryScript.link_tooltip(item, db)
 		var line := Kit.row(8)
-		line.mouse_filter = Control.MOUSE_FILTER_PASS
-		line.tooltip_text = tip
+		line.mouse_filter = Control.MOUSE_FILTER_STOP
+		GlossaryScript.bind_link_tooltip(line, item, db)
 		var sw := Kit.link_swatch(item, 28)
-		sw.tooltip_text = tip
-		var lb := Kit.label("连携 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white"))))
-		lb.mouse_filter = Control.MOUSE_FILTER_PASS
-		lb.tooltip_text = tip
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lb := Kit.label("术式 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white"))))
+		lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(sw)
 		line.add_child(lb)
 		var drop := Kit.button("丢弃", 30)
@@ -316,15 +310,13 @@ func _stash(db: Content) -> Control:
 		body.add_child(line)
 	for index in ms.data.stash_passives.size():
 		var item: Dictionary = db.passive(str(ms.data.stash_passives[index]))
-		var tip_p := GlossaryScript.passive_tooltip(item, db)
 		var line := Kit.row(8)
-		line.mouse_filter = Control.MOUSE_FILTER_PASS
-		line.tooltip_text = tip_p
+		line.mouse_filter = Control.MOUSE_FILTER_STOP
+		GlossaryScript.bind_passive_tooltip(line, item, db)
 		var sw_p := Kit.passive_swatch(item, 28)
-		sw_p.tooltip_text = tip_p
-		var lb_p := Kit.label("被动 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white"))))
-		lb_p.mouse_filter = Control.MOUSE_FILTER_PASS
-		lb_p.tooltip_text = tip_p
+		sw_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lb_p := Kit.label("遗物 · %s" % str(item.get("name", "")), 14, Kit.rarity_color(str(item.get("rarity", "white"))))
+		lb_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(sw_p)
 		line.add_child(lb_p)
 		var drop := Kit.button("丢弃", 30)

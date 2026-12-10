@@ -2,6 +2,7 @@ extends RefCounted
 
 const ContentScript = preload("res://scripts/content.gd")
 const ItemArtScript = preload("res://scripts/ui/item_art.gd")
+const RichTooltipScript = preload("res://scripts/ui/rich_tooltip.gd")
 const SPRITE_DIR := "res://assets/sprites/"
 const ICON_DIR := "res://assets/icons/"
 
@@ -85,7 +86,7 @@ static func page(host: Control) -> VBoxContainer:
 
 
 static func label(text: String, size := 17, color := Color("f3ecdf")) -> Label:
-	var node := Label.new()
+	var node := RichTooltipScript.TooltipLabel.new()
 	node.text = text
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.add_theme_font_size_override("font_size", size)
@@ -111,7 +112,7 @@ static func play_sfx(id: String) -> void:
 
 
 static func button(text: String, min_height := 42) -> Button:
-	var node := Button.new()
+	var node := RichTooltipScript.TooltipButton.new()
 	node.text = text
 	node.custom_minimum_size = Vector2(0, min_height)
 	node.focus_mode = Control.FOCUS_NONE
@@ -120,7 +121,7 @@ static func button(text: String, min_height := 42) -> Button:
 
 
 static func row(separation := 10) -> HBoxContainer:
-	var node := HBoxContainer.new()
+	var node := RichTooltipScript.TooltipRow.new()
 	node.add_theme_constant_override("separation", separation)
 	return node
 
@@ -133,7 +134,7 @@ static func column(separation := 6) -> VBoxContainer:
 
 
 static func card(selected := false, rarity := "") -> PanelContainer:
-	var node := PanelContainer.new()
+	var node := RichTooltipScript.TooltipPanel.new()
 	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var border := Color("3a4158")
 	if selected:
@@ -200,7 +201,7 @@ static func _load_icon_texture(candidates: PackedStringArray) -> Texture2D:
 
 
 static func _icon_frame(child: Control, fill: Color, border: Color, size: int, border_w := 2, corner := 4) -> PanelContainer:
-	var frame := PanelContainer.new()
+	var frame := RichTooltipScript.TooltipPanel.new()
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var style := StyleBoxFlat.new()

@@ -370,7 +370,16 @@ func enter_next_floor() -> bool:
 		return false
 	floor += 1
 	stage = 1
-	hp = mini(hp, max_hp())
+	var max_h := max_hp()
+	var heal_ratio := 0.0
+	for p in equipped_passive_defs():
+		for eff in (p as Dictionary).get("effects", []):
+			if str((eff as Dictionary).get("type", "")) == "new_floor_heal_ratio":
+				heal_ratio += float((eff as Dictionary).get("value", 0.0))
+	if heal_ratio > 0.0 and hp < max_h:
+		hp = mini(hp + maxi(int(round(float(max_h) * heal_ratio)), 1), max_h)
+	else:
+		hp = mini(hp, max_h)
 	room_type = _default_room_type(1)
 	route_choices = []
 	path_types = [room_type]

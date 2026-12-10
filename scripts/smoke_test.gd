@@ -50,6 +50,7 @@ func _run() -> int:
 	_check_v2_action_systems(db)
 	await _check_ui_screens(db)
 	await _check_v3_magicraft_overhaul(db)
+	_check_v031_overhaul(db)
 	ItemArt.clear_cache()
 	await process_frame
 	await process_frame
@@ -73,9 +74,9 @@ func _check_ordered_chain_math(db: Content) -> void:
 	var wax := db.link("link_wax_seal")
 
 	# 1. 左右顺序改变伤害
-	var add_then_mul := CombatSim.build_shot(revolver, [brass, chapel], [], 12, [], {}, db.fusions)
-	var mul_then_add := CombatSim.build_shot(revolver, [chapel, brass], [], 12, [], {}, db.fusions)
-	_check(add_then_mul.shown_damage > mul_then_add.shown_damage and add_then_mul.shown_damage == 20,
+	var add_then_mul := CombatSim.build_shot(revolver, [primer, chapel], [], 12, [], {}, db.fusions)
+	var mul_then_add := CombatSim.build_shot(revolver, [chapel, primer], [], 12, [], {}, db.fusions)
+	_check(add_then_mul.shown_damage > mul_then_add.shown_damage and add_then_mul.shown_damage == 17,
 		"连携左→右有序演算生效：[加, 乘]=%d > [乘, 加]=%d" % [add_then_mul.shown_damage, mul_then_add.shown_damage])
 
 	# 2. 折返齿轮增幅下一格
@@ -116,7 +117,7 @@ func _check_weapon_traits_and_fights(db: Content) -> void:
 	var mold := db.enemy("enemy_mold_guest")
 	var res_empty := CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
 	_check(not res_empty.win, "完全空槽旧左轮无法靠武器白值直接通关（无基础攻击力）")
-	var res1 := CombatSim.resolve(revolver, [db.link("link_brass_mag"), db.link("link_burnt_page")], [], 0, mold, 100, 100, rng, db.fusions)
+	var res1 := CombatSim.resolve(revolver, [db.link("link_copper_pipe"), db.link("link_chapel_clasp"), db.link("link_burnt_page")], [], 12, mold, 100, 100, rng, db.fusions)
 	_check(res1.win and res1.player_hp > 60, "装入基础术式后旧左轮稳定击败第1关敌人（余血 %d）" % res1.player_hp)
 
 	# 验证不同武器槽位数差异：折叠刀4格，回声喉10格
@@ -236,6 +237,9 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	var flow := RunFlow.new()
 	flow.setup(db, meta, 777)
 
+	flow.equip_link(flow._add_link("link_copper_pipe"))
+	flow.equip_link(flow._add_link("link_chapel_clasp"))
+	flow.equip_link(flow._add_link("link_burnt_page"))
 	# 1. 第1层第1间普通战：只给连携三选一（或不触发武器时直接reward_next）
 	_check(flow.floor == 1 and flow.stage == 1 and flow.chain_slot_cap() == 4, "开局第1层第1间，槽位 4")
 	_check(flow.confirm_prep(), "第1间确认开战")
@@ -259,7 +263,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	_check(flow.chain_slot_cap() == 4 and flow.chain.size() <= 4 and flow.equipped_link_count() <= 4, "换上4槽袖珍燧发针枪自动截断链条但不丢库存")
 
 	flow.equip_new_weapon("weapon_keymaster_lantern", true)
-	for lid in ["link_brass_mag", "link_chapel_clasp", "link_burnt_page", "link_fishhooks"]:
+	for lid in ["link_copper_pipe", "link_chapel_clasp", "link_burnt_page", "link_fishhooks", "link_boiling_bile"]:
 		flow.equip_link(flow._add_link(lid))
 	_check(flow.confirm_prep() and flow.last_result.win, "精英战胜利")
 	_check(flow.phase == "reward_link", "精英战先连携三选一")
@@ -292,6 +296,9 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	# 4. 从第1层第1间一路走到第10间 Boss 通关
 	var run1 := RunFlow.new()
 	run1.setup(db, meta, 2026)
+	run1.clear_chain()
+	for lid0 in ["link_copper_pipe", "link_boiling_bile", "link_burnt_page", "link_chapel_clasp"]:
+		run1.equip_link(run1._add_link(lid0))
 	var visited := 0
 	for _step in 12:
 		if run1.phase == "route_choice":
@@ -313,15 +320,22 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			run1.discard_link(str(run1.owned_links[0].uid))
 		while run1.over_passive_cap():
 			run1.discard_passive(str(run1.owned_passives[0].uid))
-		if run1.room_type == "boss" or (run1.stage >= 6 and run1.weapon_id != "weapon_keymaster_lantern"):
+		if run1.room_type == "boss" or (run1.stage >= 4 and run1.weapon_id != "weapon_keymaster_lantern"):
 			run1.equip_new_weapon("weapon_keymaster_lantern")
-			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_crimson_amplifier", "link_brass_mag", "link_wax_seal"]:
-				if run1.equipped_link_count() < run1.chain_slot_cap():
+			if run1.room_type == "boss":
+				run1.clear_chain()
+				for lid in ["link_copper_pipe", "link_redirect_gear", "link_chapel_clasp", "link_formula_scrap", "link_boiling_bile", "link_wax_seal"]:
 					run1.equip_link(run1._add_link(lid))
-			for pid in ["pas_salt_crystal", "pas_missing_notes"]:
-				run1._try_equip_passive(run1._add_passive(pid))
-		elif run1.stage >= 4 and run1.equipped_link_count() < 4:
-			for lid in ["link_brass_mag", "link_chapel_clasp", "link_silver_rail", "link_wax_seal"]:
+				for pid in ["pas_salt_crystal", "pas_chain_binder", "pas_missing_notes"]:
+					run1._try_equip_passive(run1._add_passive(pid))
+			else:
+				for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_crimson_amplifier", "link_copper_pipe", "link_boiling_bile", "link_wax_seal"]:
+					if run1.equipped_link_count() < run1.chain_slot_cap():
+						run1.equip_link(run1._add_link(lid))
+				for pid in ["pas_salt_crystal", "pas_missing_notes"]:
+					run1._try_equip_passive(run1._add_passive(pid))
+		elif run1.stage >= 3 and run1.equipped_link_count() < 4:
+			for lid in ["link_copper_pipe", "link_chapel_clasp", "link_silver_rail", "link_wax_seal"]:
 				if run1.equipped_link_count() < run1.chain_slot_cap():
 					run1.equip_link(run1._add_link(lid))
 		_check(run1.confirm_prep(), "第 %d 间正常开战" % run1.stage)
@@ -807,8 +821,8 @@ func _check_ui_screens(db: Content) -> void:
 	_check(absf(star2_d / star1_d - 1.65) <= 0.08 and absf(star3_d / star1_d - 2.60) <= 0.08,
 		"升星压缩比例精确为 1.0→1.65×→2.60×（实测 %.2f× / %.2f×）" % [star2_d / star1_d, star3_d / star1_d])
 
-	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
-	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
+	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_copper_pipe")], [], 12, [], {}, db.fusions)
+	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_copper_pipe")], [], 12, [], {}, db.fusions)
 	var crit_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_peephole_glass")], [], 12, [], {}, db.fusions)
 	var cad_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_echo_tuning_fork"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
 	_check(int(split_shot.multicast) >= 2 and not split_shot.chain_reactions.is_empty(), "折射分裂生效并生成传导链路")
@@ -966,7 +980,7 @@ func _check_v4_overhaul(db: Content) -> void:
 		"1–5 槽位任意切换精准保留每把载匣独立配置")
 	var w_tip: String = GlossaryScript.weapon_tooltip(f5.current_weapon(), db, 2, 1)
 	var badge_node: Control = GlossaryScript.category_badge("weapon", f5.current_weapon())
-	_check(w_tip.find("底盘类型") >= 0 and w_tip.find("术式槽位") >= 0 and is_instance_valid(badge_node), "武器悬停属性与类别角标生成正常")
+	_check(w_tip.find("【") >= 0 and w_tip.find("槽位】") >= 0 and is_instance_valid(badge_node), "武器悬停属性与类别角标生成正常")
 	if is_instance_valid(badge_node):
 		badge_node.free()
 
@@ -1340,6 +1354,132 @@ func _check_v3_phase2_spells(db: Content) -> void:
 	_check(max_pb > 0 and max_pb <= ArenaScreen.MAX_PLAYER_BULLETS and max_bq <= ArenaScreen.MAX_BURST_QUEUE,
 		"无怪物高频试射熔断压测通过（峰值弹幕=%d/%d, 队列=%d/%d, 0死锁）" % [max_pb, ArenaScreen.MAX_PLAYER_BULLETS, max_bq, ArenaScreen.MAX_BURST_QUEUE])
 	sa.free()
+
+
+func _check_v031_overhaul(db: Content) -> void:
+	var GlossaryScript = load("res://scripts/ui/glossary.gd")
+	var RichTooltipScript = load("res://scripts/ui/rich_tooltip.gd")
+
+	# 1. 文档指定「全属性正向乘算」精确公式断言：
+	#    增伤 +100% (dmg_mul=2.0)、冷却 -10% (interval_mul=0.90)、负面冷却 +12% (interval_mul=1.12)
+	#    在受到 +35% 全属性增幅 (M=1.35) 后 -> 增伤 +135% (2.35)、冷却 -13.5% (0.865)、负面冷却仍为 +12% (1.12)
+	var pos_res := SpellCompiler.apply_positive_boost_to_spec({"dmg_mul": 2.0, "interval_mul": 0.90}, 1.35, "modifier")
+	var neg_res := SpellCompiler.apply_positive_boost_to_spec({"interval_mul": 1.12, "aberration_mul": 1.85, "dmg_mul": 0.85}, 1.35, "modifier")
+	_check(
+		is_equal_approx(float(pos_res.get("dmg_mul", 0.0)), 2.35)
+		and is_equal_approx(float(pos_res.get("interval_mul", 0.0)), 0.865)
+		and is_equal_approx(float(neg_res.get("interval_mul", 0.0)), 1.12)
+		and is_equal_approx(float(neg_res.get("aberration_mul", 0.0)), 1.85)
+		and is_equal_approx(float(neg_res.get("dmg_mul", 0.0)), 0.85),
+		"v0.3.1 正向乘算精确断言：+100%%/ -10%%/ 负面+12%% 经 +35%% 增幅后精确为 dmg=%.3f(+135%%), cd=%.3f(-13.5%%), neg_cd=%.2f(+12%%)"
+		% [float(pos_res.dmg_mul), float(pos_res.interval_mul), float(neg_res.interval_mul)]
+	)
+
+	# 1b. 实战武器/术式全属性增幅传导验证（双面银镜匣首格+35%，阿撒托斯香炉全槽+115%，铜管引导齿轮下一格+35%）
+	var lancet := db.weapon("weapon_mirror_lancet")
+	var lancet_base := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag")], [], 0, db.fusions)
+	var lancet_boost := SpellCompiler.compile(lancet, [db.link("link_brass_mag")], [], 0, db.fusions)
+	var proj_base := float((lancet_base.front_projectiles[0] as Dictionary).damage)
+	var proj_lancet := float((lancet_boost.front_projectiles[0] as Dictionary).damage)
+	var lancet_dmg_ok := proj_lancet > proj_base * 1.30
+	_check(lancet_dmg_ok, "v0.3.1 首槽+35%%正向乘算生效（基础 %.1f -> 银镜首槽 %.1f）" % [proj_base, proj_lancet])
+
+	var key_boost := SpellCompiler.compile(db.weapon("weapon_keymaster_lantern"), [db.link("link_salt_needle"), db.link("link_brass_mag")], [], 0, db.fusions)
+	var proj_key := float((key_boost.front_projectiles[-1] as Dictionary).damage)
+	var censer_boost := SpellCompiler.compile(db.weapon("weapon_azath_censer"), [db.link("link_brass_mag")], [], 0, db.fusions)
+	var proj_censer := float((censer_boost.front_projectiles[0] as Dictionary).damage)
+	_check(proj_key > proj_base * 1.50 and proj_censer > proj_base * 2.10,
+		"v0.3.1 末槽+55%%与限槽+115%%正向乘算生效（末槽 %.1f, 限槽 %.1f vs 基础 %.1f）" % [proj_key, proj_censer, proj_base])
+
+	var gear_chain := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_redirect_gear"), db.link("link_brass_mag")], [], 0, db.fusions)
+	var gear_dmg := float((gear_chain.front_projectiles[0] as Dictionary).damage)
+	_check(gear_dmg > proj_base * 1.30, "v0.3.1 铜管引导齿轮对下格施加 +35%% 正向乘算（%.1f -> %.1f）" % [proj_base, gear_dmg])
+
+	# 2. 2个假触发器改回修饰 + 参数对齐验证
+	var rev_needle := db.link("link_reverse_needle")
+	var wax_seal := db.link("link_wax_seal")
+	_check(str(rev_needle.get("spell_kind", "")) == "modifier" and str(wax_seal.get("spell_kind", "")) == "modifier",
+		"v0.3.1 倒行短针与封蜡烙印已改回 modifier 修饰类")
+	var wax_last := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag"), wax_seal], [], 0, db.fusions)
+	var wax_mid := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [wax_seal, db.link("link_brass_mag")], [], 0, db.fusions)
+	var wax_last_dmg := float((wax_last.front_projectiles[0] as Dictionary).damage)
+	var wax_mid_dmg := float((wax_mid.front_projectiles[0] as Dictionary).damage)
+	_check(float(wax_last.aberration_cost) < float(wax_mid.aberration_cost)
+		and int(wax_last.on_fire_armor) >= 6
+		and int(wax_mid.on_fire_armor) == 0
+		and is_equal_approx(wax_last_dmg, wax_mid_dmg),
+		"v0.3.1 封蜡烙印末槽生效判定正常且不扣伤害（末槽畸变=%.2f/甲=%d/伤=%.1f vs 非末槽畸变=%.2f/甲=%d/伤=%.1f）"
+		% [float(wax_last.aberration_cost), int(wax_last.on_fire_armor), wax_last_dmg, float(wax_mid.aberration_cost), int(wax_mid.on_fire_armor), wax_mid_dmg])
+	var rev_d := float((SpellCompiler.compile(db.weapon("weapon_revolver_old"), [rev_needle, db.link("link_brass_mag")], [], 0, db.fusions).front_projectiles[0] as Dictionary).execute_ratio)
+	_check(rev_d >= 0.099, "v0.3.1 倒行短针 execute_ratio 已写入编译产物（%.2f）" % rev_d)
+
+	var dw_1 := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag"), db.link("link_door_whisper")], [], 0, db.fusions)
+	var dw_3 := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_salt_needle"), db.link("link_dark_inkstone"), db.link("link_chain_hook"), db.link("link_door_whisper")], [], 0, db.fusions)
+	var dw_d1 := float((dw_1.front_projectiles[0] as Dictionary).damage)
+	var dw_d3 := float((dw_3.front_projectiles[0] as Dictionary).damage)
+	_check(dw_d3 > dw_d1, "v0.3.1 门扉低语随左侧已装槽位计数增伤（1左格=%.1f < 3左格=%.1f）" % [dw_d1, dw_d3])
+
+	# 3. 遗物修复 & 两件白装加强验证（臼齿 3% 吸血 / 干涸墨瓶 4% 降畸变 / 星穹 2x 暴击降畸变 / 缺失记录页跨层+15%血 / 停走怀表开房5s-15%冷却）
+	var find_eff := func(p: Dictionary, etype: String) -> float:
+		for ef in p.get("effects", []):
+			if str((ef as Dictionary).get("type", "")) == etype:
+				return float((ef as Dictionary).get("value", -1.0))
+		return -1.0
+	var molar_ls := float(find_eff.call(db.passive("pas_molar"), "lifesteal_ratio"))
+	var dry_ls := float(find_eff.call(db.passive("pas_dry_ink"), "aberration_lifesteal"))
+	var vault_cv := float(find_eff.call(db.passive("pas_vault_of_stars"), "crit_vent"))
+	_check(
+		is_equal_approx(molar_ls, 0.03)
+		and is_equal_approx(dry_ls, 0.04)
+		and is_equal_approx(vault_cv, 2.0),
+		"v0.3.1 遗物参数对齐（血浆袋吸血=%.2f, 血墨契约吸血=%.2f, 贯通之眼泄压=%.1f）" % [molar_ls, dry_ls, vault_cv]
+	)
+
+	var flow_heal := RunFlow.new()
+	flow_heal.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": ["pas_missing_notes"], "upgrades": {}}, 888)
+	flow_heal.stage = 10
+	flow_heal.room_type = "boss"
+	flow_heal.phase = "clear"
+	var max_h := flow_heal.max_hp()
+	flow_heal.hp = int(max_h / 2)
+	var expected_heal := maxi(int(round(float(max_h) * 0.15)), 1)
+	var before_h := flow_heal.hp
+	flow_heal.enter_next_floor()
+	_check(flow_heal.floor == 2 and flow_heal.hp == mini(before_h + expected_heal, max_h),
+		"v0.3.1 缺失的记录页切换新层自动回复 15%% 最大生命（%d -> %d / max=%d）" % [before_h, flow_heal.hp, max_h])
+
+	var flow_watch := RunFlow.new()
+	flow_watch.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": ["pas_stopped_watch"], "upgrades": {}}, 889)
+	flow_watch.enter_action_battle()
+	var watch_arena: ArenaScreen = ArenaScreenScript.new()
+	watch_arena.setup(flow_watch, true, true)
+	watch_arena._init_combat_state()
+	_check(is_equal_approx(watch_arena.room_start_haste_timer, 5.0) and is_equal_approx(watch_arena.room_start_haste_mul, 0.85),
+		"v0.3.1 停走怀表开房获得 5 秒 -15%% 冷却增益（timer=%.1f, mul=%.2f）" % [watch_arena.room_start_haste_timer, watch_arena.room_start_haste_mul])
+	watch_arena.step_sim(5.2)
+	_check(watch_arena.room_start_haste_timer <= 0.0, "v0.3.1 停走怀表 5 秒结束后增益到期失效")
+	watch_arena.free()
+
+	# 4. 4层着色悬浮窗 + 2★ 动态读数 + 零泄漏验证
+	var wp_pay: Dictionary = GlossaryScript.build_weapon_payload(db.weapon("weapon_mirror_lancet"), db, 0, 0)
+	var l2 := db.link("link_brass_mag").duplicate(true)
+	l2["star"] = 2
+	var lk_pay: Dictionary = GlossaryScript.build_link_payload(l2, db)
+	var ps_pay: Dictionary = GlossaryScript.build_passive_payload(db.passive("pas_missing_notes"), db)
+	var wp_node: PanelContainer = RichTooltipScript.build(wp_pay)
+	var lk_node: PanelContainer = RichTooltipScript.build(lk_pay)
+	var ps_node: PanelContainer = RichTooltipScript.build(ps_pay)
+	var lk_lines_joined := "\n".join(PackedStringArray(lk_pay.get("effect_lines", [])))
+	_check(
+		is_instance_valid(wp_node) and is_instance_valid(lk_node) and is_instance_valid(ps_node)
+		and str(wp_pay.get("flavor", "")) != ""
+		and lk_lines_joined.find("36") >= 0
+		and str(lk_pay.get("title", "")).find("2★+") < 0 and int(lk_pay.get("star", 1)) == 2,
+		"v0.3.1 四层着色悬浮窗 + 2★动态读数生成正常（link_brass_mag 2★伤=36）"
+	)
+	wp_node.free()
+	lk_node.free()
+	ps_node.free()
 
 
 func _check(cond: bool, message: String) -> void:

@@ -136,6 +136,8 @@ const EFFECT_TYPES := {
 	"crate_bonus": true,
 	"mul_crit_damage": true,
 	"reward_reroll_plus": true,
+	"new_floor_heal_ratio": true,
+	"room_start_haste": true,
 }
 
 const VALID_APPARATUS_TYPES := {

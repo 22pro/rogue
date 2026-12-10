@@ -5,6 +5,7 @@ const Kit = preload("res://scripts/ui/ui_kit.gd")
 const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 const SandboxBuilderScript = preload("res://scripts/ui/sandbox_builder_panel.gd")
+const RichTooltipScript = preload("res://scripts/ui/rich_tooltip.gd")
 
 signal finished(report: Dictionary)
 signal retreat_home
@@ -48,6 +49,8 @@ var hurt_slow_timer := 0.0
 var hurt_slow_cd := 0.0
 var hurt_nova_cd := 0.0
 var haste_timer := 0.0
+var room_start_haste_timer := 0.0
+var room_start_haste_mul := 1.0
 var aegis_shield_active := false
 var aegis_cd_timer := 0.0
 var _last_proj_end_pos := Vector2.ZERO
@@ -210,6 +213,9 @@ class DockSlotTile:
 	func _drop_data(_at_position: Vector2, data) -> void:
 		if drop_cb.is_valid() and data is Dictionary:
 			drop_cb.call(w_idx, slot_idx, data as Dictionary)
+
+	func _make_custom_tooltip(for_text: String) -> Object:
+		return RichTooltipScript.make_for_control(self, for_text)
 
 
 class AberrationVignette:
@@ -389,6 +395,8 @@ func _init_combat_state() -> void:
 	hurt_slow_cd = 0.0
 	hurt_nova_cd = 0.0
 	haste_timer = 0.0
+	room_start_haste_timer = float(pm_init.get("room_start_haste_dur", 0.0))
+	room_start_haste_mul = float(pm_init.get("room_start_haste_mul", 1.0))
 	burst_queue.clear()
 	dash_bombs.clear()
 	_last_proj_end_pos = Vector2(560.0, 360.0)
@@ -976,6 +984,8 @@ func step_sim(dt: float) -> void:
 		hurt_nova_cd = maxf(hurt_nova_cd - dt, 0.0)
 	if haste_timer > 0.0:
 		haste_timer = maxf(haste_timer - dt, 0.0)
+	if room_start_haste_timer > 0.0:
+		room_start_haste_timer = maxf(room_start_haste_timer - dt, 0.0)
 	if _weapon_switch_vent_cd > 0.0:
 		_weapon_switch_vent_cd = maxf(_weapon_switch_vent_cd - dt, 0.0)
 	if _fanatic_echo_cd > 0.0:
@@ -1312,6 +1322,8 @@ func _perform_attack(practice_mode := false) -> void:
 	var base_cd := float(compiled.get("interval", 0.8)) / aberration.speed_mul()
 	if haste_timer > 0.0:
 		base_cd *= 0.78
+	if room_start_haste_timer > 0.0:
+		base_cd *= room_start_haste_mul
 	fire_cd = maxf(base_cd, 0.20)
 	shot_counter += 1
 	cadence_counter += 1
@@ -4236,7 +4248,7 @@ func _rebuild_slot_strip() -> void:
 			var ld := flow.db.link(flow._link_id(uid))
 			sw = Kit.link_swatch(ld, 20)
 			sw.mouse_filter = Control.MOUSE_FILTER_PASS
-			sw.tooltip_text = GlossaryScript.link_tooltip(ld, flow.db, {}, slot_stats.get(str(idx), {}), flow.link_star(uid))
+			GlossaryScript.bind_link_tooltip(sw, ld, flow.db, {}, slot_stats.get(str(idx), {}), flow.link_star(uid))
 		else:
 			sw = Kit.empty_slot_swatch(20)
 			sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4282,7 +4294,7 @@ func _rebuild_weapon_dock() -> void:
 		var card := Kit.card(is_act, "orange" if is_act else rarity)
 		card.custom_minimum_size = Vector2(180, 0)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
-		card.tooltip_text = GlossaryScript.weapon_tooltip(w_def, flow.db, flow.weapon_forge_bonus_lvl_for(wid), flow.bonus_slots_for(wid)) + "\n\n【操作】点击或按数字键 %d 切换；下方术式格可直接跨载匣拖拽换位。" % (widx + 1)
+		GlossaryScript.bind_weapon_tooltip(card, w_def, flow.db, flow.weapon_forge_bonus_lvl_for(wid), flow.bonus_slots_for(wid), "点击或按数字键 %d 切换；下方术式格可直接跨载匣拖拽换位。" % (widx + 1))
 		var st := card.get_theme_stylebox("panel") as StyleBoxFlat
 		if st != null:
 			st.content_margin_left = 5
@@ -4356,7 +4368,7 @@ func _rebuild_weapon_dock() -> void:
 				tile.item_def = l_def
 				tile.star = l_star
 				t_st.border_color = Kit.rarity_color(str(l_def.get("rarity", "white")))
-				tile.tooltip_text = GlossaryScript.link_tooltip(l_def, flow.db, {}, w_slot_stats.get(str(sidx), {}), l_star) + "\n\n【跨载匣操作】左键按住可拖至任意载匣的任意槽位。"
+				GlossaryScript.bind_link_tooltip(tile, l_def, flow.db, {}, w_slot_stats.get(str(sidx), {}), l_star, "左键按住可跨载匣拖至任意槽位。")
 				sw = Kit.link_swatch(l_def, 16)
 				sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			else:
@@ -4416,7 +4428,7 @@ func _rebuild_passive_rail() -> void:
 			continue
 		var sw := Kit.passive_swatch(p_def, 28)
 		sw.mouse_filter = Control.MOUSE_FILTER_STOP
-		sw.tooltip_text = Glossary.passive_tooltip(p_def)
+		GlossaryScript.bind_passive_tooltip(sw, p_def)
 		passive_rail.add_child(sw)
 
 
@@ -4496,12 +4508,13 @@ func _refresh_reward_modal() -> void:
 		var rarity := str(it.get("rarity", "white"))
 		var card := Kit.card(false, rarity)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var it_star := clampi(int(it.get("star", 1)), 1, 3)
 		if mode == "reward_link":
-			card.tooltip_text = GlossaryScript.link_tooltip(it, db)
+			GlossaryScript.bind_link_tooltip(card, it, db, {}, {}, it_star)
 		elif mode == "reward_passive":
-			card.tooltip_text = GlossaryScript.passive_tooltip(it)
+			GlossaryScript.bind_passive_tooltip(card, it, db)
 		else:
-			card.tooltip_text = GlossaryScript.weapon_tooltip(it, db)
+			GlossaryScript.bind_weapon_tooltip(card, it, db)
 		var c_col := Kit.column(6)
 
 		var c_head := Kit.row(8)
@@ -4516,8 +4529,11 @@ func _refresh_reward_modal() -> void:
 		var badge_r := Kit.row(4)
 		var c_kind := "link" if mode == "reward_link" else ("passive" if mode == "reward_passive" else "weapon")
 		badge_r.add_child(GlossaryScript.category_badge(c_kind, it))
+		if mode == "reward_weapon":
+			badge_r.add_child(Kit.badge("【%d槽位】" % int(it.get("link_slots", 4)), Color("e6c98a")))
+			if bool(it.get("slot_locked", false)):
+				badge_r.add_child(Kit.badge("【限槽】", Color("ff7875")))
 		badge_r.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
-		var it_star := clampi(int(it.get("star", 1)), 1, 3)
 		if mode == "reward_link" and it_star > 1:
 			badge_r.add_child(Kit.badge("%d★%s" % [it_star, flow.star_suffix(it_star)], Color("ffd369")))
 		nm_col.add_child(badge_r)
@@ -4525,26 +4541,18 @@ func _refresh_reward_modal() -> void:
 		c_head.add_child(nm_col)
 		c_col.add_child(c_head)
 
-		if mode == "reward_link":
-			var act := str(it.get("action_text", ""))
-			var eff := str(it.get("effect_text", ""))
-			c_col.add_child(Kit.label(act if act != "" else eff, 13, Color("f3ecdf")))
-			if eff != "" and act != "":
-				c_col.add_child(Kit.label(eff, 12, Color("9cc4ff")))
-			c_col.add_child(GlossaryScript.item_tags_row(it, db))
-		elif mode == "reward_passive":
-			c_col.add_child(Kit.label(str(it.get("effect_text", "")), 14, Color("f3ecdf")))
-			c_col.add_child(GlossaryScript.item_tags_row(it, db))
+		if mode == "reward_link" or mode == "reward_passive":
+			c_col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.item_effect_lines(it, it_star if mode == "reward_link" else 1), 13))
 		else:
-			c_col.add_child(Kit.label("%d 槽 · 弹+%d · 召+%d · 间隔 %s" % [
-				int(it.get("link_slots", 4)),
+			c_col.add_child(Kit.label("间隔 %s · 暴 %s · 弹+%d · 召+%d" % [
+				Kit.seconds(float(it.get("attack_interval", 0.9))),
+				Kit.percent(float(it.get("crit_chance", 0.0))),
 				int(it.get("extra_projectiles", 0)),
 				int(it.get("extra_summons", 0)),
-				Kit.seconds(float(it.get("attack_interval", 0.9))),
-			], 13, Color("e6c98a")))
-			c_col.add_child(GlossaryScript.weapon_trait_pills(it, db))
+			], 12, Color("d9d0c2")))
+			c_col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.weapon_lines(it), 13))
 
-		c_col.add_child(Kit.label(str(it.get("flavor", "")), 12, Color("b7ad9e")))
+		c_col.add_child(Kit.label(str(it.get("flavor", "")), 12, Color("8e8999")))
 
 		var pick_btn := Kit.button("选取", 36)
 		pick_btn.pressed.connect(func():

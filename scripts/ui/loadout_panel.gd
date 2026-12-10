@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 const GlossaryScript = preload("res://scripts/ui/glossary.gd")
+const RichTooltipScript = preload("res://scripts/ui/rich_tooltip.gd")
 
 signal changed
 signal closed
@@ -30,6 +31,9 @@ class DragTile:
 	var on_left_cb: Callable
 	var _press_pos := Vector2.ZERO
 	var _left_armed := false
+
+	func _make_custom_tooltip(for_text: String) -> Object:
+		return RichTooltipScript.make_for_control(self, for_text)
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
 		if drag_payload.is_empty():
@@ -165,7 +169,7 @@ func _rebuild() -> void:
 			"·用" if is_active else "",
 		], 34)
 		tab_btn.disabled = is_active
-		tab_btn.tooltip_text = GlossaryScript.weapon_tooltip(cw_def, db, flow.weapon_forge_bonus_lvl_for(cw_wid), flow.bonus_slots_for(cw_wid))
+		GlossaryScript.bind_weapon_tooltip(tab_btn, cw_def, db, flow.weapon_forge_bonus_lvl_for(cw_wid), flow.bonus_slots_for(cw_wid))
 		tab_btn.pressed.connect(func():
 			flow.switch_weapon_slot(widx)
 			selected_slot = -1
@@ -214,7 +218,7 @@ func _rebuild() -> void:
 	var chain_head := Kit.row(8)
 	var w_ic := Kit.weapon_icon(w_def, 36)
 	w_ic.mouse_filter = Control.MOUSE_FILTER_STOP
-	w_ic.tooltip_text = GlossaryScript.weapon_tooltip(w_def, db, flow.weapon_forge_bonus_lvl_for(str(w_def.get("id", ""))), flow.bonus_slots_for(str(w_def.get("id", ""))))
+	GlossaryScript.bind_weapon_tooltip(w_ic, w_def, db, flow.weapon_forge_bonus_lvl_for(str(w_def.get("id", ""))), flow.bonus_slots_for(str(w_def.get("id", ""))))
 	chain_head.add_child(w_ic)
 	chain_head.add_child(GlossaryScript.category_badge("weapon", w_def))
 	var chain_title := "载匣术式槽（%d/%d · 左键拖拽换位 · 右键卸回背包）" % [eq_cnt, slot_cap]
@@ -399,17 +403,9 @@ func _build_chain_slot(index: int, step_info: Dictionary, link_info: Dictionary,
 	tile.tile_role = "chain_slot"
 	tile.add_theme_stylebox_override("panel", _tile_style(index == selected_slot, rarity))
 	tile.custom_minimum_size = Vector2(142, 60) if slot_cap >= 6 else Vector2(154, 64)
-	var tip_str := GlossaryScript.link_tooltip(item, db, step_info, compiled_stat, l_star)
 	var mod_labels: PackedStringArray = link_info.get("mod_labels", PackedStringArray())
-	if not mod_labels.is_empty():
-		tip_str += "\n\n【已挂载生效修饰清单】\n· " + " · ".join(mod_labels)
 	var linked_ids: Array = link_info.get("linked_slots", [])
-	if not linked_ids.is_empty():
-		var slot_nums: PackedStringArray = []
-		for lid in linked_ids:
-			slot_nums.append("#%d" % (int(lid) + 1))
-		tip_str += "\n【连携关联槽位】" + ", ".join(slot_nums)
-	tile.tooltip_text = tip_str
+	GlossaryScript.bind_link_tooltip(tile, item, db, step_info, compiled_stat, l_star, "", mod_labels, linked_ids)
 	tile.accept_kinds = ["chain_slot", "bag_link"]
 	_slot_tiles.append(tile)
 	_slot_rarities.append(rarity)
@@ -497,11 +493,11 @@ func _build_chain_slot(index: int, step_info: Dictionary, link_info: Dictionary,
 
 func _build_equipped_passive_icon(_uid: String, item: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
-	var tile := PanelContainer.new()
+	var tile := RichTooltipScript.TooltipPanel.new()
 	tile.add_theme_stylebox_override("panel", _tile_style(true, rarity))
 	tile.custom_minimum_size = Vector2(40, 40)
 	tile.mouse_filter = Control.MOUSE_FILTER_STOP
-	tile.tooltip_text = GlossaryScript.passive_tooltip(item)
+	GlossaryScript.bind_passive_tooltip(tile, item)
 	var sw := Kit.passive_swatch(item, 32)
 	_ignore_mouse_tree(sw)
 	tile.add_child(sw)
@@ -519,7 +515,7 @@ func _build_bag_link_tile(uid: String, item: Dictionary, db: Content, bag_drop_f
 		tile.on_drop_cb = bag_drop_fn
 	tile.add_theme_stylebox_override("panel", _tile_style(false, rarity))
 	tile.custom_minimum_size = Vector2(46, 46)
-	tile.tooltip_text = GlossaryScript.link_tooltip(item, db, {}, {}, l_star) + "\n\n【操作】左键拖入上方载匣槽可放置/互换；单击或右键自动装入空槽；点右侧 × 丢弃。"
+	GlossaryScript.bind_link_tooltip(tile, item, db, {}, {}, l_star, "左键拖入上方载匣槽放置/互换；单击或右键自动装入空槽；点右侧 × 丢弃。")
 	tile.drag_payload = {
 		"kind": "bag_link",
 		"uid": uid,

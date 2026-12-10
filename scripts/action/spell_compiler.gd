@@ -90,11 +90,12 @@ static func compile(
 	var fusion_count := 0
 
 	var w_trait: Dictionary = weapon.get("trait", {})
-	if bool(weapon.get("slot_locked", false)) and str(w_trait.get("type", "")) == "locked_amplify_all":
-		pas_stats["passive_dmg_mul"] = float(pas_stats.passive_dmg_mul) * float(w_trait.get("mul", 1.45))
-	elif str(w_trait.get("type", "")) == "always_crit_heavy":
+	var w_trait_type := str(w_trait.get("type", ""))
+	if w_trait_type == "always_crit_heavy":
 		base_crit = 1.0
 		base_crit_mult += 0.25
+	if bool(weapon.get("slot_locked", false)) and w_trait_type == "locked_amplify_all":
+		pas_stats["summon_cap_plus"] = mini(int(pas_stats.get("summon_cap_plus", 0)) + int(w_trait.get("summon_cap_plus", 0)), 8)
 
 	var global_ctx := {
 		"base_damage": base_damage,
@@ -111,6 +112,8 @@ static func compile(
 		"extra_projectiles": extra_proj,
 		"extra_summons": extra_sum,
 		"weapon_forge_bonus_lvl": int(context.get("weapon_forge_bonus_lvl", 0)),
+		"slot_cap": slot_cap,
+		"chain_len": chain_defs.size(),
 	}
 
 	var forge_lvl := int(context.get("weapon_forge_bonus_lvl", 0))
@@ -171,11 +174,24 @@ static func compile(
 	}
 
 	var tagged_chain: Array = []
+	var filled_so_far := 0
+	var last_slot_idx := (slot_cap - 1) if chain_defs.size() >= slot_cap else maxi(chain_defs.size() - 1, 0)
 	for slot_i in chain_defs.size():
 		var raw_c = chain_defs[slot_i]
 		if raw_c is Dictionary and not (raw_c as Dictionary).is_empty():
 			var c_copy: Dictionary = (raw_c as Dictionary).duplicate()
 			c_copy["_orig_slot"] = slot_i
+			c_copy["_left_filled"] = filled_so_far
+			filled_so_far += 1
+			var slot_mul := 1.0
+			if bool(weapon.get("slot_locked", false)) and w_trait_type == "locked_amplify_all":
+				slot_mul *= float(w_trait.get("amp", w_trait.get("mul", 1.45)))
+			elif w_trait_type == "boost_slot_positive" and slot_i == int(w_trait.get("slot", 0)):
+				slot_mul *= (1.0 + float(w_trait.get("bonus", 0.35)))
+			elif w_trait_type == "boost_last_slot_positive" and slot_i == last_slot_idx:
+				slot_mul *= (1.0 + float(w_trait.get("bonus", 0.55)))
+			if slot_mul > 1.0001:
+				c_copy["_slot_boost_mul"] = slot_mul
 			tagged_chain.append(c_copy)
 		else:
 			tagged_chain.append({})
@@ -429,106 +445,170 @@ static func _extract_mirror_refraction(side_items: Array) -> Dictionary:
 static func _scaled_action_spec(item: Dictionary) -> Dictionary:
 	var sp: Dictionary = (item.get("action_spec", {}) as Dictionary).duplicate(true)
 	var star := clampi(int(item.get("_star", item.get("star", 1))), 1, 3)
-	if star <= 1:
-		return sp
 	var sk := str(item.get("spell_kind", "modifier"))
-	if sk == "projectile" or sk == "summon":
-		# v0.3 Phase 1: 压缩纯面板升星倍率梯度为 1.0 -> 1.65 -> 2.60
-		var dmg_scale := 1.65 if star == 2 else 2.60
-		sp["damage"] = float(sp.get("damage", 14.0)) * dmg_scale
-		if sk == "summon":
-			sp["hp"] = float(sp.get("hp", 50.0)) * (1.55 if star == 2 else 2.20)
-			sp["max_cap"] = int(sp.get("max_cap", 6)) + (star - 1)
-			if sp.has("attack_interval"):
-				sp["attack_interval"] = maxf(float(sp.attack_interval) * (0.90 if star == 2 else 0.80), 0.35)
-		if sp.has("dot_dps"):
-			sp["dot_dps"] = float(sp.dot_dps) * (1.50 if star == 2 else 2.25)
-		if sp.has("aoe") and float(sp.aoe) > 0.0:
-			sp["aoe"] = float(sp.aoe) * (1.15 if star == 2 else 1.32)
-		if sp.has("pull_radius") and float(sp.pull_radius) > 0.0:
-			sp["pull_radius"] = float(sp.pull_radius) * (1.15 if star == 2 else 1.30)
-		if bool(sp.get("gravity_converge", false)):
-			sp["converge_mul"] = 1.35 if star == 2 else 1.48
-		return sp
+	if star >= 2:
+		if sk == "projectile" or sk == "summon":
+			# v0.3 Phase 1: 压缩纯面板升星倍率梯度为 1.0 -> 1.65 -> 2.60
+			var dmg_scale := 1.65 if star == 2 else 2.60
+			sp["damage"] = float(sp.get("damage", 14.0)) * dmg_scale
+			if sk == "summon":
+				sp["hp"] = float(sp.get("hp", 50.0)) * (1.55 if star == 2 else 2.20)
+				sp["max_cap"] = int(sp.get("max_cap", 6)) + (star - 1)
+				if sp.has("attack_interval"):
+					sp["attack_interval"] = maxf(float(sp.attack_interval) * (0.90 if star == 2 else 0.80), 0.35)
+			if sp.has("dot_dps"):
+				sp["dot_dps"] = float(sp.dot_dps) * (1.50 if star == 2 else 2.25)
+			if sp.has("aoe") and float(sp.aoe) > 0.0:
+				sp["aoe"] = float(sp.aoe) * (1.15 if star == 2 else 1.32)
+			if sp.has("pull_radius") and float(sp.pull_radius) > 0.0:
+				sp["pull_radius"] = float(sp.pull_radius) * (1.15 if star == 2 else 1.30)
+			if bool(sp.get("gravity_converge", false)):
+				sp["converge_mul"] = 1.35 if star == 2 else 1.48
+		else:
+			var tier_bonus := star - 1
+			for int_k in ["split", "multicast", "split_next", "chain_lightning", "pierce", "bounce", "kill_burst", "split_on_hit", "split_on_end"]:
+				if int(sp.get(int_k, 0)) > 0:
+					sp[int_k] = int(sp[int_k]) + tier_bonus
+			if int(sp.get("burst_repeat", 0)) > 1 and star >= 3:
+				sp["burst_repeat"] = int(sp["burst_repeat"]) + 1
+			if sp.has("homing"):
+				sp["homing"] = minf(float(sp.homing) + 0.16 * float(tier_bonus), 1.0)
+			if sp.has("extra_aoe"):
+				sp["extra_aoe"] = float(sp.extra_aoe) * (1.28 if star == 2 else 1.65)
+			if sp.has("aoe_mul") and float(sp.aoe_mul) > 1.0:
+				sp["aoe_mul"] = 1.0 + (float(sp.aoe_mul) - 1.0) * (1.35 if star == 2 else 1.75)
+			if sp.has("size_mul") and float(sp.size_mul) > 1.0:
+				sp["size_mul"] = 1.0 + (float(sp.size_mul) - 1.0) * (1.35 if star == 2 else 1.75)
+			if sp.has("range_mul") and float(sp.range_mul) > 1.0:
+				sp["range_mul"] = 1.0 + (float(sp.range_mul) - 1.0) * (1.30 if star == 2 else 1.65)
+			if sp.has("speed_mul") and float(sp.speed_mul) > 1.0:
+				sp["speed_mul"] = 1.0 + (float(sp.speed_mul) - 1.0) * (1.30 if star == 2 else 1.65)
+			if sp.has("interval_mul") and float(sp.interval_mul) < 1.0:
+				sp["interval_mul"] = maxf(1.0 - (1.0 - float(sp.interval_mul)) * (1.30 if star == 2 else 1.60), 0.50)
+			if sp.has("crit_bonus"):
+				sp["crit_bonus"] = float(sp.crit_bonus) * (1.45 if star == 2 else 2.00)
+			if sp.has("crit_mult_bonus"):
+				sp["crit_mult_bonus"] = float(sp.crit_mult_bonus) * (1.40 if star == 2 else 1.85)
+			if sp.has("amplify_next"):
+				sp["amplify_next"] = 1.0 + (float(sp.amplify_next) - 1.0) * (1.35 if star == 2 else 1.75)
+			if sp.has("charge_next"):
+				sp["charge_next"] = 1.0 + (float(sp.charge_next) - 1.0) * (1.35 if star == 2 else 1.75)
+			if sp.has("aberration_mul") and float(sp.aberration_mul) < 1.0:
+				sp["aberration_mul"] = maxf(1.0 - (1.0 - float(sp.aberration_mul)) * (1.25 if star == 2 else 1.50), 0.40)
+			if sp.has("dmg_mul") and float(sp.dmg_mul) > 1.0:
+				sp["dmg_mul"] = 1.0 + (float(sp.dmg_mul) - 1.0) * (1.30 if star == 2 else 1.65)
+			if sp.has("override_dmg_ratio"):
+				sp["override_dmg_ratio"] = minf(float(sp.override_dmg_ratio) + (0.12 if star == 2 else 0.25), 1.0)
+			if sp.has("vent_aberration"):
+				sp["vent_aberration"] = float(sp.vent_aberration) * (1.40 if star == 2 else 1.90)
+			if sp.has("vent_on_kill"):
+				sp["vent_on_kill"] = float(sp.vent_on_kill) * (1.40 if star == 2 else 1.90)
+			for scale_k in ["dot_dps", "tether_dps", "freeze_dur", "corrupt", "armor", "on_fire_armor", "coins_on_kill", "scale_left_dmg"]:
+				if sp.has(scale_k):
+					sp[scale_k] = float(sp[scale_k]) * (1.45 if star == 2 else 2.00)
+			if sp.has("slow"):
+				sp["slow"] = minf(float(sp.slow) * (1.25 if star == 2 else 1.50), 0.70)
+			if sp.has("lifesteal"):
+				sp["lifesteal"] = minf(float(sp.lifesteal) * (1.35 if star == 2 else 1.75), 0.25)
+			if bool(sp.get("mimic_adj", false)):
+				sp["mimic_repeat"] = 2 if star >= 3 else 1
+				if star == 2:
+					sp["crit_bonus"] = float(sp.get("crit_bonus", 0.0)) + 0.05
+			for ek in ["every", "every_n"]:
+				if sp.has(ek) and star >= 3:
+					sp[ek] = maxi(int(sp[ek]) - 1, 2)
+			# Phase 2 linear 1->2->3 star scaling
+			if str(sp.get("origin_hijack", "")) == "last_projectile_end":
+				sp["dmg_mul"] = 1.15 if star == 2 else 1.32
+			if sp.has("host_dmg_ratio"):
+				sp["host_dmg_ratio"] = 0.72 if star == 2 else 0.85
+			if sp.has("sky_drop_mul"):
+				sp["sky_drop_mul"] = 1.32 if star == 2 else 1.52
+			if bool(sp.get("sanity_discharge", false)):
+				sp["discharge_step"] = 9.0 if star == 2 else 8.0
+				sp["discharge_max_extra"] = 10 if star == 2 else 12
+				sp["dmg_mul"] = 1.15 if star == 2 else 1.32
+			if bool(sp.get("aberration_overload", false)):
+				sp["overload_step"] = 18.0 if star == 2 else 15.0
+				sp["overload_size_per_step"] = 0.25 if star == 2 else 0.32
+			if bool(sp.get("blood_frenzy_aura", false)):
+				sp["frenzy_stack_dmg"] = 0.18 if star == 2 else 0.24
+				sp["frenzy_stack_aoe"] = 0.16 if star == 2 else 0.20
+				sp["frenzy_max_stacks"] = 15 if star == 2 else 18
+			if str(sp.get("trigger_kind", "")) == "trigger_fanatic_echo":
+				sp["echo_dmg_mul"] = 1.05 if star == 2 else 1.25
+				sp["echo_cd"] = 0.45 if star == 2 else 0.40
+			if bool(sp.get("rear_mirror", false)):
+				sp["mirror_dmg_ratio"] = 1.00 if star == 2 else 1.18
+			if str(sp.get("trigger_kind", "")) == "trigger_auto_light_pulse":
+				sp["pulse_interval"] = 0.95 if star == 2 else 0.78
+				sp["pulse_dmg_ratio"] = 0.95 if star == 2 else 1.15
+	var slot_boost := float(item.get("_slot_boost_mul", 1.0))
+	if slot_boost > 1.0001:
+		sp = apply_positive_boost_to_spec(sp, slot_boost, sk)
+	return sp
 
-	var tier_bonus := star - 1
-	for int_k in ["split", "multicast", "split_next", "chain_lightning", "pierce", "bounce", "kill_burst", "split_on_hit", "split_on_end"]:
-		if int(sp.get(int_k, 0)) > 0:
-			sp[int_k] = int(sp[int_k]) + tier_bonus
-	if int(sp.get("burst_repeat", 0)) > 1 and star >= 3:
-		sp["burst_repeat"] = int(sp["burst_repeat"]) + 1
-	if sp.has("homing"):
-		sp["homing"] = minf(float(sp.homing) + 0.16 * float(tier_bonus), 1.0)
-	if sp.has("extra_aoe"):
-		sp["extra_aoe"] = float(sp.extra_aoe) * (1.28 if star == 2 else 1.65)
-	if sp.has("aoe_mul") and float(sp.aoe_mul) > 1.0:
-		sp["aoe_mul"] = 1.0 + (float(sp.aoe_mul) - 1.0) * (1.35 if star == 2 else 1.75)
-	if sp.has("size_mul") and float(sp.size_mul) > 1.0:
-		sp["size_mul"] = 1.0 + (float(sp.size_mul) - 1.0) * (1.35 if star == 2 else 1.75)
-	if sp.has("range_mul") and float(sp.range_mul) > 1.0:
-		sp["range_mul"] = 1.0 + (float(sp.range_mul) - 1.0) * (1.30 if star == 2 else 1.65)
-	if sp.has("speed_mul") and float(sp.speed_mul) > 1.0:
-		sp["speed_mul"] = 1.0 + (float(sp.speed_mul) - 1.0) * (1.30 if star == 2 else 1.65)
-	if sp.has("interval_mul") and float(sp.interval_mul) < 1.0:
-		sp["interval_mul"] = maxf(1.0 - (1.0 - float(sp.interval_mul)) * (1.30 if star == 2 else 1.60), 0.50)
-	if sp.has("crit_bonus"):
-		sp["crit_bonus"] = float(sp.crit_bonus) * (1.45 if star == 2 else 2.00)
-	if sp.has("crit_mult_bonus"):
-		sp["crit_mult_bonus"] = float(sp.crit_mult_bonus) * (1.40 if star == 2 else 1.85)
-	if sp.has("amplify_next"):
-		sp["amplify_next"] = 1.0 + (float(sp.amplify_next) - 1.0) * (1.35 if star == 2 else 1.75)
-	if sp.has("charge_next"):
-		sp["charge_next"] = 1.0 + (float(sp.charge_next) - 1.0) * (1.35 if star == 2 else 1.75)
-	if sp.has("aberration_mul") and float(sp.aberration_mul) < 1.0:
-		sp["aberration_mul"] = maxf(1.0 - (1.0 - float(sp.aberration_mul)) * (1.25 if star == 2 else 1.50), 0.40)
-	if sp.has("dmg_mul") and float(sp.dmg_mul) > 1.0:
-		sp["dmg_mul"] = 1.0 + (float(sp.dmg_mul) - 1.0) * (1.30 if star == 2 else 1.65)
-	if sp.has("override_dmg_ratio"):
-		sp["override_dmg_ratio"] = minf(float(sp.override_dmg_ratio) + (0.12 if star == 2 else 0.25), 1.0)
-	if sp.has("vent_aberration"):
-		sp["vent_aberration"] = float(sp.vent_aberration) * (1.40 if star == 2 else 1.90)
-	if sp.has("vent_on_kill"):
-		sp["vent_on_kill"] = float(sp.vent_on_kill) * (1.40 if star == 2 else 1.90)
-	for scale_k in ["dot_dps", "tether_dps", "freeze_dur", "corrupt", "armor", "on_fire_armor", "coins_on_kill", "scale_left_dmg"]:
-		if sp.has(scale_k):
-			sp[scale_k] = float(sp[scale_k]) * (1.45 if star == 2 else 2.00)
-	if sp.has("slow"):
-		sp["slow"] = minf(float(sp.slow) * (1.25 if star == 2 else 1.50), 0.70)
-	if sp.has("lifesteal"):
-		sp["lifesteal"] = minf(float(sp.lifesteal) * (1.35 if star == 2 else 1.75), 0.25)
-	if bool(sp.get("mimic_adj", false)):
-		sp["mimic_repeat"] = 2 if star >= 3 else 1
-		if star == 2:
-			sp["crit_bonus"] = float(sp.get("crit_bonus", 0.0)) + 0.05
-	for ek in ["every", "every_n"]:
-		if sp.has(ek) and star >= 3:
-			sp[ek] = maxi(int(sp[ek]) - 1, 2)
-	# Phase 2 linear 1->2->3 star scaling
-	if str(sp.get("origin_hijack", "")) == "last_projectile_end":
-		sp["dmg_mul"] = 1.15 if star == 2 else 1.32
-	if sp.has("host_dmg_ratio"):
-		sp["host_dmg_ratio"] = 0.72 if star == 2 else 0.85
-	if sp.has("sky_drop_mul"):
-		sp["sky_drop_mul"] = 1.32 if star == 2 else 1.52
-	if bool(sp.get("sanity_discharge", false)):
-		sp["discharge_step"] = 9.0 if star == 2 else 8.0
-		sp["discharge_max_extra"] = 10 if star == 2 else 12
-		sp["dmg_mul"] = 1.15 if star == 2 else 1.32
-	if bool(sp.get("aberration_overload", false)):
-		sp["overload_step"] = 18.0 if star == 2 else 15.0
-		sp["overload_size_per_step"] = 0.25 if star == 2 else 0.32
-	if bool(sp.get("blood_frenzy_aura", false)):
-		sp["frenzy_stack_dmg"] = 0.18 if star == 2 else 0.24
-		sp["frenzy_stack_aoe"] = 0.16 if star == 2 else 0.20
-		sp["frenzy_max_stacks"] = 15 if star == 2 else 18
-	if str(sp.get("trigger_kind", "")) == "trigger_fanatic_echo":
-		sp["echo_dmg_mul"] = 1.05 if star == 2 else 1.25
-		sp["echo_cd"] = 0.45 if star == 2 else 0.40
-	if bool(sp.get("rear_mirror", false)):
-		sp["mirror_dmg_ratio"] = 1.00 if star == 2 else 1.18
-	if str(sp.get("trigger_kind", "")) == "trigger_auto_light_pulse":
-		sp["pulse_interval"] = 0.95 if star == 2 else 0.78
-		sp["pulse_dmg_ratio"] = 0.95 if star == 2 else 1.15
+
+## 「全属性正向乘算增幅」通用公式：仅放大正面收益与正向减免，负面代价保持不变
+static func apply_positive_boost_to_spec(raw_sp: Dictionary, boost_mul: float, _spell_kind := "modifier") -> Dictionary:
+	var sp := raw_sp.duplicate(true)
+	if boost_mul <= 1.0001 or sp.is_empty():
+		return sp
+	var m := boost_mul
+
+	# 1. 正向数值/加法类属性（new = orig * M）
+	for fk in [
+		"damage", "add_damage", "hp", "dot_dps", "burn_dps", "poison_dps", "tether_dps",
+		"aoe", "extra_aoe", "pull_radius", "pull_strength", "light_radius",
+		"discharge_light_radius", "refresh_light_sec", "orbit_duration", "mirror_trail_dur",
+		"freeze_dur", "crit_bonus", "crit_chance", "crit_mult_add", "crit_mult_bonus",
+		"lifesteal", "shred", "armor", "on_fire_armor", "coins_on_kill", "coins",
+		"vent_aberration", "vent_on_kill", "execute_ratio",
+		"frenzy_stack_dmg", "frenzy_stack_aoe", "scale_left_dmg", "scale_left_dmg_pct",
+		"on_dot_tick_armor",
+	]:
+		if sp.has(fk) and float(sp[fk]) > 0.0:
+			sp[fk] = float(sp[fk]) * m
+	if sp.has("slow") and float(sp["slow"]) > 0.0:
+		sp["slow"] = minf(float(sp["slow"]) * m, 0.80)
+	if sp.has("exposed_slow") and float(sp["exposed_slow"]) > 0.0:
+		sp["exposed_slow"] = minf(float(sp["exposed_slow"]) * m, 0.80)
+	if sp.has("homing") and float(sp["homing"]) > 0.0:
+		sp["homing"] = minf(float(sp["homing"]) * m, 1.0)
+	if sp.has("corrupt") and int(sp["corrupt"]) > 0:
+		sp["corrupt"] = maxi(int(round(float(sp["corrupt"]) * m)), int(sp["corrupt"]))
+
+	for ik in [
+		"split", "multicast", "split_on_hit", "split_on_end", "split_next",
+		"pierce", "bounce", "chain_lightning", "kill_burst", "max_cap", "spawn_batch",
+	]:
+		if sp.has(ik) and int(sp[ik]) > 0:
+			sp[ik] = maxi(int(round(float(sp[ik]) * m)), int(sp[ik]))
+
+	# 2. 正向倍率增幅（仅当原倍率 > 1.0 时，new = 1.0 + (orig - 1.0) * M；负面 < 1.0 保持不变）
+	for pk in [
+		"dmg_mul", "speed_mul", "range_mul", "size_mul", "aoe_mul", "vs_exposed_mul",
+		"pierce_dmg_mul", "bounce_dmg_mul", "converge_mul", "sky_drop_mul",
+		"amplify_next", "charge_next", "mirror_dmg_ratio", "host_dmg_ratio",
+		"override_dmg_ratio", "echo_dmg_mul", "pulse_dmg_ratio",
+	]:
+		if sp.has(pk) and float(sp[pk]) > 1.0:
+			sp[pk] = 1.0 + (float(sp[pk]) - 1.0) * m
+
+	# 3. 正向减免倍率（仅当原倍率 < 1.0 时，new = max(1.0 - (1.0 - orig) * M, floor_min)；负面 >= 1.0 严格保持不变）
+	if sp.has("interval_mul") and float(sp["interval_mul"]) < 1.0:
+		var r_ivl := 1.0 - float(sp["interval_mul"])
+		sp["interval_mul"] = maxf(1.0 - r_ivl * m, 0.25)
+	if sp.has("aberration_mul") and float(sp["aberration_mul"]) < 1.0:
+		var r_ab := 1.0 - float(sp["aberration_mul"])
+		sp["aberration_mul"] = maxf(1.0 - r_ab * m, 0.25)
+	if sp.has("spread_mul") and float(sp["spread_mul"]) < 1.0:
+		var r_sp := 1.0 - float(sp["spread_mul"])
+		sp["spread_mul"] = maxf(1.0 - r_sp * m, 0.20)
+	if sp.has("attack_interval") and float(sp["attack_interval"]) > 0.0:
+		sp["attack_interval"] = maxf(float(sp["attack_interval"]) / m, 0.30)
+	if sp.has("pulse_interval") and float(sp["pulse_interval"]) > 0.0:
+		sp["pulse_interval"] = maxf(float(sp["pulse_interval"]) / m, 0.30)
 	return sp
 
 
@@ -735,10 +815,22 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		var item: Dictionary = expanded[idx]
 		var sk := str(item.get("spell_kind", "modifier"))
 		var sp: Dictionary = _scaled_action_spec(item)
+		var a := amp_next
+		if a > 1.0001:
+			sp = apply_positive_boost_to_spec(sp, a, sk)
+			a = 1.0
 
 		if sk == "modifier":
-			var a := amp_next
 			amp_next = 1.0
+			if bool(sp.get("last_slot_only", false)):
+				var orig_s := int(item.get("_orig_slot", -1))
+				var chain_cap := int(gctx.get("slot_cap", 4))
+				var chain_len := int(gctx.get("chain_len", expanded.size()))
+				var target_last := (chain_cap - 1) if chain_len >= chain_cap else (chain_len - 1)
+				var is_last := (orig_s == target_last) if orig_s >= 0 else (idx == expanded.size() - 1)
+				if not is_last:
+					split_next = 0
+					continue
 			if bool(sp.get("override_summon_attack", false)):
 				if not tail_mods.is_empty():
 					var p_arr0: Array = [last_emitted_proj] if not last_emitted_proj.is_empty() else []
@@ -776,29 +868,29 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				split_next = 0
 				continue
 			if (not projectiles.is_empty() or not summons.is_empty()) and not waiting_hit_trigger and not waiting_end_trigger and not waiting_kill_trigger and not waiting_timer_trigger and not waiting_crit_trigger and not waiting_bounce_trigger and not waiting_hurt_trigger and not waiting_dash_trigger and not waiting_auto_light_pulse and waiting_every_n <= 0 and not waiting_override_summon_attack:
-				tail_mods.append({"sp": sp, "amp": a})
+				tail_mods.append({"sp": sp, "amp": a, "left_filled": int(item.get("_left_filled", idx))})
 			extra_split += split_next
 			split_next = 0
 			dmg_add += float(sp.get("add_damage", 0.0)) * a
 			if sp.has("dmg_mul"):
 				dmg_mul *= (1.0 + (float(sp.dmg_mul) - 1.0) * a)
 			if sp.has("aberration_mul"):
-				var am := clampf(float(sp.aberration_mul), 0.35, 1.5)
+				var am := clampf(float(sp.aberration_mul), 0.25, 1.85)
 				aberration_mul *= am
-				if am < 1.0 and not sp.has("dmg_mul"):
-					dmg_mul *= 0.85
 			if sp.has("interval_mul"):
-				interval_mul *= clampf(float(sp.interval_mul), 0.50, 1.25)
+				interval_mul *= clampf(float(sp.interval_mul), 0.25, 1.35)
 			if sp.has("speed_mul"):
 				speed_mul *= float(sp.speed_mul)
 			crit_add += float(sp.get("crit_bonus", 0.0)) * a
+			crit_mult += float(sp.get("crit_mult_bonus", 0.0)) * a
+			execute_ratio = maxf(execute_ratio, float(sp.get("execute_ratio", 0.0)))
 			extra_split += int(sp.get("split", 0)) + int(sp.get("multicast", 0))
 			extra_pierce += int(sp.get("pierce", 0))
 			extra_bounce += int(sp.get("bounce", 0))
 			extra_homing += float(sp.get("homing", 0.0))
 			slow_val = maxf(slow_val, float(sp.get("slow", 0.0)))
 			exposed_slow = maxf(exposed_slow, float(sp.get("exposed_slow", 0.0)))
-			on_fire_armor += int(round(float(sp.get("on_fire_armor", 0)) * a))
+			on_fire_armor += int(round(float(sp.get("on_fire_armor", sp.get("armor", 0))) * a))
 			coins_on_kill += int(sp.get("coins_on_kill", 0))
 			hp_cost += int(sp.get("hp_cost", 0))
 			lifesteal += float(sp.get("lifesteal", 0.0))
@@ -889,8 +981,12 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				extra_glow = true
 				light_radius = maxf(light_radius, float(sp.get("light_radius", 70.0)))
 			if sp.has("scale_left_dmg"):
-				dmg_add += float(idx) * float(sp.scale_left_dmg) * a
-				crit_add += float(idx) * float(sp.get("scale_left_crit", 0.0)) * a
+				dmg_add += float(item.get("_left_filled", idx)) * float(sp.scale_left_dmg) * a
+				crit_add += float(item.get("_left_filled", idx)) * float(sp.get("scale_left_crit", 0.0)) * a
+			if sp.has("scale_left_dmg_pct"):
+				var lcnt_pct := int(item.get("_left_filled", idx))
+				if lcnt_pct > 0:
+					dmg_mul *= (1.0 + float(lcnt_pct) * float(sp.scale_left_dmg_pct) * a)
 			if sp.has("amplify_next"):
 				amp_next *= float(sp.amplify_next)
 			if sp.has("charge_next"):
@@ -1015,7 +1111,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 
 		if sk == "projectile":
 			tail_mods.clear()
-			var a_p := amp_next
+			var a_p := a
 			var total_split := extra_split + split_next
 			amp_next = 1.0
 			split_next = 0
@@ -1296,7 +1392,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 
 		if sk == "summon":
 			tail_mods.clear()
-			var a_s := amp_next
+			var a_s := a
 			var sum_split := mini(extra_split + split_next, 5)
 			amp_next = 1.0
 			split_next = 0
@@ -1558,6 +1654,7 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 	var t_aberration_overload := false
 	var t_overload_step := 20.0
 	var t_overload_size_per_step := 0.20
+	var t_execute_ratio := 0.0
 
 	for raw_tm in tail_mods:
 		var tm: Dictionary = raw_tm
@@ -1566,8 +1663,11 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 		t_dmg_add += float(sp.get("add_damage", 0.0)) * a
 		if sp.has("dmg_mul"):
 			t_dmg_mul *= (1.0 + (float(sp.get("dmg_mul", 1.0)) - 1.0) * a)
-		if sp.has("aberration_mul") and float(sp.get("aberration_mul", 1.0)) < 1.0 and not sp.has("dmg_mul"):
-			t_dmg_mul *= 0.85
+		if sp.has("scale_left_dmg_pct"):
+			var lcnt_t := int(tm.get("left_filled", 0))
+			if lcnt_t > 0:
+				t_dmg_mul *= (1.0 + float(lcnt_t) * float(sp.get("scale_left_dmg_pct", 0.0)) * a)
+		t_execute_ratio = maxf(t_execute_ratio, float(sp.get("execute_ratio", 0.0)))
 		if sp.has("speed_mul"):
 			t_speed_mul *= float(sp.get("speed_mul", 1.0))
 		t_crit += float(sp.get("crit_bonus", 0.0)) * a
@@ -1738,6 +1838,8 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 			p["aberration_overload"] = true
 			p["overload_step"] = t_overload_step
 			p["overload_size_per_step"] = t_overload_size_per_step
+		if t_execute_ratio > 0.0:
+			p["execute_ratio"] = maxf(float(p.get("execute_ratio", 0.0)), t_execute_ratio)
 
 	for raw_s in summons:
 		var s: Dictionary = raw_s
@@ -1786,6 +1888,7 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 			sm["boomerang"] = true
 		sm["wave_amp"] = maxf(float(sm.get("wave_amp", 0.0)), t_wave_amp)
 		sm["crit_chance"] = clampf(float(sm.get("crit_chance", 0.0)) + t_crit, 0.0, 1.0)
+		sm["execute_ratio"] = maxf(float(sm.get("execute_ratio", 0.0)), t_execute_ratio)
 		sm["coins_on_kill"] = int(sm.get("coins_on_kill", 0)) + t_coins
 		sm["speed_mul"] = float(sm.get("speed_mul", 1.0)) * t_speed_mul
 		if t_umbilical_tether:
@@ -1916,6 +2019,9 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 		"crit_grant_armor": 0,
 		"crit_shred_armor": 0.0,
 		"reward_reroll_plus": 0,
+		"new_floor_heal_ratio": 0.0,
+		"room_start_haste_dur": 0.0,
+		"room_start_haste_mul": 1.0,
 	}
 	var floor_num := int(context.get("floor_num", 1))
 	for item in passive_defs:
@@ -2029,6 +2135,11 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 					out["crit_shred_armor"] = float(out.crit_shred_armor) + float(eff.get("value", 5.0))
 				"reward_reroll_plus":
 					out["reward_reroll_plus"] = mini(int(out.reward_reroll_plus) + int(eff.get("value", 1)), 2)
+				"new_floor_heal_ratio":
+					out["new_floor_heal_ratio"] = float(out.new_floor_heal_ratio) + float(eff.get("value", 0.0))
+				"room_start_haste":
+					out["room_start_haste_dur"] = maxf(float(out.room_start_haste_dur), float(eff.get("duration", 5.0)))
+					out["room_start_haste_mul"] = minf(float(out.room_start_haste_mul), float(eff.get("interval_mul", 0.85)))
 	return out
 
 

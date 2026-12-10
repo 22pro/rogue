@@ -1,30 +1,39 @@
 {
-  "_note": "52 件常驻遗物（v0.3 Phase 1：移除重复项与仪式/逆光词条，新增法术光区增益遗物）。",
+  "_note": "52 种遗物被动道具 v0.3.1（公版命名 · 校准吸血/泄压/白装加强 · 分行词条）。",
   "items": [
     {
       "id": "pas_stopped_watch",
-      "name": "银灰怀表残壳",
+      "name": "停摆的银灰怀表",
       "rarity": "white",
       "archetypes": [
         "rapid"
       ],
       "icon": "passive_stopped_pocket_watch",
       "glyph": "表",
-      "flavor": "指针永久卡在子夜前三分，但贴在耳朵上却能听到极细微的加速滴答。",
-      "effect_text": "施法冷却 -6%",
+      "flavor": "指针卡死在子夜前三分，贴在耳边却能听见急促的滴答。",
+      "effect_text": "施法冷却 -6%\n进入新房间前 5 秒，施法冷却额外 -15%",
       "effects": [
         {
           "type": "mul_interval",
           "value": 0.94
+        },
+        {
+          "type": "room_start_haste",
+          "duration": 5.0,
+          "interval_mul": 0.85
         }
       ],
       "icon_motif": "pas_watch",
-      "action_text": "【遗物】全武器施法间隔 ×0.94。",
-      "spell_kind": "passive"
+      "action_text": "施法冷却 -6%\n进入新房间前 5 秒，施法冷却额外 -15%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "施法冷却 -6%",
+        "进入新房间前 5 秒，施法冷却额外 -15%"
+      ]
     },
     {
       "id": "pas_missing_notes",
-      "name": "疯僧残缺笔记",
+      "name": "阿卡姆病历残页",
       "rarity": "white",
       "archetypes": [
         "armor",
@@ -32,29 +41,37 @@
       ],
       "icon": "passive_torn_notebook",
       "glyph": "记",
-      "flavor": "字迹在最后一页突然变成歪斜的螺旋线，夹着一条能多熬一会儿的祷词。",
-      "effect_text": "生命上限 +10",
+      "flavor": "病历末尾写着\"自称听见地下潮声\"，夹着几片没吃完的镇静药。",
+      "effect_text": "生命上限 +12\n每进入新的一层，回复 15% 最大生命",
       "effects": [
         {
           "type": "max_hp_bonus",
-          "value": 10
+          "value": 12
+        },
+        {
+          "type": "new_floor_heal_ratio",
+          "value": 0.15
         }
       ],
       "icon_motif": "pas_book",
-      "action_text": "【遗物】最大生命永久 +10。",
-      "spell_kind": "passive"
+      "action_text": "生命上限 +12\n每进入新的一层，回复 15% 最大生命",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "生命上限 +12",
+        "每进入新的一层，回复 15% 最大生命"
+      ]
     },
     {
       "id": "pas_damp_matches",
-      "name": "湿潮港务火柴盒",
+      "name": "港务潮湿火柴盒",
       "rarity": "white",
       "archetypes": [
         "dot"
       ],
       "icon": "passive_damp_matches",
       "glyph": "火",
-      "flavor": "划亮后冒出淡绿色海腥烟气，沾到法术上会慢慢咬穿敌人的痂。",
-      "effect_text": "持续毒素/灼烧 +2.0/秒",
+      "flavor": "划亮后冒出淡绿海腥烟，沾在弹丸上会慢慢咬穿敌人的痂。",
+      "effect_text": "所有持续毒素与灼烧伤害 +2/秒",
       "effects": [
         {
           "type": "dot_dps_bonus",
@@ -62,12 +79,15 @@
         }
       ],
       "icon_motif": "pas_matches",
-      "action_text": "【遗物】所有攻击附加 +2.0 点/秒持续伤害。",
-      "spell_kind": "passive"
+      "action_text": "所有持续毒素与灼烧伤害 +2/秒",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "所有持续毒素与灼烧伤害 +2/秒"
+      ]
     },
     {
       "id": "pas_salt_crystal",
-      "name": "克苏鲁深渊盐晶",
+      "name": "粗粒深海灰盐",
       "rarity": "white",
       "archetypes": [
         "armor",
@@ -75,8 +95,8 @@
       ],
       "icon": "passive_salt_crystal_vial",
       "glyph": "盐",
-      "flavor": "从百米海底捞上来的粗糙大颗粒灰盐，对被灯光照亮的东西极其克制。",
-      "effect_text": "光区内曝露敌人受伤害 +16%",
+      "flavor": "海底捞上来的大颗灰盐，对被灯光照出的东西格外克制。",
+      "effect_text": "处于光区「曝露」下的敌人承受伤害 +16%",
       "effects": [
         {
           "type": "exposed_bonus",
@@ -84,8 +104,11 @@
         }
       ],
       "icon_motif": "pas_salt",
-      "action_text": "【遗物】处于法术光区或近身微光照亮（曝露）下的敌人，额外承受 +16% 伤害。",
-      "spell_kind": "passive"
+      "action_text": "处于光区「曝露」下的敌人承受伤害 +16%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "处于光区「曝露」下的敌人承受伤害 +16%"
+      ]
     },
     {
       "id": "pas_molar",
@@ -97,8 +120,8 @@
       ],
       "icon": "passive_molar",
       "glyph": "血",
-      "flavor": "随着疯狂等级越爬越高，奔涌的肾上腺素反而让调查员越跑越快。",
-      "effect_text": "高畸变大幅提速 + 2.5% 吸血",
+      "flavor": "随着理智滑落，奔涌的肾上腺素反而让脚步越来越轻快。",
+      "effect_text": "攻击吸血 +3%\n每提升 1 档畸变，移动速度 +6%",
       "effects": [
         {
           "type": "aberration_speed",
@@ -106,16 +129,20 @@
         },
         {
           "type": "lifesteal_ratio",
-          "value": 0.025
+          "value": 0.03
         }
       ],
       "icon_motif": "pas_salt",
-      "action_text": "【遗物】每升 1 档畸变使移速再提 6%，全攻击自带 2.5% 吸血。",
-      "spell_kind": "passive"
+      "action_text": "攻击吸血 +3%\n每提升 1 档畸变，移动速度 +6%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "攻击吸血 +3%",
+        "每提升 1 档畸变，移动速度 +6%"
+      ]
     },
     {
       "id": "pas_rusted_compass",
-      "name": "拉莱耶底墨水瓶",
+      "name": "沉海冰霜墨水瓶",
       "rarity": "blue",
       "archetypes": [
         "burst",
@@ -123,8 +150,8 @@
       ],
       "icon": "",
       "glyph": "墨",
-      "flavor": "一旦暴击成功，墨水瓶里涌出的冻霜瞬间把猎物连皮带骨冻在地板上。",
-      "effect_text": "暴击直接冻结目标 1.1 秒",
+      "flavor": "暴击瞬间瓶口涌出寒霜，把猎物连皮带骨钉死在石板上。",
+      "effect_text": "暴击时冻结目标 1.1 秒（Boss 强减速）\n攻击附加 1 层深渊侵蚀",
       "effects": [
         {
           "type": "crit_freeze",
@@ -136,12 +163,16 @@
         }
       ],
       "icon_motif": "pas_compass",
-      "action_text": "【遗物】任何暴击均附带 1.1 秒绝对冻结定身（头目强减速），并叠深渊侵蚀。",
-      "spell_kind": "passive"
+      "action_text": "暴击时冻结目标 1.1 秒（Boss 强减速）\n攻击附加 1 层深渊侵蚀",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击时冻结目标 1.1 秒（Boss 强减速）",
+        "攻击附加 1 层深渊侵蚀"
+      ]
     },
     {
       "id": "pas_mercury_vial",
-      "name": "无甲剥离重手套",
+      "name": "陨铁铆钉重手套",
       "rarity": "blue",
       "archetypes": [
         "dot",
@@ -149,8 +180,8 @@
       ],
       "icon": "",
       "glyph": "甲",
-      "flavor": "手背镶着四颗陨铁铆钉，打到要害时自动借出连锁小电弧补刀。",
-      "effect_text": "暴击触发 2 链闪电 + 6% 暴击",
+      "flavor": "手背镶着四颗冰凉陨铁，击中要害时顺手拉出连锁电弧。",
+      "effect_text": "暴击率 +6%\n暴击时在目标附近劈出 2 段闪电链",
       "effects": [
         {
           "type": "crit_lightning",
@@ -162,8 +193,12 @@
         }
       ],
       "icon_motif": "pas_vial",
-      "action_text": "【遗物】打出暴击时自动在目标附近劈出 2 段闪电链；常驻暴击率 +6%。",
-      "spell_kind": "passive"
+      "action_text": "暴击率 +6%\n暴击时在目标附近劈出 2 段闪电链",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击率 +6%",
+        "暴击时在目标附近劈出 2 段闪电链"
+      ]
     },
     {
       "id": "pas_dry_ink",
@@ -175,12 +210,12 @@
       ],
       "icon": "passive_dry_ink_bottle",
       "glyph": "契",
-      "flavor": "泛红的羊皮契书，哪怕已经堕入中度疯狂也依然能一口口咬回来血肉。",
-      "effect_text": "畸变吸血 +4.5% · 每档提速 +7%",
+      "flavor": "泛红的羊皮契书，哪怕堕入疯狂也能一口口咬回失去的血肉。",
+      "effect_text": "畸变 ≥25% 时，额外吸血 +4%\n每提升 1 档畸变，移速与攻速 +7%",
       "effects": [
         {
           "type": "aberration_lifesteal",
-          "value": 0.045
+          "value": 0.04
         },
         {
           "type": "aberration_speed",
@@ -188,12 +223,16 @@
         }
       ],
       "icon_motif": "pas_vial",
-      "action_text": "【遗物】进入 ≥25% 畸变后获 +4.5% 伤害吸血且每升一档攻速移速大涨 7%。",
-      "spell_kind": "passive"
+      "action_text": "畸变 ≥25% 时，额外吸血 +4%\n每提升 1 档畸变，移速与攻速 +7%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "畸变 ≥25% 时，额外吸血 +4%",
+        "每提升 1 档畸变，移速与攻速 +7%"
+      ]
     },
     {
       "id": "pas_chain_binder",
-      "name": "黄铜无面王偶",
+      "name": "无面黄铜小偶",
       "rarity": "purple",
       "archetypes": [
         "chain_echo",
@@ -201,8 +240,8 @@
       ],
       "icon": "",
       "glyph": "偶",
-      "flavor": "一只重得不合理的无面小金人，打死怪掉满地硬币还能再炸出一圈碎屑。",
-      "effect_text": "杀敌 +4 币并炸开 24 范围冲波",
+      "flavor": "一尊沉得反常的无面铜人，每倒下一具尸体便在口袋里作响。",
+      "effect_text": "击杀敌人额外获得 +4 铜币\n敌人死亡时引发 24 伤害尸骸爆破",
       "effects": [
         {
           "type": "on_kill_coins",
@@ -214,8 +253,12 @@
         }
       ],
       "icon_motif": "pas_pipe",
-      "action_text": "【遗物】每击杀一名敌人掉 +4 铜币并从尸骸炸出 24 伤冲击波（清杂兵神物）。",
-      "spell_kind": "passive"
+      "action_text": "击杀敌人额外获得 +4 铜币\n敌人死亡时引发 24 伤害尸骸爆破",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀敌人额外获得 +4 铜币",
+        "敌人死亡时引发 24 伤害尸骸爆破"
+      ]
     },
     {
       "id": "pas_broken_stair",
@@ -227,8 +270,8 @@
       ],
       "icon": "",
       "glyph": "虫",
-      "flavor": "不断贴着敌人骨缝往下咬的肉虫，对暴露强光的敌人更会咬断整排肋骨。",
-      "effect_text": "光区曝露敌暴击 +14% · 暴击削 10 甲",
+      "flavor": "贴着骨缝往下钻的苍白肉虫，光越亮，它咬得越凶。",
+      "effect_text": "对光区「曝露」敌人的暴击率 +14%\n暴击时削减目标 10 点护甲",
       "effects": [
         {
           "type": "exposed_crit_bonus",
@@ -240,8 +283,12 @@
         }
       ],
       "icon_motif": "pas_amulet",
-      "action_text": "【遗物】攻击光区内曝露敌人的暴击率额外 +14%，每次暴击削减 10 点护甲。",
-      "spell_kind": "passive"
+      "action_text": "对光区「曝露」敌人的暴击率 +14%\n暴击时削减目标 10 点护甲",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "对光区「曝露」敌人的暴击率 +14%",
+        "暴击时削减目标 10 点护甲"
+      ]
     },
     {
       "id": "pas_tide_lantern",
@@ -253,8 +300,8 @@
       ],
       "icon": "",
       "glyph": "梭",
-      "flavor": "高速穿梭于星象之间的神秘金梭，几乎令全部武器进入永不停歇的连射狂潮。",
-      "effect_text": "射速 +14% · 槽位增伤 · 杀敌狂奔",
+      "flavor": "穿梭于星象之间的细长金梭，让整条法术链几乎没有停歇间隙。",
+      "effect_text": "施法冷却 -14%\n武器每装 1 格术式，全伤害 +4%\n击杀敌人获得 2.4 秒加速狂潮",
       "effects": [
         {
           "type": "mul_interval",
@@ -270,8 +317,13 @@
         }
       ],
       "icon_motif": "lamp_kerosene",
-      "action_text": "【禁忌遗物】施法冷却 ×0.86、每装 1 格 +4% 伤，击杀即刻激活 2.4 秒加速狂潮。",
-      "spell_kind": "passive"
+      "action_text": "施法冷却 -14%\n武器每装 1 格术式，全伤害 +4%\n击杀敌人获得 2.4 秒加速狂潮",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "施法冷却 -14%",
+        "武器每装 1 格术式，全伤害 +4%",
+        "击杀敌人获得 2.4 秒加速狂潮"
+      ]
     },
     {
       "id": "pas_flesh_ledger",
@@ -283,8 +335,8 @@
       ],
       "icon": "",
       "glyph": "壁",
-      "flavor": "无论翻滚抑或死扛，四周都会像铁幕一样护住调查员并且随时弹开暗箭。",
-      "effect_text": "10 秒护盾 · 翻滚消弹 · 开战 +10 甲",
+      "flavor": "翻滚时四周空气骤然凝实，把迎面而来的暗箭尽数弹开。",
+      "effect_text": "每 10 秒获得 1 层免伤圣盾\n翻滚清除周围敌方弹幕\n开战获得 +10 护甲",
       "effects": [
         {
           "type": "aegis_shield_cd",
@@ -300,19 +352,24 @@
         }
       ],
       "icon_motif": "pas_book",
-      "action_text": "【禁忌遗物】每 10 秒获得 1 次完美免疫护盾、翻滚驱散周围敌弹、开战 +10 护甲。",
-      "spell_kind": "passive"
+      "action_text": "每 10 秒获得 1 层免伤圣盾\n翻滚清除周围敌方弹幕\n开战获得 +10 护甲",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每 10 秒获得 1 层免伤圣盾",
+        "翻滚清除周围敌方弹幕",
+        "开战获得 +10 护甲"
+      ]
     },
     {
       "id": "pas_coin_purse",
-      "name": "发黑碎铜袋",
+      "name": "铜绿碎钱袋",
       "rarity": "white",
       "archetypes": [
         "greed",
         "rapid"
       ],
-      "flavor": "兜底渗出浓浓铜绿味，每放倒一个畸形怪都会从袖口滑出几枚旧钱。",
-      "effect_text": "击杀每个敌人 +2 旧铜币",
+      "flavor": "袋底渗出浓重铜绿味，每放倒一具尸骸袖口都会滑出旧钱。",
+      "effect_text": "击杀敌人额外获得 +2 铜币",
       "effects": [
         {
           "type": "on_kill_coins",
@@ -322,8 +379,11 @@
       "icon": "pas_coin_purse",
       "glyph": "袋",
       "icon_motif": "pas_coin",
-      "action_text": "【遗物】每杀死 1 名敌人额外获得 +2 旧铜币。",
-      "spell_kind": "passive"
+      "action_text": "击杀敌人额外获得 +2 铜币",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀敌人额外获得 +2 铜币"
+      ]
     },
     {
       "id": "pas_cotton_swab_blood",
@@ -333,8 +393,8 @@
         "blood",
         "armor"
       ],
-      "flavor": "暗沉沉的干血块居然还在缓慢搏动，打碎木箱时总能顺手摸出救命草药。",
-      "effect_text": "木箱掉落翻倍 & 生命 +6",
+      "flavor": "暗红血块仍在微微搏动，撬开木箱总能摸出救命药棉。",
+      "effect_text": "生命上限 +6\n打碎木箱掉落血球概率与铜币翻倍",
       "effects": [
         {
           "type": "crate_bonus",
@@ -348,8 +408,12 @@
       "icon": "pas_cotton_swab_blood",
       "glyph": "棉",
       "icon_motif": "pas_gauze",
-      "action_text": "【遗物】打碎场内木箱更高概率爆血球与翻倍铜币；生命上限 +6。",
-      "spell_kind": "passive"
+      "action_text": "生命上限 +6\n打碎木箱掉落血球概率与铜币翻倍",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "生命上限 +6",
+        "打碎木箱掉落血球概率与铜币翻倍"
+      ]
     },
     {
       "id": "pas_salt_flake",
@@ -359,8 +423,8 @@
         "corrupt",
         "dot"
       ],
-      "flavor": "抓在手里咸得发苦，能让你每次施法都在猎物皮肉里种下一丝黑色腐潮。",
-      "effect_text": "攻击额外叠 1 层深渊侵蚀",
+      "flavor": "握在手里咸得发苦，每次开火都在猎物皮肉里种下腐潮。",
+      "effect_text": "攻击命中额外叠加 1 层【深渊侵蚀】（满 12 层爆发真伤）",
       "effects": [
         {
           "type": "apply_corrupt",
@@ -370,19 +434,22 @@
       "icon": "pas_salt_flake",
       "glyph": "鳞",
       "icon_motif": "pas_salt",
-      "action_text": "【遗物】每次弹道命中额外叠加 1 层【深渊侵蚀】（满 12 层爆真伤）。",
-      "spell_kind": "passive"
+      "action_text": "攻击命中额外叠加 1 层【深渊侵蚀】（满 12 层爆发真伤）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "攻击命中额外叠加 1 层【深渊侵蚀】（满 12 层爆发真伤）"
+      ]
     },
     {
       "id": "pas_steel_pick",
-      "name": "细钢取骨探针",
+      "name": "验尸官取骨探针",
       "rarity": "white",
       "archetypes": [
         "shred",
         "crit"
       ],
-      "flavor": "验尸官塞在皮靴侧面的细铁棍，专挑眼球或关节打。",
-      "effect_text": "暴击率 +4% · 暴击削 5 甲",
+      "flavor": "验尸官插在皮靴侧面的细铁棍，专挑眼球或骨缝下手。",
+      "effect_text": "暴击率 +4%\n暴击时削减目标 5 点护甲",
       "effects": [
         {
           "type": "add_crit",
@@ -396,8 +463,12 @@
       "icon": "pas_steel_pick",
       "glyph": "针",
       "icon_motif": "pas_key",
-      "action_text": "【遗物】暴击率 +4%，打出暴击时削减敌人 5 点护甲。",
-      "spell_kind": "passive"
+      "action_text": "暴击率 +4%\n暴击时削减目标 5 点护甲",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击率 +4%",
+        "暴击时削减目标 5 点护甲"
+      ]
     },
     {
       "id": "pas_thistle_brooch",
@@ -407,8 +478,8 @@
         "thorns",
         "armor"
       ],
-      "flavor": "尖刺朝里扎着一片亚麻垫，刚迈入走廊就替你撑起一层薄薄防线。",
-      "effect_text": "进战 +5 护甲 · 移速 +6%",
+      "flavor": "尖刺朝里别着亚麻垫，刚迈入走廊便替你撑起薄薄防线。",
+      "effect_text": "每场战斗开始获得 +5 护甲\n移动速度 +6%",
       "effects": [
         {
           "type": "room_start_shield",
@@ -422,19 +493,23 @@
       "icon": "pas_thistle_brooch",
       "glyph": "蓟",
       "icon_motif": "pas_ring",
-      "action_text": "【遗物】每场战斗开局获得 5 点护甲，并永久提升 6% 移动速度。",
-      "spell_kind": "passive"
+      "action_text": "每场战斗开始获得 +5 护甲\n移动速度 +6%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每场战斗开始获得 +5 护甲",
+        "移动速度 +6%"
+      ]
     },
     {
       "id": "pas_corrupt_talcum",
-      "name": "算盘鬼手铜环",
+      "name": "鬼手黄铜指环",
       "rarity": "green",
       "archetypes": [
         "corrupt",
         "detonate"
       ],
-      "flavor": "挂在拇指上咔哒作响的小戒指，兜里的铜钱越堆越多，人打起来越狠。",
-      "effect_text": "击杀 +3 铜币 · 存款增伤",
+      "flavor": "套在拇指上咔哒作响的旧环，兜里钱越多，下手越重。",
+      "effect_text": "击杀敌人额外获得 +3 铜币\n每持有 35 铜币，全伤害 +4%",
       "effects": [
         {
           "type": "on_kill_coins",
@@ -448,19 +523,23 @@
       "icon": "pas_corrupt_talcum",
       "glyph": "环",
       "icon_motif": "pas_salt",
-      "action_text": "【遗物】杀敌额外 +3 铜币，且身上每有 35 旧铜币全伤提高 4%。",
-      "spell_kind": "passive"
+      "action_text": "击杀敌人额外获得 +3 铜币\n每持有 35 铜币，全伤害 +4%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀敌人额外获得 +3 铜币",
+        "每持有 35 铜币，全伤害 +4%"
+      ]
     },
     {
       "id": "pas_sunder_chisel",
-      "name": "暗红止血亚麻带",
+      "name": "渗血止血亚麻带",
       "rarity": "green",
       "archetypes": [
         "shred",
         "execute"
       ],
-      "flavor": "一旦陷入疯狂状态，缠在绷带下的血管就会倒吸猎物的暖血。",
-      "effect_text": "常规吸血 2% · 畸变 ≥25% 时再 +3%",
+      "flavor": "一旦陷入躁动，缠在绷带下的血管便开始倒吸猎物暖血。",
+      "effect_text": "攻击吸血 +2%\n畸变 ≥25% 时，额外吸血 +3%（共 5%）",
       "effects": [
         {
           "type": "aberration_lifesteal",
@@ -474,19 +553,23 @@
       "icon": "pas_sunder_chisel",
       "glyph": "带",
       "icon_motif": "pas_key",
-      "action_text": "【遗物】击中回复 2% 生命；处于 25% 及以上畸变躁动时额外获得 3% 吸血！",
-      "spell_kind": "passive"
+      "action_text": "攻击吸血 +2%\n畸变 ≥25% 时，额外吸血 +3%（共 5%）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "攻击吸血 +2%",
+        "畸变 ≥25% 时，额外吸血 +3%（共 5%）"
+      ]
     },
     {
       "id": "pas_spined_pauldrons",
-      "name": "黑潮滑石粉末",
+      "name": "黑潮滑石灰粉",
       "rarity": "green",
       "archetypes": [
         "thorns",
         "armor"
       ],
-      "flavor": "扑在枪柄上的滑石灰，每次杀敌都有几成机会从残骸里滚出红血球。",
-      "effect_text": "22% 杀敌爆血球 + 叠侵蚀",
+      "flavor": "扑在枪柄上的潮湿灰粉，总能从怪物残骸里逼出猩红血珠。",
+      "effect_text": "击杀敌人有 22% 概率掉落血球（回复 5 生命）\n攻击附加 1 层深渊侵蚀",
       "effects": [
         {
           "type": "on_kill_blood_orb",
@@ -500,19 +583,23 @@
       "icon": "pas_spined_pauldrons",
       "glyph": "粉",
       "icon_motif": "pas_crown",
-      "action_text": "【遗物】击杀敌人时有 22% 概率掉落回复 5 血的猩红血球，并附加侵蚀。",
-      "spell_kind": "passive"
+      "action_text": "击杀敌人有 22% 概率掉落血球（回复 5 生命）\n攻击附加 1 层深渊侵蚀",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀敌人有 22% 概率掉落血球（回复 5 生命）",
+        "攻击附加 1 层深渊侵蚀"
+      ]
     },
     {
       "id": "pas_ritual_wax_tablet",
-      "name": "破甲青铜短凿",
+      "name": "引雷青铜短凿",
       "rarity": "green",
       "archetypes": [
         "ritual",
         "chain_echo"
       ],
-      "flavor": "一击砸歪卫兵盾牌的厚铁凿，每开满 4 枪还会劈出一串小闪电。",
-      "effect_text": "每 4 发引 2 道落雷 +2 伤",
+      "flavor": "砸歪过卫兵盾牌的厚铁凿，连开四枪便劈出一串电花。",
+      "effect_text": "全伤害 +2\n每主动施法 4 次，对附近 2 名敌人降下 18 伤害闪电链",
       "effects": [
         {
           "type": "every_n_cast_lightning",
@@ -527,19 +614,23 @@
       "icon": "pas_ritual_wax_tablet",
       "glyph": "凿",
       "icon_motif": "pas_book",
-      "action_text": "【遗物】每主动施法 4 次自动对附近 2 名敌人降下 18 伤害闪电链；伤害 +2。",
-      "spell_kind": "passive"
+      "action_text": "全伤害 +2\n每主动施法 4 次，对附近 2 名敌人降下 18 伤害闪电链",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "全伤害 +2",
+        "每主动施法 4 次，对附近 2 名敌人降下 18 伤害闪电链"
+      ]
     },
     {
       "id": "pas_bell_string",
-      "name": "异虫倒刺肩垫",
+      "name": "倒刺甲片护肩",
       "rarity": "green",
       "archetypes": [
         "control",
         "armor"
       ],
-      "flavor": "长满细碎白甲片的护肩，翻滚脱身时会在原地留下一颗延迟引爆的暗雷。",
-      "effect_text": "翻滚留延时爆雷(24伤) + 4 甲",
+      "flavor": "缀满碎白甲片的护肩，脱身时顺手在身后埋下暗雷。",
+      "effect_text": "每场战斗开始获得 +4 护甲\n翻滚在原地留下延时爆雷（0.65 秒后造成 24 伤害）",
       "effects": [
         {
           "type": "dash_bomb",
@@ -553,19 +644,23 @@
       "icon": "pas_bell_string",
       "glyph": "刺",
       "icon_motif": "pas_pipe",
-      "action_text": "【遗物】每次翻滚在原位留下一枚 0.65 秒后炸开的血肉震荡雷（24 伤害），开战 +4 护甲。",
-      "spell_kind": "passive"
+      "action_text": "每场战斗开始获得 +4 护甲\n翻滚在原地留下延时爆雷（0.65 秒后造成 24 伤害）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每场战斗开始获得 +4 护甲",
+        "翻滚在原地留下延时爆雷（0.65 秒后造成 24 伤害）"
+      ]
     },
     {
       "id": "pas_salvo_belt",
-      "name": "双面蜡刻光仪",
+      "name": "秘仪蜡刻光盘",
       "rarity": "green",
       "archetypes": [
         "salvo",
         "burst"
       ],
-      "flavor": "刻着繁杂同心圆的秘仪蜡板，让每道发光弹幕都在地面铺开更大更久的光区。",
-      "effect_text": "法术光区半径 +25% · 残留 +1.0 秒",
+      "flavor": "刻满同心圆的秘仪蜡板，让每道微光都在地面铺得更远。",
+      "effect_text": "所有法术光区半径 +25%\n光区持续时间 +1.0 秒",
       "effects": [
         {
           "type": "light_zone_radius_mul",
@@ -579,19 +674,23 @@
       "icon": "pas_salvo_belt",
       "glyph": "蜡",
       "icon_motif": "pas_pipe",
-      "action_text": "【遗物】所有法术与造物留下的照明光区半径 ×1.25，光区持续时间延长 1.0 秒。",
-      "spell_kind": "passive"
+      "action_text": "所有法术光区半径 +25%\n光区持续时间 +1.0 秒",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "所有法术光区半径 +25%",
+        "光区持续时间 +1.0 秒"
+      ]
     },
     {
       "id": "pas_plague_vial",
-      "name": "冥渊摇铃丝线",
+      "name": "冥渊丝线铜铃",
       "rarity": "green",
       "archetypes": [
         "dot",
         "detonate"
       ],
-      "flavor": "每到危急时刻这根线就自己震动，挨打的瞬间会把周围怪物拖进时间泥淖。",
-      "effect_text": "受伤时全场怪物减速 65%（1.8秒）",
+      "flavor": "危急关头丝线自行绷紧，挨打瞬间将周围拖入时间泥淖。",
+      "effect_text": "受到生命伤害时，全场敌人减速 65%（持续 1.8 秒，6 秒冷却）",
       "effects": [
         {
           "type": "on_hurt_time_slow",
@@ -601,8 +700,11 @@
       "icon": "pas_plague_vial",
       "glyph": "线",
       "icon_motif": "pas_bile",
-      "action_text": "【遗物】受到实伤时冻结周围敌方时间流 1.8 秒（降速 65%，6 秒冷却）。",
-      "spell_kind": "passive"
+      "action_text": "受到生命伤害时，全场敌人减速 65%（持续 1.8 秒，6 秒冷却）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "受到生命伤害时，全场敌人减速 65%（持续 1.8 秒，6 秒冷却）"
+      ]
     },
     {
       "id": "pas_greed_goblet",
@@ -612,8 +714,8 @@
         "greed",
         "burst"
       ],
-      "flavor": "把每一块碎石和星轨串成一体的天球仪，每次挥出造物群数量都能再多挤出一只。",
-      "effect_text": "造物上限 +1 · 光区暴击 +8%",
+      "flavor": "串起星轨与碎石的天球仪，让狭小走廊也能多挤出一只造物。",
+      "effect_text": "造物同场上限 +1\n对光区「曝露」敌人的暴击率 +8%",
       "effects": [
         {
           "type": "summon_cap_plus",
@@ -627,19 +729,23 @@
       "icon": "pas_greed_goblet",
       "glyph": "仪",
       "icon_motif": "pas_coin",
-      "action_text": "【遗物】所有召唤造物同场数量上限 +1，攻击处于光区曝露中的敌人暴击率 +8%。",
-      "spell_kind": "passive"
+      "action_text": "造物同场上限 +1\n对光区「曝露」敌人的暴击率 +8%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "造物同场上限 +1",
+        "对光区「曝露」敌人的暴击率 +8%"
+      ]
     },
     {
       "id": "pas_blood_transfusion",
-      "name": "古神沉眠编钟片",
+      "name": "沉眠青铜编钟片",
       "rarity": "blue",
       "archetypes": [
         "blood",
         "execute"
       ],
-      "flavor": "当它每隔十多秒自己亮起蓝色圆环时，整发砸在脸上的重击都能全数化解！",
-      "effect_text": "每 15 秒获可完全挡掉 1 次伤害的护盾",
+      "flavor": "每隔十余秒自行亮起的蓝环，能替你硬吃下砸在脸上的一击。",
+      "effect_text": "每 15 秒获得 1 层圣盾，完全抵消下一次受到的伤害",
       "effects": [
         {
           "type": "aegis_shield_cd",
@@ -649,19 +755,22 @@
       "icon": "pas_blood_transfusion",
       "glyph": "钟",
       "icon_motif": "pas_gauze",
-      "action_text": "【遗物 · 圣盾】获得周期性蓝银护佑环，能完完全全抵消一次命中伤害，破碎后 15 秒自动重聚。",
-      "spell_kind": "passive"
+      "action_text": "每 15 秒获得 1 层圣盾，完全抵消下一次受到的伤害",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每 15 秒获得 1 层圣盾，完全抵消下一次受到的伤害"
+      ]
     },
     {
       "id": "pas_abyss_inkwell",
-      "name": "夜巡探长羊绒长衫",
+      "name": "夜巡探长羊绒衫",
       "rarity": "blue",
       "archetypes": [
         "corrupt",
         "ritual"
       ],
-      "flavor": "哪怕翻滚时也能从兜里蹿出两串青蓝电花替你阻挡追兵。",
-      "effect_text": "翻滚降下 2 道追雷 · 冷却 -15%",
+      "flavor": "哪怕狼狈翻滚，大衣兜里也会蹿出两串青蓝电花拦住追兵。",
+      "effect_text": "翻滚冷却 -15%\n翻滚瞬间对附近 2 名敌人降下 20 伤害雷击",
       "effects": [
         {
           "type": "dash_lightning",
@@ -675,19 +784,23 @@
       "icon": "pas_abyss_inkwell",
       "glyph": "衣",
       "icon_motif": "pas_vial",
-      "action_text": "【遗物】翻滚冲刺瞬间对周边 2 名敌人降下 20 伤害雷击，翻滚冷却 -15%。",
-      "spell_kind": "passive"
+      "action_text": "翻滚冷却 -15%\n翻滚瞬间对附近 2 名敌人降下 20 伤害雷击",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "翻滚冷却 -15%",
+        "翻滚瞬间对附近 2 名敌人降下 20 伤害雷击"
+      ]
     },
     {
       "id": "pas_iron_maiden_clasp",
-      "name": "旧港地下灯图",
+      "name": "旧港地下水道图",
       "rarity": "blue",
       "archetypes": [
         "thorns",
         "armor"
       ],
-      "flavor": "顺着地下暗河越往下走，越懂得如何拆穿怪物外壳上的破绽。",
-      "effect_text": "每深 1 层全伤 +7% · 光区半径 +20%",
+      "flavor": "顺着地下暗河越走越深，你越清楚该把光照在什么破绽上。",
+      "effect_text": "每深入 1 层，全伤害 +7%\n所有法术光区半径 +20%",
       "effects": [
         {
           "type": "floor_scaling_bonus",
@@ -701,8 +814,12 @@
       "icon": "pas_iron_maiden_clasp",
       "glyph": "图",
       "icon_motif": "pas_ring",
-      "action_text": "【遗物】每深入一层伤害额外 +7%，且所有法术光区半径放大 20%。",
-      "spell_kind": "passive"
+      "action_text": "每深入 1 层，全伤害 +7%\n所有法术光区半径 +20%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每深入 1 层，全伤害 +7%",
+        "所有法术光区半径 +20%"
+      ]
     },
     {
       "id": "pas_fusion_astrolabe",
@@ -712,8 +829,8 @@
         "ritual",
         "chain_echo"
       ],
-      "flavor": "每当你按了三次扳机，耳边就会听见低沉海潮替你吹散躁动。",
-      "effect_text": "每 3 发自动泄压 -4.5% 畸变",
+      "flavor": "每扣三次扳机，耳边便传来低沉海潮替你吹散躁动。",
+      "effect_text": "施法冷却 -6%\n每主动施法 3 次，畸变 -4.5%",
       "effects": [
         {
           "type": "every_n_cast_vent",
@@ -728,8 +845,12 @@
       "icon": "pas_fusion_astrolabe",
       "glyph": "听",
       "icon_motif": "pas_compass",
-      "action_text": "【遗物】每主动施法 3 次自动清减 4.5% 畸变值，施法冷却 -6%。",
-      "spell_kind": "passive"
+      "action_text": "施法冷却 -6%\n每主动施法 3 次，畸变 -4.5%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "施法冷却 -6%",
+        "每主动施法 3 次，畸变 -4.5%"
+      ]
     },
     {
       "id": "pas_ambush_coat",
@@ -739,8 +860,8 @@
         "burst",
         "execute"
       ],
-      "flavor": "指针打着旋儿不肯停下，不过每清完 4 发总会替你朝四周放一圈火焰震波。",
-      "effect_text": "每 4 发引爆周身 130 范围震波",
+      "flavor": "指针打着旋儿停不下来，但每四发总会向外荡出一圈热浪。",
+      "effect_text": "每主动施法 4 次，在周身引发 130 范围震波（22 伤害）",
       "effects": [
         {
           "type": "every_n_cast_nova",
@@ -751,8 +872,11 @@
       "icon": "pas_ambush_coat",
       "glyph": "罗",
       "icon_motif": "pas_amulet",
-      "action_text": "【遗物】每主动开火第 4 次在角色周围炸开 130 半径热浪冲击（22 伤害）。",
-      "spell_kind": "passive"
+      "action_text": "每主动施法 4 次，在周身引发 130 范围震波（22 伤害）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每主动施法 4 次，在周身引发 130 范围震波（22 伤害）"
+      ]
     },
     {
       "id": "pas_mirror_calibrator",
@@ -762,8 +886,8 @@
         "crit",
         "salvo"
       ],
-      "flavor": "哪怕造物在混乱中爆碎或耗尽，死前也会炸出狠毒的复仇碎片。",
-      "effect_text": "造物消亡/阵亡时炸伤周围 26 血",
+      "flavor": "造物在混战中碎裂的瞬间，玻璃管里的水银会替它们炸出复仇碎片。",
+      "effect_text": "造物阵亡或消散时，引发 82 范围爆破（26 伤害）\n暴击获得 +2 护甲",
       "effects": [
         {
           "type": "summon_death_bomb",
@@ -777,19 +901,23 @@
       "icon": "pas_mirror_calibrator",
       "glyph": "汞",
       "icon_motif": "pas_glasses",
-      "action_text": "【遗物】召唤造物阵亡时原地炸开 82 半径冲击波（26 伤害）；暴击获 +2 护甲。",
-      "spell_kind": "passive"
+      "action_text": "造物阵亡或消散时，引发 82 范围爆破（26 伤害）\n暴击获得 +2 护甲",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "造物阵亡或消散时，引发 82 范围爆破（26 伤害）",
+        "暴击获得 +2 护甲"
+      ]
     },
     {
       "id": "pas_crimson_contract",
-      "name": "拉莱耶三语石碑",
+      "name": "沉城三语石碑",
       "rarity": "purple",
       "archetypes": [
         "blood",
         "burst"
       ],
-      "flavor": "三段看不出属于人类哪支谱系的象形铭文，全能加强你的法术链上限与仪式力。",
-      "effect_text": "全局伤 ×1.08 · 造物上限 +1",
+      "flavor": "三段不属于人类谱系的象形铭文，无声拔高整条仪式的威能。",
+      "effect_text": "全伤害 +8%（乘算）\n造物同场上限 +1",
       "effects": [
         {
           "type": "mul_damage",
@@ -803,19 +931,23 @@
       "icon": "pas_crimson_contract",
       "glyph": "碑",
       "icon_motif": "pas_book",
-      "action_text": "【遗物】全局伤害乘以 ×1.08，同时召唤造物同场上限 +1。",
-      "spell_kind": "passive"
+      "action_text": "全伤害 +8%（乘算）\n造物同场上限 +1",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "全伤害 +8%（乘算）",
+        "造物同场上限 +1"
+      ]
     },
     {
       "id": "pas_thorns_relic_crown",
-      "name": "冰川封印吊坠",
+      "name": "冰川封印银坠",
       "rarity": "purple",
       "archetypes": [
         "thorns",
         "armor"
       ],
-      "flavor": "摸上去能让指尖起白霜的银坠，暴击会引动冰封与时间流放。",
-      "effect_text": "暴击冻结 1.4 秒 · 受伤减速 2 秒",
+      "flavor": "贴在指尖便结出白霜的银坠，挨打瞬间连时间都跟着凝滞。",
+      "effect_text": "暴击时冻结目标 1.4 秒\n受到生命伤害时，全场敌人减速 65%（持续 2 秒）",
       "effects": [
         {
           "type": "crit_freeze",
@@ -829,8 +961,12 @@
       "icon": "pas_thorns_relic_crown",
       "glyph": "冻",
       "icon_motif": "pas_crown",
-      "action_text": "【遗物】所有暴击冻结目标 1.4 秒，挨打后令全场怪物时间放缓 2 秒。",
-      "spell_kind": "passive"
+      "action_text": "暴击时冻结目标 1.4 秒\n受到生命伤害时，全场敌人减速 65%（持续 2 秒）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击时冻结目标 1.4 秒",
+        "受到生命伤害时，全场敌人减速 65%（持续 2 秒）"
+      ]
     },
     {
       "id": "pas_execution_monocle",
@@ -840,8 +976,8 @@
         "crit",
         "execute"
       ],
-      "flavor": "踩碎的扭曲阶梯石块，翻滚后还能召唤两道雷链且大减冷却。",
-      "effect_text": "深层增伤 · 翻滚降 3 雷 · CD -20%",
+      "flavor": "踩碎的扭曲阶梯石块，每次翻滚都会扯出三道惨白雷链。",
+      "effect_text": "每深入 1 层，全伤害 +7%\n翻滚冷却 -20%\n翻滚劈出 3 段闪电链",
       "effects": [
         {
           "type": "floor_scaling_bonus",
@@ -859,19 +995,24 @@
       "icon": "pas_execution_monocle",
       "glyph": "阶",
       "icon_motif": "pas_monocle",
-      "action_text": "【遗物】每深一层伤 +7%；翻滚劈 3 链闪电并减 20% 翻滚冷却。",
-      "spell_kind": "passive"
+      "action_text": "每深入 1 层，全伤害 +7%\n翻滚冷却 -20%\n翻滚劈出 3 段闪电链",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每深入 1 层，全伤害 +7%",
+        "翻滚冷却 -20%",
+        "翻滚劈出 3 段闪电链"
+      ]
     },
     {
       "id": "pas_living_bile_heart",
-      "name": "黑水银折影魔镜",
+      "name": "黑水银折影镜",
       "rarity": "purple",
       "archetypes": [
         "dot",
         "detonate"
       ],
-      "flavor": "照出背后黑影的危险银镜，无论是暴击降雷还是卸压都得心应手。",
-      "effect_text": "暴击劈 2 雷 + 泄 3% 畸变 + 暴伤",
+      "flavor": "照出背后黑影的危险银镜，每次暴击都能顺手卸去一丝躁动。",
+      "effect_text": "暴击伤害 +0.30×\n暴击时劈出 2 段闪电链，并使畸变 -3%",
       "effects": [
         {
           "type": "crit_lightning",
@@ -889,8 +1030,12 @@
       "icon": "pas_living_bile_heart",
       "glyph": "魔",
       "icon_motif": "pas_bile",
-      "action_text": "【遗物】每次暴击瞬间劈出 2 段链雷并卸除 3% 畸变，暴伤倍率 +0.30×。",
-      "spell_kind": "passive"
+      "action_text": "暴击伤害 +0.30×\n暴击时劈出 2 段闪电链，并使畸变 -3%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击伤害 +0.30×",
+        "暴击时劈出 2 段闪电链，并使畸变 -3%"
+      ]
     },
     {
       "id": "pas_blood_chalice_king",
@@ -900,8 +1045,8 @@
         "blood",
         "armor"
       ],
-      "flavor": "法术光区之下再无完整护甲，一切在光斑下暴露的怪物都将脆如薄纸。",
-      "effect_text": "光区敌伤 +25% · 光区暴击 +12% · 暴击削 12 甲",
+      "flavor": "法术光斑之下再无完整护甲，被照亮的躯壳脆如薄纸。",
+      "effect_text": "光区「曝露」敌人承受伤害 +25%\n对光区敌人暴击率 +12%\n暴击削减 12 点护甲",
       "effects": [
         {
           "type": "exposed_bonus",
@@ -919,19 +1064,24 @@
       "icon": "pas_blood_chalice_king",
       "glyph": "星",
       "icon_motif": "pas_gauze",
-      "action_text": "【禁忌遗物】法术光区内敌人额外承受 +25% 伤害、对其暴击率 +12% 且暴击必破 12 甲。",
-      "spell_kind": "passive"
+      "action_text": "光区「曝露」敌人承受伤害 +25%\n对光区敌人暴击率 +12%\n暴击削减 12 点护甲",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "光区「曝露」敌人承受伤害 +25%",
+        "对光区敌人暴击率 +12%",
+        "暴击削减 12 点护甲"
+      ]
     },
     {
       "id": "pas_merchant_of_abyss",
-      "name": "大光域克图格亚印",
+      "name": "坠井星彩残片",
       "rarity": "orange",
       "archetypes": [
         "greed",
         "salvo"
       ],
-      "flavor": "刻满克图格亚耀斑符文的印章，能让所有弹幕与造物铺开炽烈的致盲光域。",
-      "effect_text": "光区半径 +35% · 持续 +1.5 秒 · 强光致盲减速 20%",
+      "flavor": "阿卡姆西郊枯井里渗出的奇异微粒，发出的颜色不在人类光谱里。",
+      "effect_text": "所有法术光区半径 +35%，持续 +1.5 秒\n光区内敌人致盲减速 20%",
       "effects": [
         {
           "type": "light_zone_radius_mul",
@@ -949,19 +1099,23 @@
       "icon": "pas_merchant_of_abyss",
       "glyph": "玺",
       "icon_motif": "pas_coin",
-      "action_text": "【禁忌遗物】所有法术光区半径 ×1.35、残留 +1.5 秒，并使处于光区内敌人强光致盲（移速与行动延缓 20%）。",
-      "spell_kind": "passive"
+      "action_text": "所有法术光区半径 +35%，持续 +1.5 秒\n光区内敌人致盲减速 20%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "所有法术光区半径 +35%，持续 +1.5 秒",
+        "光区内敌人致盲减速 20%"
+      ]
     },
     {
       "id": "pas_tenfold_loom_shuttle",
-      "name": "渊底疫毒耀光腺体",
+      "name": "渊底耀光疫腺",
       "rarity": "orange",
       "archetypes": [
         "chain_echo",
         "salvo"
       ],
-      "flavor": "越是耀眼明亮的法术光域，它的疫毒就越沸腾——只要把怪物照出来，毒蚀就能瞬间咬穿甲壳。",
-      "effect_text": "光区敌伤 +22% · 持续伤 +5.5/秒 · 清房回 10 血",
+      "flavor": "光照越亮，腺体里的疫毒越沸腾，照出怪物的瞬间便咬穿甲壳。",
+      "effect_text": "光区「曝露」敌人承受伤害 +22%\n持续毒灼伤害 +5.5/秒\n清房回复 10 点生命",
       "effects": [
         {
           "type": "exposed_bonus",
@@ -979,19 +1133,24 @@
       "icon": "pas_tenfold_loom_shuttle",
       "glyph": "毒",
       "icon_motif": "pas_compass",
-      "action_text": "【禁忌遗物】处于法术光区内敌人承受 +22% 伤害，全攻击持续毒灼 +5.5/秒，每次清房回复 10 点生命。",
-      "spell_kind": "passive"
+      "action_text": "光区「曝露」敌人承受伤害 +22%\n持续毒灼伤害 +5.5/秒\n清房回复 10 点生命",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "光区「曝露」敌人承受伤害 +22%",
+        "持续毒灼伤害 +5.5/秒",
+        "清房回复 10 点生命"
+      ]
     },
     {
       "id": "pas_eternal_bastion",
-      "name": "奈亚异面神龛偶",
+      "name": "千面异形神龛偶",
       "rarity": "orange",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "专替多流派探索者准备的强力神偶：爆击即降落雷，翻滚亦随处留炸弹。",
-      "effect_text": "暴击劈双雷 · 翻滚留雷 · 挨打爆波",
+      "flavor": "三面刻着不同笑容的黑木偶，无论进攻还是挨打都在替你还手。",
+      "effect_text": "暴击时劈出 2 段闪电链\n翻滚留下 32 伤害延时爆雷\n受伤时向四周释放 34 伤害反震波",
       "effects": [
         {
           "type": "crit_lightning",
@@ -1009,19 +1168,24 @@
       "icon": "pas_eternal_bastion",
       "glyph": "神",
       "icon_motif": "pas_crown",
-      "action_text": "【禁忌遗物】集暴击降雷(2段)、翻滚布爆雷(32伤)、受击反震(34伤)于一体的三联动遗物！",
-      "spell_kind": "passive"
+      "action_text": "暴击时劈出 2 段闪电链\n翻滚留下 32 伤害延时爆雷\n受伤时向四周释放 34 伤害反震波",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击时劈出 2 段闪电链",
+        "翻滚留下 32 伤害延时爆雷",
+        "受伤时向四周释放 34 伤害反震波"
+      ]
     },
     {
       "id": "pas_temporal_pendulum",
-      "name": "夜魇翻滚幽影甲",
+      "name": "夜魇幽影风衣",
       "rarity": "orange",
       "archetypes": [
         "control",
         "rapid"
       ],
-      "flavor": "穿上它以后翻滚既迅速又暴烈，每一下贴身闪现都伴随着雷击和爆破。",
-      "effect_text": "翻滚 CD -28% · 翻滚降 3 雷 · 移速 +15%",
+      "flavor": "披上它后脚步轻得像无面夜魇，每次闪身都带着雷声。",
+      "effect_text": "翻滚冷却 -28%\n移动速度 +15%\n翻滚向附近 3 名敌人劈落闪电",
       "effects": [
         {
           "type": "dash_cd_mul",
@@ -1039,8 +1203,13 @@
       "icon": "pas_temporal_pendulum",
       "glyph": "影",
       "icon_motif": "pas_watch",
-      "action_text": "【禁忌遗物】翻滚冷却缩减 28%、冲刺向周围 3 名敌人劈落闪电并永久加 15% 跑速。",
-      "spell_kind": "passive"
+      "action_text": "翻滚冷却 -28%\n移动速度 +15%\n翻滚向附近 3 名敌人劈落闪电",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "翻滚冷却 -28%",
+        "移动速度 +15%",
+        "翻滚向附近 3 名敌人劈落闪电"
+      ]
     },
     {
       "id": "pas_sunder_star_shard",
@@ -1050,8 +1219,8 @@
         "shred",
         "execute"
       ],
-      "flavor": "不仅能把召唤物军团堆高一倍，它们战死的一瞬间更是满屋子爆炸。",
-      "effect_text": "造物上限 +2 · 死爆 36 · 高畸变加速",
+      "flavor": "打开禁阁地下室的铜钥匙，让成群造物战死时化作满屋轰鸣。",
+      "effect_text": "造物同场上限 +2\n造物阵亡引发 36 伤害爆破\n每提升 1 档畸变，移速 +7%",
       "effects": [
         {
           "type": "summon_cap_plus",
@@ -1069,19 +1238,24 @@
       "icon": "pas_sunder_star_shard",
       "glyph": "钥",
       "icon_motif": "pas_key",
-      "action_text": "【禁忌遗物】同场造物上限 +2、造物死爆 36 范围伤害，高畸变状态下越战越快！",
-      "spell_kind": "passive"
+      "action_text": "造物同场上限 +2\n造物阵亡引发 36 伤害爆破\n每提升 1 档畸变，移速 +7%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "造物同场上限 +2",
+        "造物阵亡引发 36 伤害爆破",
+        "每提升 1 档畸变，移速 +7%"
+      ]
     },
     {
       "id": "pas_outer_truth_shard",
-      "name": "哈斯塔星库总密钥",
+      "name": "卡尔克萨旧金钥",
       "rarity": "red",
       "archetypes": [
         "corrupt",
         "chain_echo"
       ],
-      "flavor": "打开那座没有门的黄色库房后，满屋金钱与尸体爆炸简直像一场金黄狂欢。",
-      "effect_text": "红阶：杀敌 +8 币并爆炸 · 存款增伤 · 商店 8 折",
+      "flavor": "沾着哈利湖黑泥的古旧金钥，没人见过锁孔，但每死一怪口袋就沉一分。",
+      "effect_text": "击杀额外掉 8 铜币，并引发 34 伤害尸骸爆破\n异界商店全场 8 折\n持有铜币越多，全伤害越高",
       "effects": [
         {
           "type": "on_kill_coins",
@@ -1103,19 +1277,24 @@
       "icon": "pas_outer_truth_shard",
       "glyph": "星",
       "icon_motif": "pas_eye",
-      "action_text": "【不可名状】杀敌爆掉 8 铜币并炸出 34 伤冲击、商店全品 8 折、存钱越多全伤越高！",
-      "spell_kind": "passive"
+      "action_text": "击杀额外掉 8 铜币，并引发 34 伤害尸骸爆破\n异界商店全场 8 折\n持有铜币越多，全伤害越高",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀额外掉 8 铜币，并引发 34 伤害尸骸爆破",
+        "异界商店全场 8 折",
+        "持有铜币越多，全伤害越高"
+      ]
     },
     {
       "id": "pas_immortal_blood_core",
-      "name": "外域古神天幕之盾",
+      "name": "无星天幕之盾",
       "rarity": "red",
       "archetypes": [
         "blood",
         "burst"
       ],
-      "flavor": "再狂暴的弹雨砸上来也得先问过那层隐形的时空薄膜。",
-      "effect_text": "红阶：每 8 秒抵消 1 击 · 开战 +16 甲 · 翻滚消弹",
+      "flavor": "一层看不见的冰冷薄膜，再密集的弹雨砸上来也会突然静止。",
+      "effect_text": "每 8 秒获得 1 层免伤圣盾\n翻滚清除周围敌方弹幕\n开战 +16 护甲，受伤全场减速 2.4 秒",
       "effects": [
         {
           "type": "aegis_shield_cd",
@@ -1137,19 +1316,24 @@
       "icon": "pas_immortal_blood_core",
       "glyph": "幕",
       "icon_motif": "pas_flesh_heart",
-      "action_text": "【不可名状】每隔 8 秒自动获得一次完美护佑盾、翻滚全清周围子弹、开战 +16 护甲且受伤强缓敌时间！",
-      "spell_kind": "passive"
+      "action_text": "每 8 秒获得 1 层免伤圣盾\n翻滚清除周围敌方弹幕\n开战 +16 护甲，受伤全场减速 2.4 秒",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "每 8 秒获得 1 层免伤圣盾",
+        "翻滚清除周围敌方弹幕",
+        "开战 +16 护甲，受伤全场减速 2.4 秒"
+      ]
     },
     {
       "id": "pas_vault_of_stars",
-      "name": "犹格终焉贯通之眼",
+      "name": "犹格贯通之眼",
       "rarity": "red",
       "archetypes": [
         "greed",
         "ritual"
       ],
-      "flavor": "一只看穿了时间线前端与后端的红色眼球：暴击时冻结、落雷与泄压齐发。",
-      "effect_text": "红阶：暴击 +16% · 暴伤 +0.45× · 暴击引3雷并冰冻",
+      "flavor": "看穿时间线前端与后端的赤红眼球，凝视落处冰霜与雷鸣齐发。",
+      "effect_text": "暴击率 +16%，暴伤 +0.45×\n暴击降下 3 段闪电并冻结目标 1.5 秒\n暴击时畸变 -2%",
       "effects": [
         {
           "type": "add_crit",
@@ -1166,24 +1350,33 @@
         {
           "type": "crit_freeze",
           "value": 1.5
+        },
+        {
+          "type": "crit_vent",
+          "value": 2.0
         }
       ],
       "icon": "pas_vault_of_stars",
       "glyph": "眼",
       "icon_motif": "pas_key",
-      "action_text": "【不可名状】+16% 暴击与 +0.45× 暴伤，暴击瞬间降下 3 段雷电并直接冻结目标 1.5 秒！",
-      "spell_kind": "passive"
+      "action_text": "暴击率 +16%，暴伤 +0.45×\n暴击降下 3 段闪电并冻结目标 1.5 秒\n暴击时畸变 -2%",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "暴击率 +16%，暴伤 +0.45×",
+        "暴击降下 3 段闪电并冻结目标 1.5 秒",
+        "暴击时畸变 -2%"
+      ]
     },
     {
       "id": "pas_nameless_aegis",
-      "name": "终末逆钟外神心脏",
+      "name": "盲痴逆钟心核",
       "rarity": "red",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "所有指针疯狂逆转起来——世界虽然没有碎，但敌人的死期被你强行拉快了一倍。",
-      "effect_text": "红阶：冷却 ×0.80 · 伤 ×1.18 · 每3发烈焰波 · 杀敌狂奔",
+      "flavor": "指针疯狂逆转——世界没有碎，但敌人的死期被强行拉快了一倍。",
+      "effect_text": "施法冷却 -20%，全伤害 +18%\n每 3 次施法引发 36 伤害烈焰震波\n击杀获得 2.6 秒极速狂热",
       "effects": [
         {
           "type": "mul_interval",
@@ -1206,19 +1399,24 @@
       "icon": "pas_nameless_aegis",
       "glyph": "终",
       "icon_motif": "pas_crown",
-      "action_text": "【不可名状】施法冷却大减 20%、总伤 ×1.18，每 3 发震碎周围并杀敌获极速狂热！",
-      "spell_kind": "passive"
+      "action_text": "施法冷却 -20%，全伤害 +18%\n每 3 次施法引发 36 伤害烈焰震波\n击杀获得 2.6 秒极速狂热",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "施法冷却 -20%，全伤害 +18%",
+        "每 3 次施法引发 36 伤害烈焰震波",
+        "击杀获得 2.6 秒极速狂热"
+      ]
     },
     {
       "id": "pas_clockwork_god_heart",
-      "name": "格赫罗斯不熄心核",
+      "name": "犹格斯活体星核",
       "rarity": "red",
       "archetypes": [
         "rapid",
         "salvo"
       ],
-      "flavor": "这颗搏动着灼红血管的流星心，让你每次流血、杀人甚至挨近死门都越战越狂。",
-      "effect_text": "红阶：6%+5% 双重吸血 · 生命 +24 · 高爆血球",
+      "flavor": "来自太阳系边缘暗星的脉动金属球，切开它流出的却是温热鲜血。",
+      "effect_text": "生命上限 +24\n攻击吸血 +6%（畸变 ≥25% 时再 +5%，共 11%）\n击杀有 35% 概率掉落大血球",
       "effects": [
         {
           "type": "lifesteal_ratio",
@@ -1240,8 +1438,13 @@
       "icon": "pas_clockwork_god_heart",
       "glyph": "心",
       "icon_motif": "pas_watch",
-      "action_text": "【不可名状】全伤害 6% 吸血（畸变后再+5%！）、生命上限 +24，杀敌 35% 掉大血球。",
-      "spell_kind": "passive"
+      "action_text": "生命上限 +24\n攻击吸血 +6%（畸变 ≥25% 时再 +5%，共 11%）\n击杀有 35% 概率掉落大血球",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "生命上限 +24",
+        "攻击吸血 +6%（畸变 ≥25% 时再 +5%，共 11%）",
+        "击杀有 35% 概率掉落大血球"
+      ]
     },
     {
       "id": "pas_lead_seal_valve",
@@ -1253,8 +1456,8 @@
       ],
       "icon": "passive_salt_crystal_vial",
       "glyph": "阀",
-      "flavor": "一旦插进体内，就会卡死在 99% 畸变边沿发出凄厉哨响，绝不让你彻底狂暴肉搏。",
-      "effect_text": "【核心】畸变封顶 99% 永不彻底异变 + 全伤 ×1.12",
+      "flavor": "卡死在 99% 刻度上的铅制阀门，发出凄厉哨响却绝不让你彻底失控。",
+      "effect_text": "畸变上限永久锁定 99%（永不触发 100% 强制狂战）\n全伤害 +12%（乘算）",
       "effects": [
         {
           "type": "lock_aberration_cap",
@@ -1266,8 +1469,12 @@
         }
       ],
       "icon_motif": "pas_valve_lead",
-      "action_text": "【核心机制遗物】畸变值上限永久锁定在 99%（享受最高畸变增益却不会陷入 5 秒生死危机），且全伤 ×1.12！",
-      "spell_kind": "passive"
+      "action_text": "畸变上限永久锁定 99%（永不触发 100% 强制狂战）\n全伤害 +12%（乘算）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "畸变上限永久锁定 99%（永不触发 100% 强制狂战）",
+        "全伤害 +12%（乘算）"
+      ]
     },
     {
       "id": "pas_outer_god_flesh",
@@ -1279,8 +1486,8 @@
       ],
       "icon": "passive_molar",
       "glyph": "肉",
-      "flavor": "吞下去的那一秒，所有眼睛和仪器都失去意义——地图豁然全明，而你将一路撕碎众生回到祂的怀抱。",
-      "effect_text": "【禁忌升华】畸变永久 100% 彻底异变 + 地图全明 + 免打第 3 层终局（残屑结算 -70%）",
+      "flavor": "吞下去的那一秒，所有仪器都失去意义——你将一路撕碎众生回到祂的怀抱。",
+      "effect_text": "畸变永久锁定 100% 彻底异变，全图永久照明\n免疫黑暗与失明，进入肉搏毁灭态\n跳过第 3 层 Boss，触发「回归外神」特殊结局（局外残屑 -70%）",
       "effects": [
         {
           "type": "outer_god_ascension",
@@ -1288,8 +1495,13 @@
         }
       ],
       "icon_motif": "pas_flesh_heart",
-      "action_text": "【外神赐福 / 特殊终局】获取后畸变永久锁定为 100% 不可逆异变态、理智眼瞳化为虚无、地图全明（免疫黑暗与失明），进入肉搏毁灭状态并跳过第 3 层最终 Boss 触发「回归外神」结局（局外残屑产出 -70%）。",
-      "spell_kind": "passive"
+      "action_text": "畸变永久锁定 100% 彻底异变，全图永久照明\n免疫黑暗与失明，进入肉搏毁灭态\n跳过第 3 层 Boss，触发「回归外神」特殊结局（局外残屑 -70%）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "畸变永久锁定 100% 彻底异变，全图永久照明",
+        "免疫黑暗与失明，进入肉搏毁灭态",
+        "跳过第 3 层 Boss，触发「回归外神」特殊结局（局外残屑 -70%）"
+      ]
     },
     {
       "id": "pas_whispering_bile",
@@ -1301,8 +1513,8 @@
       ],
       "icon": "passive_dry_ink_bottle",
       "glyph": "囊",
-      "flavor": "每杀死一个异化体就能吞下一丝热流补回血肉，死到临头也能吊着命。",
-      "effect_text": "杀异化怪 +3 血 · 20% 爆血球",
+      "flavor": "每放倒一头异形体便吞下一丝热流，濒死时也能吊住一口气。",
+      "effect_text": "击杀异形体立即回复 3 点生命\n击杀常规敌人有 20% 概率掉落血球",
       "effects": [
         {
           "type": "aberrant_kill_heal",
@@ -1314,12 +1526,16 @@
         }
       ],
       "icon_motif": "pas_bile",
-      "action_text": "【遗物】当异化怪被击杀时立刻回复 3 点生命，且常规杀敌有 20% 概率爆落回血珠。",
-      "spell_kind": "passive"
+      "action_text": "击杀异形体立即回复 3 点生命\n击杀常规敌人有 20% 概率掉落血球",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "击杀异形体立即回复 3 点生命",
+        "击杀常规敌人有 20% 概率掉落血球"
+      ]
     },
     {
       "id": "pas_aberrant_tithe",
-      "name": "快速装弹皮带",
+      "name": "猎魔快速装弹带",
       "rarity": "green",
       "archetypes": [
         "greed",
@@ -1327,8 +1543,8 @@
       ],
       "icon": "passive_faded_group_photo",
       "glyph": "带",
-      "flavor": "斜跨胸前的猎魔子弹带，刚打死一只怪脚底下立刻泛起一股加速热流。",
-      "effect_text": "击杀获 1.8 秒移速/攻速狂奔",
+      "flavor": "斜跨胸前的旧皮子弹带，放倒猎物瞬间脚底泛起热流。",
+      "effect_text": "施法冷却 -6%\n击杀敌人获得 1.8 秒疾风（移速 +28%、攻速提升）",
       "effects": [
         {
           "type": "on_kill_haste",
@@ -1340,12 +1556,16 @@
         }
       ],
       "icon_motif": "pas_coin",
-      "action_text": "【遗物】每次击杀敌怪获得 1.8 秒疾风效果（移速 +28%、攻速大幅提升），常驻冷却 -6%。",
-      "spell_kind": "passive"
+      "action_text": "施法冷却 -6%\n击杀敌人获得 1.8 秒疾风（移速 +28%、攻速提升）",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "施法冷却 -6%",
+        "击杀敌人获得 1.8 秒疾风（移速 +28%、攻速提升）"
+      ]
     },
     {
       "id": "pas_silver_fate_die",
-      "name": "银匙命运骰",
+      "name": "银匙命运骨骰",
       "rarity": "blue",
       "archetypes": [
         "greed",
@@ -1353,8 +1573,8 @@
       ],
       "icon": "",
       "glyph": "骰",
-      "flavor": "每次掷出都不止六面，只是桌上讨债的永远是那只没露面的手套。",
-      "effect_text": "三选一可多刷 +1 次 · 杀敌 +2 铜币",
+      "flavor": "每次掷出都不止六面，但桌上讨债的永远是那只没露面的手。",
+      "effect_text": "战利品三选一刷新上限 +1（全局最高 3 次）\n击杀敌人额外获得 +2 铜币",
       "effects": [
         {
           "type": "reward_reroll_plus",
@@ -1366,8 +1586,12 @@
         }
       ],
       "icon_motif": "pas_coin",
-      "action_text": "【遗物】战利品三选一刷新次数上限 +1（全局最高 3 次），击杀敌人额外 +2 铜币。",
-      "spell_kind": "passive"
+      "action_text": "战利品三选一刷新上限 +1（全局最高 3 次）\n击杀敌人额外获得 +2 铜币",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "战利品三选一刷新上限 +1（全局最高 3 次）",
+        "击杀敌人额外获得 +2 铜币"
+      ]
     },
     {
       "id": "pas_yellow_gambler_chip",
@@ -1379,8 +1603,8 @@
       ],
       "icon": "",
       "glyph": "筹",
-      "flavor": "捏碎一枚就能多看一轮底牌，但别问筹码上沾的是机油还是别的什么。",
-      "effect_text": "三选一可多刷 +1 次 · 商店再打 88 折",
+      "flavor": "捏碎一枚就能多看一轮底牌，别问筹码边上沾的是机油还是血。",
+      "effect_text": "战利品三选一刷新上限 +1（全局最高 3 次）\n异界商店全场 88 折",
       "effects": [
         {
           "type": "reward_reroll_plus",
@@ -1392,8 +1616,12 @@
         }
       ],
       "icon_motif": "pas_amulet",
-      "action_text": "【遗物】战利品三选一刷新次数上限 +1（全局最高 3 次），异界商店全品再降 12%。",
-      "spell_kind": "passive"
+      "action_text": "战利品三选一刷新上限 +1（全局最高 3 次）\n异界商店全场 88 折",
+      "spell_kind": "passive",
+      "effect_lines": [
+        "战利品三选一刷新上限 +1（全局最高 3 次）",
+        "异界商店全场 88 折"
+      ]
     }
   ]
 }

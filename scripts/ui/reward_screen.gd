@@ -141,30 +141,31 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 
 		var panel := Kit.card(wid == selected_id, rarity)
 		panel.custom_minimum_size = Vector2(320, 230)
-		panel.tooltip_text = GlossaryScript.weapon_tooltip(w, Kit.db())
+		GlossaryScript.bind_weapon_tooltip(panel, w, Kit.db())
 		var body := Kit.column(7)
 		var head := Kit.row(8)
 		head.add_child(Kit.weapon_icon(w, 48))
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(6)
 		b_row.add_child(GlossaryScript.category_badge("weapon", w))
-		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
-		b_row.add_child(Kit.badge(slot_txt, Color("e6c98a")))
+		b_row.add_child(Kit.badge("【%d槽位】" % w_slots, Color("e6c98a")))
 		if w_locked:
-			b_row.add_child(Kit.badge("禁忌限槽", Color("ff7875")))
+			b_row.add_child(Kit.badge("【限槽】", Color("ff7875")))
+		b_row.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
 		t_col.add_child(b_row)
 		t_col.add_child(Kit.label(str(w.get("name", "")), 20, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		body.add_child(head)
 
-		body.add_child(Kit.label("额外弹道 +%d · 额外召唤 +%d · 间隔 %s · 暴击 %s" % [
-			int(w.get("extra_projectiles", 0)),
-			int(w.get("extra_summons", 0)),
+		body.add_child(Kit.label("间隔 %s · 暴击 %s · %s · 弹道+%d · 召唤+%d" % [
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
-		], 15, Color("f3ecdf")))
-		body.add_child(GlossaryScript.weapon_trait_pills(w, Kit.db()))
-		body.add_child(Kit.label(str(w.get("flavor", "")), 13, Color("b7ad9e")))
+			slot_txt,
+			int(w.get("extra_projectiles", 0)),
+			int(w.get("extra_summons", 0)),
+		], 13, Color("d9d0c2")))
+		body.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.weapon_lines(w), 13))
+		body.add_child(Kit.label(str(w.get("flavor", "")), 12, Color("8e8999")))
 		var mark := Kit.button("已选中此武器" if wid == selected_id else "选择此武器", 38)
 		mark.pressed.connect(_select.bind(wid))
 		body.add_child(mark)
@@ -208,7 +209,10 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 	var star := clampi(int(item.get("star", 1)), 1, 3)
 	var panel := Kit.card(id == selected_id, rarity)
 	panel.custom_minimum_size = Vector2(240, 230)
-	panel.tooltip_text = GlossaryScript.passive_tooltip(item) if is_passive else GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, star)
+	if is_passive:
+		GlossaryScript.bind_passive_tooltip(panel, item, Kit.db())
+	else:
+		GlossaryScript.bind_link_tooltip(panel, item, Kit.db(), {}, {}, star)
 	var body := Kit.column(8)
 	var line := Kit.row(8)
 	if is_passive:
@@ -216,22 +220,15 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 	else:
 		line.add_child(Kit.link_swatch(item, 36))
 	var tag_col := Kit.column(2)
-	var kind_txt := ("被动 · %s" % Kit.rarity_name(rarity)) if is_passive else ("术式 · %s" % Kit.rarity_name(rarity))
-	tag_col.add_child(Kit.label(kind_txt, 14, Kit.rarity_color(rarity)))
-	if not is_passive:
-		var sk := str(item.get("spell_kind", ""))
-		if GlossaryScript.SPELL_KIND_INFO.has(sk):
-			var skd: Dictionary = GlossaryScript.SPELL_KIND_INFO[sk]
-			tag_col.add_child(Kit.badge(str(skd.name), Color(str(skd.color))))
-		if star > 1:
-			tag_col.add_child(Kit.badge("%d★%s" % [star, flow.star_suffix(star)], Color("ffd369")))
+	tag_col.add_child(GlossaryScript.category_badge("passive" if is_passive else "link", item))
+	tag_col.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+	if not is_passive and star > 1:
+		tag_col.add_child(Kit.badge("%d★%s" % [star, flow.star_suffix(star)], Color("ffd369")))
 	line.add_child(tag_col)
 	body.add_child(line)
-	body.add_child(Kit.label(str(item.get("name", "")) + (flow.star_suffix(star) if not is_passive else ""), 20, Kit.rarity_color(rarity)))
-	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-	var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if not is_passive else str(item.get("effect_text", ""))
-	body.add_child(Kit.label(desc_txt, 15, Color("f3ecdf")))
-	body.add_child(Kit.label(str(item.get("flavor", "")), 13, Color("b7ad9e")))
+	body.add_child(Kit.label(str(item.get("name", "")) + (flow.star_suffix(star) if not is_passive else ""), 19, Kit.rarity_color(rarity)))
+	body.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.item_effect_lines(item, 1 if is_passive else star), 13))
+	body.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("8e8999")))
 	var mark := Kit.button("已选中" if id == selected_id else "选中", 38)
 	mark.pressed.connect(_select.bind(id))
 	body.add_child(mark)

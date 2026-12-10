@@ -163,14 +163,18 @@ func _fill_weapons(host: VBoxContainer, db: Content, ms: Node) -> void:
 			int(w.get("extra_summons", 0)),
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
-		], 13, Color("f3ecdf")))
+		], 13, Color("d9d0c2")))
 		col.add_child(GlossaryScript.weapon_trait_pills(w, db))
+		col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.weapon_lines(w), 12))
+		col.add_child(Kit.label(str(w.get("flavor", "")), 11, Color("8e8999")))
+		GlossaryScript.bind_weapon_tooltip(card, w, db)
 		card.add_child(col)
 		grid.add_child(card)
 	host.add_child(grid)
 
 
 func _fill_items(host: VBoxContainer, items: Array, cat: String, ms: Node, is_link: bool) -> void:
+	var db := Kit.db()
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)
@@ -202,10 +206,12 @@ func _fill_items(host: VBoxContainer, items: Array, cat: String, ms: Node, is_li
 		t_col.add_child(Kit.label(str(item.get("name", "")), 17, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
-		col.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-		var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if is_link else str(item.get("effect_text", ""))
-		col.add_child(Kit.label(desc_txt, 14, Color("f3ecdf")))
-		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("b7ad9e")))
+		col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.item_effect_lines(item, 1), 13))
+		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("8e8999")))
+		if is_link:
+			GlossaryScript.bind_link_tooltip(card, item, db)
+		else:
+			GlossaryScript.bind_passive_tooltip(card, item, db)
 		card.add_child(col)
 		grid.add_child(card)
 	host.add_child(grid)

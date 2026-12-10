@@ -247,11 +247,11 @@ func _reward_drop_card(index: int, entry: Dictionary) -> Control:
 		head.add_child(t_col)
 		col.add_child(head)
 		if kind == "weapon":
-			panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
+			GlossaryScript.bind_weapon_tooltip(panel, item, Kit.db())
 		elif kind == "link":
-			panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, drop_star)
+			GlossaryScript.bind_link_tooltip(panel, item, Kit.db(), {}, {}, drop_star)
 		else:
-			panel.tooltip_text = GlossaryScript.passive_tooltip(item)
+			GlossaryScript.bind_passive_tooltip(panel, item, Kit.db())
 
 		if kind == "weapon":
 			col.add_child(Kit.label("%d 槽 · 弹+%d · 召+%d · 间隔 %s · 暴 %s" % [
@@ -260,13 +260,12 @@ func _reward_drop_card(index: int, entry: Dictionary) -> Control:
 				int(item.get("extra_summons", 0)),
 				Kit.seconds(float(item.get("attack_interval", 1.0))),
 				Kit.percent(float(item.get("crit_chance", 0.0))),
-			], 14, Color("f3ecdf")))
+			], 14, Color("d9d0c2")))
 			col.add_child(GlossaryScript.weapon_trait_pills(item, Kit.db()))
+			col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.weapon_lines(item), 13))
 		else:
-			var desc := str(item.get("action_text", item.get("effect_text", ""))) if kind == "link" else str(item.get("effect_text", ""))
-			col.add_child(Kit.label(desc, 14, Color("f3ecdf")))
-			col.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("b7ad9e")))
+			col.add_child(GlossaryScript.build_effect_lines_box(GlossaryScript.item_effect_lines(item, drop_star if kind == "link" else 1), 13))
+		col.add_child(Kit.label(str(item.get("flavor", "")), 12, Color("8e8999")))
 
 		var act_row := Kit.row(8)
 		var pick := Kit.button("已收下" if claimed else ("收下载匣" if kind == "weapon" else "拾取"), 38)
@@ -414,11 +413,11 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 	if st != null:
 		st.set_content_margin_all(8)
 	if kind == "weapon":
-		panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
+		GlossaryScript.bind_weapon_tooltip(panel, item, Kit.db())
 	elif kind == "link":
-		panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, l_star)
+		GlossaryScript.bind_link_tooltip(panel, item, Kit.db(), {}, {}, l_star)
 	elif kind == "passive":
-		panel.tooltip_text = GlossaryScript.passive_tooltip(item)
+		GlossaryScript.bind_passive_tooltip(panel, item, Kit.db())
 	else:
 		panel.tooltip_text = str(item.get("effect_text", "战地补给"))
 	var body := Kit.column(4)
@@ -564,13 +563,13 @@ func _build_forge(box: VBoxContainer) -> void:
 		var sst := s_card.get_theme_stylebox("panel") as StyleBoxFlat
 		if sst != null:
 			sst.set_content_margin_all(6)
-		s_card.tooltip_text = GlossaryScript.link_tooltip(ldef, Kit.db(), {}, {}, lstar)
+		GlossaryScript.bind_link_tooltip(s_card, ldef, Kit.db(), {}, {}, lstar)
 		var s_row := Kit.row(8)
 		s_row.add_child(Kit.link_swatch(ldef, 28))
 		var sl_col := Kit.column(1)
 		sl_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl_col.add_child(Kit.label("[%s · %s] %s%s" % [Kit.rarity_name(r), loc_txt, str(ldef.get("name", "")), flow.star_suffix(lstar)], 13, Kit.rarity_color(r)))
-		sl_col.add_child(Kit.label(str(ldef.get("effect_text", "")), 11, Color("b7ad9e")))
+		sl_col.add_child(Kit.label(" · ".join(GlossaryScript.item_effect_lines(ldef, lstar)), 11, Color("b7ad9e")))
 		s_row.add_child(sl_col)
 		if _sac_target_uid == "":
 			var pick_t_btn := Kit.button("选为主槽", 28)
@@ -631,13 +630,13 @@ func _build_forge(box: VBoxContainer) -> void:
 		var rst := row_card.get_theme_stylebox("panel") as StyleBoxFlat
 		if rst != null:
 			rst.set_content_margin_all(6)
-		row_card.tooltip_text = GlossaryScript.link_tooltip(ldef, Kit.db(), {}, {}, lstar)
+		GlossaryScript.bind_link_tooltip(row_card, ldef, Kit.db(), {}, {}, lstar)
 		var r_box := Kit.row(8)
 		r_box.add_child(Kit.link_swatch(ldef, 28))
 		var rl_col := Kit.column(1)
 		rl_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rl_col.add_child(Kit.label("[%s · %s] %s%s" % [Kit.rarity_name(r), loc_txt, str(ldef.get("name", "")), flow.star_suffix(lstar)], 13, Kit.rarity_color(r)))
-		rl_col.add_child(Kit.label(str(ldef.get("effect_text", "")), 11, Color("b7ad9e")))
+		rl_col.add_child(Kit.label(" · ".join(GlossaryScript.item_effect_lines(ldef, lstar)), 11, Color("b7ad9e")))
 		r_box.add_child(rl_col)
 		var rf_btn := Kit.button("重铸 (%d币)" % price, 30)
 		rf_btn.custom_minimum_size = Vector2(104, 30)

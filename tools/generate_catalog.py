@@ -264,6 +264,7 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("echo_aberration_mul", "回响畸变×"),
         ("echo_cd", "回响冷却"),
         ("tether_dps", "脐带DPS"),
+        ("scale_left_dmg_pct", "左侧每格伤+"),
     ]
     for k, label in key_labels:
         handled.add(k)
@@ -295,6 +296,7 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("rear_mirror", "背向镜像"),
         ("gravity_converge", "引力聚合"),
         ("tether_resplit", "穿脐带再裂"),
+        ("last_slot_only", "仅末槽生效"),
     ]
     for k, label in bool_flags:
         handled.add(k)
@@ -324,6 +326,12 @@ def format_enemy_scripts(scripts: list[dict[str, Any]]) -> str:
     return "；".join(parts)
 
 
+def _join_lines(raw_lines: Any, fallback_text: Any) -> str:
+    if isinstance(raw_lines, list) and raw_lines:
+        return "<br>".join(md_cell(x) for x in raw_lines if str(x).strip())
+    return md_cell(fallback_text)
+
+
 def _build_weapons_sections(
     weapons: list[dict[str, Any]],
     links_by_id: dict[str, str],
@@ -335,7 +343,7 @@ def _build_weapons_sections(
         sub.sort(key=lambda x: (rarity_rank(str(x.get("rarity", ""))), int(x.get("link_slots", 0)), str(x.get("id", ""))))
         lines.append(f"{heading_prefix} {APPARATUS_LABELS[app]}（{len(sub)} 把）")
         lines.append("")
-        lines.append("| ID | 名称 | 品质 | 槽位 | 间隔 | 暴击 / 暴伤 | 弹+ / 召+ | 畸变/发 | 开局自带 | 底盘与特效 | 故事文案 |")
+        lines.append("| ID | 名称 | 品质 | 槽位 | 间隔 | 暴击 / 暴伤 | 弹+ / 召+ | 畸变/发 | 开局自带 | 分行特效词条 | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :--- |")
         for w in sub:
             slots = f"{w.get('link_slots', 4)}槽"
@@ -345,7 +353,7 @@ def _build_weapons_sections(
             extra = f"+{w.get('extra_projectiles', 0)} / +{w.get('extra_summons', 0)}"
             starters = [links_by_id.get(sid, sid) for sid in (w.get("starter_spells", []) or [])]
             starter_txt = "、".join(starters) if starters else "-"
-            trait = f"**{w.get('trait_name', '')}**：{w.get('trait_text', '')}"
+            trait = _join_lines(w.get("trait_lines"), w.get("trait_text", ""))
             row = [
                 f"`{w.get('id', '')}`",
                 md_cell(w.get("name", "")),
@@ -356,7 +364,7 @@ def _build_weapons_sections(
                 extra,
                 fmt_num(w.get("aberration_per_cast", 0)),
                 md_cell(starter_txt),
-                md_cell(trait),
+                trait,
                 md_cell(w.get("flavor", "")),
             ]
             lines.append("| " + " | ".join(row) + " |")
@@ -371,19 +379,16 @@ def _build_links_sections(links: list[dict[str, Any]], heading_prefix: str = "##
         sub.sort(key=lambda x: (rarity_rank(str(x.get("rarity", ""))), str(x.get("id", ""))))
         lines.append(f"{heading_prefix} {SPELL_KIND_LABELS[sk]}（{len(sub)} 个）")
         lines.append("")
-        lines.append("| ID | 名称 | 品质 | 实际生效参数（含 2★/3★ 伤害参考） | 局内文案（action_text / effect_text） | 故事文案 |")
+        lines.append("| ID | 名称 | 品质 | 实际生效参数（含 2★/3★ 伤害参考） | 分行特效文案 | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
         for x in sub:
-            txt = str(x.get("action_text", "") or x.get("effect_text", ""))
-            eff_short = str(x.get("effect_text", ""))
-            if eff_short and eff_short != txt and eff_short not in txt:
-                txt = f"{eff_short}<br>{txt}"
+            txt = _join_lines(x.get("effect_lines"), x.get("effect_text", "") or x.get("action_text", ""))
             row = [
                 f"`{x.get('id', '')}`",
                 md_cell(x.get("name", "")),
                 rarity_label(str(x.get("rarity", ""))),
                 md_cell(format_action_spec(x)),
-                md_cell(txt),
+                txt,
                 md_cell(x.get("flavor", "")),
             ]
             lines.append("| " + " | ".join(row) + " |")
@@ -400,20 +405,17 @@ def _build_passives_sections(passives: list[dict[str, Any]], heading_prefix: str
         sub.sort(key=lambda x: str(x.get("id", "")))
         lines.append(f"{heading_prefix} {rarity_label(r)}（{len(sub)} 件）")
         lines.append("")
-        lines.append("| ID | 名称 | 流派倾向 | 底层词条（effects） | 局内文案 | 故事文案 |")
+        lines.append("| ID | 名称 | 流派倾向 | 底层词条（effects） | 分行特效文案 | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
         for p in sub:
             archs = "、".join(p.get("archetypes", []) or []) or "-"
-            desc = str(p.get("action_text", "") or p.get("effect_text", ""))
-            eff_short = str(p.get("effect_text", ""))
-            if eff_short and eff_short != desc and eff_short not in desc:
-                desc = f"{eff_short}<br>{desc}"
+            desc = _join_lines(p.get("effect_lines"), p.get("effect_text", "") or p.get("action_text", ""))
             row = [
                 f"`{p.get('id', '')}`",
                 md_cell(p.get("name", "")),
                 md_cell(archs),
                 md_cell(format_effects_summary(p.get("effects", []) or [])),
-                md_cell(desc),
+                desc,
                 md_cell(p.get("flavor", "")),
             ]
             lines.append("| " + " | ".join(row) + " |")

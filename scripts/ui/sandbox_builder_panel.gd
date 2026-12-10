@@ -213,11 +213,11 @@ func _item_card(item: Dictionary, db: Content) -> Control:
 	panel.custom_minimum_size = Vector2(246, 86)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	if active_tab == "weapon":
-		panel.tooltip_text = GlossaryScript.weapon_tooltip(item, db)
+		GlossaryScript.bind_weapon_tooltip(panel, item, db)
 	elif active_tab == "link":
-		panel.tooltip_text = GlossaryScript.link_tooltip(item, db)
+		GlossaryScript.bind_link_tooltip(panel, item, db, {}, {}, pick_star)
 	else:
-		panel.tooltip_text = GlossaryScript.passive_tooltip(item)
+		GlossaryScript.bind_passive_tooltip(panel, item, db)
 
 	var row := Kit.row(6)
 	if active_tab == "weapon":
@@ -240,9 +240,9 @@ func _item_card(item: Dictionary, db: Content) -> Control:
 		var aname := str(GlossaryScript.APPARATUS_INFO.get(str(item.get("apparatus_type", "")), {}).get("name", "载匣"))
 		sub = "%s·%d槽·弹+%d·召+%d" % [aname.substr(0, 3), int(item.get("link_slots", 4)), int(item.get("extra_projectiles", 0)), int(item.get("extra_summons", 0))]
 	elif active_tab == "link":
-		sub = str(item.get("action_text", item.get("effect_text", "")))
+		sub = " · ".join(GlossaryScript.item_effect_lines(item, pick_star))
 	else:
-		sub = ("已激活·点击卸除" if equipped_pas else str(item.get("effect_text", "")))
+		sub = ("已激活·点击卸除" if equipped_pas else " · ".join(GlossaryScript.item_effect_lines(item, 1)))
 	var sub_lbl := Kit.label(sub, 11, Color("d9d0c2"))
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
