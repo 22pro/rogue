@@ -55,7 +55,7 @@ func _rebuild() -> void:
 		"武器库 (%d)" % db.weapon_list.size(),
 		"连携秘物 (%d)" % db.link_list.size(),
 		"被动遗物 (%d)" % db.passive_list.size(),
-		"诡异档案与合成 (%d+%d)" % [db.enemy_list.size(), db.fusions.size()],
+		"诡异档案 (%d)" % db.enemy_list.size(),
 	]
 	for i in tab_names.size():
 		var b := Kit.button(tab_names[i], 38)
@@ -107,8 +107,8 @@ func _rebuild() -> void:
 
 func _collection_summary(db: Content, ms: Node) -> String:
 	if ms == null:
-		return "共收录 %d 武器 · %d 连携 · %d 被动 · %d 敌怪档案 · %d 仪式合成" % [
-			db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.enemy_list.size(), db.fusions.size()
+		return "共收录 %d 武器 · %d 连携 · %d 被动 · %d 敌怪档案" % [
+			db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.enemy_list.size()
 		]
 	return "遭遇进度：武器 %d/%d · 连携 %d/%d · 被动 %d/%d · 诡异 %d/%d" % [
 		ms.data.get("seen_weapons", []).size(), db.weapon_list.size(),
@@ -270,22 +270,3 @@ func _fill_enemies_and_fusions(host: VBoxContainer, db: Content, ms: Node) -> vo
 		card.add_child(col)
 		e_grid.add_child(card)
 	host.add_child(e_grid)
-
-	host.add_child(Kit.label("仪式标签合成公式（共 %d 种）" % db.fusions.size(), 20, Color("f0e2c4")))
-	var f_grid := GridContainer.new()
-	f_grid.columns = 2
-	f_grid.add_theme_constant_override("h_separation", 10)
-	f_grid.add_theme_constant_override("v_separation", 8)
-	f_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for f in db.fusions:
-		var fc := Kit.card(false, "blue")
-		var fcol := Kit.column(4)
-		var tag_str := " + ".join(PackedStringArray(f.get("all_tags", [])))
-		var fhead := Kit.row(8)
-		fhead.add_child(Kit.badge(tag_str, Color("9cc4ff")))
-		fhead.add_child(Kit.label(str(f.get("name", "")), 17, Color("f2d08b")))
-		fcol.add_child(fhead)
-		fcol.add_child(Kit.label(str(f.get("note", "")), 14, Color("e8dfd0")))
-		fc.add_child(fcol)
-		f_grid.add_child(fc)
-	host.add_child(f_grid)

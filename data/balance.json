@@ -1,5 +1,5 @@
 {
-  "_note": "深廊调查平衡配置：6阶稀有度、无限遗物上场、24项长期旧物成长与10%血肉祭坛。",
+  "_note": "深廊调查 v0.3 Phase 1 平衡配置：法术照明、主动畸变、随身升星、熔炉献祭(上限2)+重铸(上限7)。",
   "player_max_hp": 100,
   "passive_equip_cap": 999,
   "link_hold_cap": 999,
@@ -332,22 +332,22 @@
       "id": "meta_light_1",
       "cost": 8,
       "requires": "",
-      "name": "煤油聚焦镜 I",
-      "text": "前照光锥张角 +6°",
+      "name": "余晖聚焦镜 I",
+      "text": "法术光区半径 +10%",
       "effect": {
-        "type": "cone_angle",
-        "value": 6
+        "type": "light_zone_radius",
+        "value": 0.10
       }
     },
     {
       "id": "meta_light_2",
       "cost": 22,
       "requires": "meta_light_1",
-      "name": "高压灯芯 II",
-      "text": "前照光锥射程 +32",
+      "name": "长明星芯 II",
+      "text": "法术光区持续 +0.6 秒",
       "effect": {
-        "type": "cone_range",
-        "value": 32
+        "type": "light_zone_duration",
+        "value": 0.6
       }
     },
     {
@@ -469,5 +469,6 @@
     "orange": 60,
     "red": 90
   },
-  "forge_max_reforges": 10
+  "forge_max_reforges": 7,
+  "forge_max_sacrifices": 2
 }

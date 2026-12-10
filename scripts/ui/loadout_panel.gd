@@ -218,9 +218,7 @@ func _rebuild() -> void:
 	chain_head.add_child(w_ic)
 	chain_head.add_child(GlossaryScript.category_badge("weapon", w_def))
 	var chain_title := "载匣术式槽（%d/%d · 左键拖拽换位 · 右键卸回背包）" % [eq_cnt, slot_cap]
-	if atype == "prism_box":
-		chain_title = "双相棱镜槽（%d/%d · 左半区→朝前 | 【镜】 | ←右半区朝后）" % [eq_cnt, slot_cap]
-	elif not show_header:
+	if not show_header:
 		chain_title = "载匣术式槽（%d/%d · 拖拽重排 / 右键卸下）" % [eq_cnt, slot_cap]
 	chain_head.add_child(Kit.label(chain_title, 15, Color("f0e2c4")))
 	if selected_slot >= 0 and selected_slot < slot_cap:
@@ -252,27 +250,19 @@ func _rebuild() -> void:
 	add_child(chain_head)
 
 	# 2. Sparse drag-and-drop spell slots
-	var per_row := (slot_cap / 2) if atype == "prism_box" else (5 if slot_cap >= 6 else slot_cap)
+	var per_row := 5 if slot_cap >= 6 else slot_cap
 	var slots_col := Kit.column(6)
 	var cur_row := Kit.row(6)
 	var step_cursor := 0
 	for idx in slot_cap:
-		if atype == "prism_box" and idx == per_row:
-			cur_row.add_child(Kit.badge("【镜 · 折射 0.75×】", Color("a8d8ff")))
-			slots_col.add_child(cur_row)
-			cur_row = Kit.row(6)
-			var mirror_lbl := Kit.label_fit("←背向镜像", 13, Color("9cc4ff"))
-			mirror_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			cur_row.add_child(mirror_lbl)
-		elif idx > 0 and idx % per_row == 0:
+		if idx > 0 and idx % per_row == 0:
 			slots_col.add_child(cur_row)
 			cur_row = Kit.row(6)
 			var wrap_arrow := Kit.label_fit("↳", 18, Color("8d8794"))
 			wrap_arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			cur_row.add_child(wrap_arrow)
 		elif idx > 0:
-			var arrow_sym := "←" if (atype == "prism_box" and idx > per_row) else "→"
-			var arrow := Kit.label_fit(arrow_sym, 18, Color("8d8794"))
+			var arrow := Kit.label_fit("→", 18, Color("8d8794"))
 			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			cur_row.add_child(arrow)
 		var is_filled := idx < flow.chain.size() and str(flow.chain[idx]) != ""
@@ -290,7 +280,6 @@ func _rebuild() -> void:
 
 	# 3. Live compiled summary + active chain reactions
 	var front_n: int = (compiled_plan.get("front_projectiles", []) as Array).size()
-	var back_n: int = (compiled_plan.get("back_projectiles", []) as Array).size()
 	var sum_n: int = (compiled_plan.get("summon_spawns", []) as Array).size()
 	var payload_n: int = (compiled_plan.get("summon_payload_projectiles", []) as Array).size()
 	var has_spell := bool(compiled_plan.get("has_playable_spell", false))
@@ -304,35 +293,21 @@ func _rebuild() -> void:
 			Kit.seconds(float(compiled_plan.get("interval", 0.8))),
 			"%.1f" % float(compiled_plan.get("aberration_cost", 4.0)),
 		]
-		if atype == "prism_box":
-			stats_text += " · 正向术式 %d / 背面镜像 %d" % [front_n, back_n]
-			if bool(compiled_plan.get("dual_resonance", false)):
-				stats_text += "（双相共鸣 +25%伤 +15%程）"
-		elif atype == "specimen_box":
+		if atype == "specimen_box":
 			stats_text += " · 每次孵2只(共%d类) · 造物继承弹道 %d(0.40×)" % [sum_n, payload_n]
 		else:
 			stats_text += " · 主发弹道 %d · 召唤物 %d" % [front_n, sum_n]
-		if bool(compiled_plan.get("clip_to_cone", false)):
-			stats_text += " · 光锥自动脉动（光外消散）"
 		if int(compiled_plan.get("on_fire_armor", 0)) > 0:
 			stats_text += " · 开火+%d甲" % int(compiled_plan.get("on_fire_armor", 0))
 		sum_col.add_child(Kit.label(stats_text, 14, Color("9fe0b0")))
 
 	var reactions: Array = preview_data.get("chain_reactions", [])
-	var fusions: Array = preview_data.get("triggered_fusions", [])
-	if not reactions.is_empty() or not fusions.is_empty():
+	if not reactions.is_empty():
 		var react_flow := HFlowContainer.new()
 		react_flow.add_theme_constant_override("h_separation", 6)
 		react_flow.add_theme_constant_override("v_separation", 4)
 		for cr in reactions:
 			react_flow.add_child(GlossaryScript.tag_pill("传导：" + str(cr.get("label", "")), "连锁传导已就绪：左侧部件直接重塑了右侧部件的弹道或倍率。", Color("f2d08b")))
-		for fname in fusions:
-			var fnote := str(fname)
-			for fd in db.fusions:
-				if str(fd.get("name", "")) == str(fname):
-					fnote = str(fd.get("note", fname))
-					break
-			react_flow.add_child(GlossaryScript.tag_pill("仪式·" + str(fname), fnote, Color("68cc7d")))
 		sum_col.add_child(react_flow)
 	summary_panel.add_child(sum_col)
 	add_child(summary_panel)

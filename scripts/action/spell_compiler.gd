@@ -71,31 +71,18 @@ static func compile(
 	var base_crit_mult := float(weapon.get("crit_multiplier", 2.0)) + float(context.get("meta_crit_mult_bonus", 0.0))
 	var slot_cap := clampi(int(weapon.get("link_slots", 4)), 4, 10)
 	var speed_mul := float(weapon.get("projectile_speed_mul", 1.0))
-	var cone_angle := float(weapon.get("cone_angle_deg", 60.0)) + float(context.get("lantern_angle_bonus", 0.0)) + float(pas_stats.cone_expand_angle)
-	var cone_range := float(weapon.get("cone_range", 360.0)) + float(context.get("lantern_range_bonus", 0.0)) + float(pas_stats.cone_expand_range)
+	var cone_angle := float(weapon.get("cone_angle_deg", 60.0))
+	var cone_range := float(weapon.get("cone_range", 360.0))
+	var lz_radius_mul := float(pas_stats.light_zone_radius_mul) * (1.0 + float(context.get("light_zone_radius_bonus", 0.0)))
+	var lz_dur_bonus := float(pas_stats.light_zone_duration_bonus) + float(context.get("light_zone_duration_bonus", 0.0))
 	var ab_gain_mul := float(context.get("aberration_gain_mul", 1.0)) * float(pas_stats.aberration_gain_mul)
 	var base_ab_cost := (float(weapon.get("aberration_per_cast", 4.0)) * 1.28 + float(non_empty_slots) * 0.16) * ab_gain_mul
 	var multicast_blocks := maxi(int(weapon.get("multicast_blocks", 1)), 1)
 	var extra_proj := int(weapon.get("extra_projectiles", 0))
 	var extra_sum := int(weapon.get("extra_summons", 0))
 
-	var active_fusions := _collect_fusions(weapon, chain_defs, fusions)
-	var fusion_count := active_fusions.size()
-
-	for f in active_fusions:
-		var fe: Dictionary = f.get("effect", {})
-		var ftype := str(fe.get("type", ""))
-		match ftype:
-			"add_damage":
-				base_damage += float(fe.get("value", 0.0))
-			"add_crit":
-				base_crit += float(fe.get("value", 0.0))
-			"on_fire_armor":
-				pas_stats["on_fire_armor"] = int(pas_stats.get("on_fire_armor", 0)) + int(fe.get("value", 0))
-			"dot_dps_bonus":
-				pas_stats["dot_dps_bonus"] = float(pas_stats.get("dot_dps_bonus", 0.0)) + float(fe.get("value", 0.0))
-			"lifesteal_ratio":
-				pas_stats["lifesteal_bonus"] = float(pas_stats.get("lifesteal_bonus", 0.0)) + float(fe.get("value", 0.0))
+	var active_fusions := []
+	var fusion_count := 0
 
 	var w_trait: Dictionary = weapon.get("trait", {})
 	if bool(weapon.get("slot_locked", false)) and str(w_trait.get("type", "")) == "locked_amplify_all":
@@ -132,11 +119,13 @@ static func compile(
 		"weapon_name": str(weapon.get("name", "")),
 		"fallen_god": false,
 		"direct_fire_blocked": false,
-		"auto_fire_in_cone": atype == "lantern",
-		"clip_to_cone": atype == "lantern",
-		"is_dual_face": atype == "prism_box",
+		"auto_fire_in_cone": false,
+		"clip_to_cone": false,
+		"is_dual_face": false,
 		"dual_resonance": false,
 		"single_side_boost": false,
+		"light_zone_radius_mul": lz_radius_mul,
+		"light_zone_duration_bonus": lz_dur_bonus,
 		"slot_cap": slot_cap,
 		"interval": maxf(base_interval * float(pas_stats.passive_interval_mul), 0.25),
 		"aberration_cost": base_ab_cost,
@@ -181,16 +170,12 @@ static func compile(
 		else:
 			tagged_chain.append({})
 
-	if atype == "prism_box":
-		_compile_prism(plan, tagged_chain, slot_cap, global_ctx)
-	elif atype == "specimen_box":
+	if atype == "specimen_box":
 		_compile_specimen(plan, tagged_chain, global_ctx)
 	elif atype == "gramophone":
 		_compile_gramophone(plan, tagged_chain, multicast_blocks, global_ctx)
-	elif atype == "revolver":
-		_compile_revolver(plan, tagged_chain, global_ctx)
 	else:
-		_compile_linear(plan, tagged_chain, global_ctx)
+		_compile_revolver(plan, tagged_chain, global_ctx)
 
 	if extra_proj > 0:
 		for raw_fp in (plan.get("front_projectiles", []) as Array):
@@ -226,21 +211,19 @@ static func compile(
 
 
 static func _compile_revolver(plan: Dictionary, chain_defs: Array, gctx: Dictionary) -> void:
-	var linear := _parse_stream(chain_defs, gctx, {}, true)
+	# v0.3 Phase 1: 左轮取消“仅装投射”硬性限制，自由挂载投射/召唤/触发
+	var linear := _parse_stream(chain_defs, gctx, {}, false)
 	var projs: Array = []
 	for p in linear.projectiles:
 		projs.append(p)
 	plan["front_projectiles"] = projs
+	plan["summon_spawns"] = linear.summons
 	plan["disposable_proc_summons"] = linear.proc_summons
-	# Revolver only fires proc summons attached via on_hit/on_kill; direct summon slots are rejected by gun chassis
 	_merge_stream_globals(plan, linear)
 
 
 static func _compile_linear(plan: Dictionary, chain_defs: Array, gctx: Dictionary) -> void:
 	var linear := _parse_stream(chain_defs, gctx, {}, false)
-	if str(plan.get("apparatus_type", "")) == "lantern":
-		for p in linear.projectiles:
-			p["damage"] = float(p.damage) * 1.18
 	plan["front_projectiles"] = linear.projectiles
 	plan["summon_spawns"] = linear.summons
 	plan["disposable_proc_summons"] = linear.proc_summons
@@ -399,7 +382,8 @@ static func _scaled_action_spec(item: Dictionary) -> Dictionary:
 		return sp
 	var sk := str(item.get("spell_kind", "modifier"))
 	if sk == "projectile" or sk == "summon":
-		var dmg_scale := 1.88 if star == 2 else 3.35
+		# v0.3 Phase 1: 压缩纯面板升星倍率梯度为 1.0 -> 1.65 -> 2.60
+		var dmg_scale := 1.65 if star == 2 else 2.60
 		sp["damage"] = float(sp.get("damage", 14.0)) * dmg_scale
 		if sk == "summon":
 			sp["hp"] = float(sp.get("hp", 50.0)) * (1.55 if star == 2 else 2.20)
@@ -484,6 +468,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var light_radius := float(refracted_mod.get("light_radius", 0.0))
 	var speed_mul := float(gctx.speed_mul)
 	var slow_val := 0.0
+	var exposed_slow := 0.0
 	var vs_exposed_mul := 1.0
 	var execute_ratio := 0.0
 	var vent_per_cast := 0.0
@@ -571,6 +556,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		light_radius = 0.0
 		speed_mul = float(gctx.speed_mul)
 		slow_val = 0.0
+		exposed_slow = 0.0
 		vs_exposed_mul = 1.0
 		execute_ratio = 0.0
 		coins_on_kill = 0
@@ -703,6 +689,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			extra_bounce += int(sp.get("bounce", 0))
 			extra_homing += float(sp.get("homing", 0.0))
 			slow_val = maxf(slow_val, float(sp.get("slow", 0.0)))
+			exposed_slow = maxf(exposed_slow, float(sp.get("exposed_slow", 0.0)))
 			on_fire_armor += int(round(float(sp.get("on_fire_armor", 0)) * a))
 			coins_on_kill += int(sp.get("coins_on_kill", 0))
 			hp_cost += int(sp.get("hp_cost", 0))
@@ -770,8 +757,6 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			if sp.has("scale_left_dmg"):
 				dmg_add += float(idx) * float(sp.scale_left_dmg) * a
 				crit_add += float(idx) * float(sp.get("scale_left_crit", 0.0)) * a
-			if sp.has("per_fusion_dmg"):
-				dmg_mul *= (1.0 + float(gctx.fusion_count) * float(sp.per_fusion_dmg) * a)
 			if sp.has("amplify_next"):
 				amp_next *= float(sp.amplify_next)
 			if sp.has("charge_next"):
@@ -897,6 +882,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"corrupt": int(sp.get("corrupt", 0)) + extra_corrupt + int(gctx.get("passive_corrupt", 0)),
 				"shred": int(sp.get("shred", 0)),
 				"slow": maxf(float(sp.get("slow", 0.0)), slow_val),
+				"exposed_slow": maxf(float(sp.get("exposed_slow", 0.0)), exposed_slow),
 				"lifesteal": float(sp.get("lifesteal", 0.0)) + lifesteal,
 				"coins_on_kill": int(sp.get("coins", 0)) + coins_on_kill,
 				"crit_chance": clampf(crit_add, 0.0, 1.0),
@@ -1143,6 +1129,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"aoe": eff_aoe_s,
 				"freeze_dur": freeze_dur,
 				"slow": slow_val,
+				"exposed_slow": exposed_slow,
 				"corrupt": extra_corrupt + int(gctx.get("passive_corrupt", 0)),
 				"dot_dps": extra_dot_dps,
 				"burst_repeat": burst_repeat,
@@ -1346,8 +1333,6 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 			t_dmg_mul *= (1.0 + (float(sp.get("dmg_mul", 1.0)) - 1.0) * a)
 		if sp.has("aberration_mul") and float(sp.get("aberration_mul", 1.0)) < 1.0 and not sp.has("dmg_mul"):
 			t_dmg_mul *= 0.85
-		if sp.has("per_fusion_dmg"):
-			t_dmg_mul *= (1.0 + float(gctx.get("fusion_count", 0)) * float(sp.get("per_fusion_dmg", 0.0)) * a)
 		if sp.has("speed_mul"):
 			t_speed_mul *= float(sp.get("speed_mul", 1.0))
 		t_crit += float(sp.get("crit_bonus", 0.0)) * a
@@ -1642,9 +1627,10 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 		"crit_lightning": 0,
 		"crit_vent": 0.0,
 		"crit_freeze": 0.0,
-		"cone_expand_angle": 0.0,
-		"cone_expand_range": 0.0,
-		"dark_ambush_mul": 1.0,
+		"light_zone_radius_mul": 1.0,
+		"light_zone_duration_bonus": 0.0,
+		"exposed_crit_bonus": 0.0,
+		"exposed_slow_bonus": 0.0,
 		"exposed_bonus": float(context.get("meta_exposed_bonus", 0.0)),
 		"aberration_lifesteal": 0.0,
 		"aberration_speed": 0.0,
@@ -1731,11 +1717,14 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 					out["crit_vent"] = float(out.crit_vent) + float(eff.get("value", 2.5))
 				"crit_freeze":
 					out["crit_freeze"] = maxf(float(out.crit_freeze), float(eff.get("value", 0.65)))
-				"cone_expand":
-					out["cone_expand_angle"] = float(out.cone_expand_angle) + float(eff.get("angle", 10.0))
-					out["cone_expand_range"] = float(out.cone_expand_range) + float(eff.get("range", 35.0))
-				"dark_ambush_mul":
-					out["dark_ambush_mul"] = float(out.dark_ambush_mul) * float(eff.get("value", 1.25))
+				"light_zone_radius_mul":
+					out["light_zone_radius_mul"] = float(out.light_zone_radius_mul) * float(eff.get("value", 1.2))
+				"light_zone_duration_bonus":
+					out["light_zone_duration_bonus"] = float(out.light_zone_duration_bonus) + float(eff.get("value", 1.0))
+				"exposed_crit_bonus":
+					out["exposed_crit_bonus"] = float(out.exposed_crit_bonus) + float(eff.get("value", 0.08))
+				"exposed_slow_bonus":
+					out["exposed_slow_bonus"] = float(out.exposed_slow_bonus) + float(eff.get("value", 0.15))
 				"exposed_bonus":
 					out["exposed_bonus"] = float(out.exposed_bonus) + float(eff.get("value", 0.12))
 				"aberration_lifesteal":
@@ -1770,50 +1759,19 @@ static func _collect_passives(passive_defs: Array, context: Dictionary) -> Dicti
 	return out
 
 
-static func _collect_fusions(weapon: Dictionary, chain_defs: Array, fusions: Array) -> Array:
-	var tag_set := {}
-	for t in weapon.get("innate_tags", []):
-		tag_set[str(t)] = true
-	for item in chain_defs:
-		if item is Dictionary:
-			for eff in item.get("effects", []):
-				if str(eff.get("type", "")) == "tag":
-					tag_set[str(eff.get("tag", ""))] = true
-	var active: Array = []
-	for f in fusions:
-		var req: Array = f.get("all_tags", [])
-		if req.is_empty():
-			continue
-		var ok := true
-		for rt in req:
-			if not tag_set.has(str(rt)):
-				ok = false
-				break
-		if ok:
-			active.append(f)
-	return active
+static func _collect_fusions(_weapon: Dictionary, _chain_defs: Array, _fusions: Array) -> Array:
+	return []
 
 
-static func _build_slot_links(atype: String, slot_cap: int, chain_defs: Array) -> Array:
+static func _build_slot_links(_atype: String, slot_cap: int, chain_defs: Array) -> Array:
 	var n := maxi(slot_cap, chain_defs.size())
 	var out: Array = []
 	for _i in n:
 		out.append({"role": "empty", "linked_slots": [], "mod_labels": PackedStringArray()})
-	if atype == "prism_box":
-		var mid := maxi(slot_cap / 2, 4)
-		var left_idx: Array[int] = []
-		for i in range(mini(mid, chain_defs.size())):
-			left_idx.append(i)
-		_trace_slot_links(left_idx, chain_defs, out)
-		var right_idx: Array[int] = []
-		for i in range(mini(slot_cap, chain_defs.size()) - 1, mid - 1, -1):
-			right_idx.append(i)
-		_trace_slot_links(right_idx, chain_defs, out)
-	else:
-		var all_idx: Array[int] = []
-		for i in range(mini(slot_cap, chain_defs.size())):
-			all_idx.append(i)
-		_trace_slot_links(all_idx, chain_defs, out)
+	var all_idx: Array[int] = []
+	for i in range(mini(slot_cap, chain_defs.size())):
+		all_idx.append(i)
+	_trace_slot_links(all_idx, chain_defs, out)
 	return out
 
 

@@ -184,12 +184,12 @@ func _test_clear_cleanup_and_aberration_decay(db: Content) -> void:
 	arena.aberration.add_aberration(55.0, true)
 	var before_decay := arena.aberration.value
 
-	# Pause firing for 2.0 seconds -> aberration should drop noticeably (>10%)
+	# Phase 1: Pausing firing for 2.0s no longer auto-vents; must vent actively (e.g. kill aberrant / graze / switch gun)
 	arena.sim_fire_held = false
 	for _i in 40:
 		arena.step_sim(0.05)
 	var after_idle_decay := arena.aberration.value
-	_check(before_decay - after_idle_decay >= 9.0, "停火 2 秒畸变快速回落（%.1f%% -> %.1f%%）" % [before_decay, after_idle_decay])
+	_check(after_idle_decay >= before_decay - 0.1, "Phase 1 停火 2 秒不再自动衰减畸变（%.1f%% -> %.1f%%）" % [before_decay, after_idle_decay])
 
 	# Clear room -> ALL bullets, pools, lasers, and screen_shake must be cleared immediately!
 	arena.spawn_enemy_bullet(Vector2(700, 360), Vector2.LEFT, 220.0, 8, Color("ff5566"), false)
@@ -294,7 +294,7 @@ func _test_floor_room_distribution(db: Content) -> void:
 
 func _test_live_10_room_floor_playthrough(db: Content) -> void:
 	var flow := RunFlow.new()
-	flow.setup(db, {"scrap": 20, "weapon_id": "weapon_kerosene_lamp", "stash_links": ["link_mirror_shard"], "stash_passives": ["pas_silver_ring"], "upgrades": {}}, 2026)
+	flow.setup(db, {"scrap": 20, "weapon_id": "weapon_revolver_old", "stash_links": ["link_mirror_shard"], "stash_passives": ["pas_salt_crystal"], "upgrades": {}}, 2026)
 	flow.enter_action_battle()
 	var cleared_rooms := 0
 	for _step in 12:
@@ -700,7 +700,7 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 	root.add_child(sbp)
 	await process_frame
 	sbp._apply_preset("five_weapons")
-	_check(pf.carried_weapons.size() == 5, "SandboxBuilderPanel 一键预设成功装配 5 把不同底盘载匣")
+	_check(pf.carried_weapons.size() == 5, "SandboxBuilderPanel 一键预设成功装配 3 大底盘共 5 把满编载匣")
 	sbp.free()
 
 	# 9. v0.2.0 专项极限回归（图7 死灵全书+触须防闪退、图8 自爆虫绕柱引爆、血脉脐带、左侧跨拖）
@@ -771,7 +771,7 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 	var da: ArenaScreen = ArenaScreenScript.new()
 	var df := RunFlow.new()
 	df.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 919)
-	df.equip_new_weapon("weapon_kerosene_lamp", false)
+	df.equip_new_weapon("weapon_brass_gramophone", false)
 	df.switch_weapon_slot(0)
 	var uid_dock := str(df.chain[0])
 	df.enter_action_battle()

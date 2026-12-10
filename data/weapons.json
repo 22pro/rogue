@@ -1,5 +1,5 @@
 {
-  "_note": "36 把秘仪载匣（v0.2.0 零基础攻击力 · 6阶战力预算配点 · 禁忌限槽仅橙红出现）。",
+  "_note": "34 把秘仪载匣（v0.3 Phase 1：收拢为 左轮转轮/铜管留声机/活体标本箱 三底盘，零基础攻击力）。",
   "items": [
     {
       "id": "weapon_revolver_old",
@@ -11,7 +11,7 @@
       ],
       "flavor": "转轮刻着暗纹。扣下扳机前，弹巢会像心跳般轻微震颤。",
       "trait_name": "热膛尾弹",
-      "trait_text": "「左轮转轮」只装投射为主发；第 6 发必暴且 +40% 伤，当畸变值 ≥ 50% 时第 6 发额外降低 8% 畸变值",
+      "trait_text": "「左轮转轮」自由装配投射/召唤/触发；每第 6 发必暴、超载 +45% 威力，命中时泄压 -8% 畸变",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
@@ -95,8 +95,8 @@
         "armor"
       ],
       "flavor": "铜壳焦距灯，光束扫过之处，阴影里的东西会短暂僵直。",
-      "trait_name": "强光震慑",
-      "trait_text": "「提灯底盘」光锥大幅拓宽并自动脉动施法，光下目标易遭延缓",
+      "trait_name": "震慑声鼓",
+      "trait_text": "「留声机底盘」5 槽双组共振脉冲，震波命中附带强光残影延迟敌方动作",
       "trait": {
         "type": "bonus_delay",
         "value": 0.06
@@ -109,21 +109,19 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 5,
-      "innate_tags": [
-        "flash"
-      ],
+      "innate_tags": [],
       "icon": "weapon_flashlight_baton",
       "glyph": "棍",
-      "apparatus_type": "lantern",
+      "apparatus_type": "gramophone",
       "aberration_per_cast": 2.5,
-      "multicast_blocks": 1,
+      "multicast_blocks": 2,
       "cone_angle_deg": 68.0,
       "cone_range": 335.0,
       "projectile_speed_mul": 1.0,
       "recoil": 0.2,
       "icon_motif": "lamp_signal",
       "starter_spells": [
-        "link_double_fuse"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "mid",
       "slot_locked": false,
@@ -179,9 +177,9 @@
         "dot",
         "detonate"
       ],
-      "flavor": "铜链垂吊的镂空盐炉，每阵青烟都在光锥里析出盐芒。",
-      "trait_name": "白霜余烬",
-      "trait_text": "「提灯底盘」自带 6 槽，全弹额外附带盐蚀腐化毒素",
+      "flavor": "铜链垂吊的镂空盐炉，在育虫罐旁吐出带盐蚀毒雾的微光。",
+      "trait_name": "盐香育皿",
+      "trait_text": "「标本底盘」6 槽携带额外召唤 +1，造物攻防自带持续盐蚀腐化",
       "trait": {
         "type": "innate_dot",
         "dps": 2.5,
@@ -195,13 +193,10 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "salt",
-        "vessel"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "炉",
-      "apparatus_type": "lantern",
+      "apparatus_type": "specimen_box",
       "aberration_per_cast": 2.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
@@ -210,12 +205,12 @@
       "recoil": 0.2,
       "icon_motif": "lamp_censer",
       "starter_spells": [
-        "link_double_fuse"
+        "link_empty_vial"
       ],
       "warehouse_tier": "mid",
       "slot_locked": false,
       "extra_projectiles": 0,
-      "extra_summons": 0
+      "extra_summons": 1
     },
     {
       "id": "weapon_pendulum_club",
@@ -253,8 +248,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_bell",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "mid",
       "slot_locked": false,
@@ -370,9 +364,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "flash"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "铃",
       "apparatus_type": "gramophone",
@@ -384,8 +376,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_bell",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "slot_locked": false,
       "extra_projectiles": 0,
@@ -427,8 +418,7 @@
       "recoil": 0.4,
       "icon_motif": "box_reliquary",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "slot_locked": false,
       "extra_projectiles": 0,
@@ -443,8 +433,8 @@
         "ritual"
       ],
       "flavor": "两面水银砂漏反扣在一起，正面施术的同时背面悄然逆演。",
-      "trait_name": "借时蓄势",
-      "trait_text": "「双相棱镜」控制与迟滞效果同时反哺下一组术式威能",
+      "trait_name": "借时孵化",
+      "trait_text": "「标本底盘」8 槽回溯育匣，额外召唤 +1，控制效果反哺造物威能",
       "trait": {
         "type": "delay_empowers_next",
         "crit_bonus": 0.2,
@@ -461,7 +451,7 @@
       "innate_tags": [],
       "icon": "",
       "glyph": "漏",
-      "apparatus_type": "prism_box",
+      "apparatus_type": "specimen_box",
       "aberration_per_cast": 3.4,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
@@ -470,19 +460,12 @@
       "recoil": 0.7,
       "icon_motif": "prism_hourglass",
       "starter_spells": [
-        "link_brass_mag",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "link_salt_needle"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
       "extra_projectiles": 0,
-      "extra_summons": 0
+      "extra_summons": 1
     },
     {
       "id": "weapon_flesh_spindle",
@@ -508,10 +491,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "pipe",
-        "damp"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "梭",
       "apparatus_type": "specimen_box",
@@ -523,8 +503,7 @@
       "recoil": 0.4,
       "icon_motif": "box_spindle",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -540,8 +519,8 @@
         "salvo"
       ],
       "flavor": "两片背靠背的手术镀银棱镜，能将术式同时折射到身前与身后。",
-      "trait_name": "首槽镜映",
-      "trait_text": "「双相棱镜」高暴伤 2.25×，前后双面同步触发首格二次施放",
+      "trait_name": "首槽银膛",
+      "trait_text": "「左轮转轮」8 槽高暴伤 2.25×，第 6 发必暴超载泄压并同步增幅首格",
       "trait": {
         "type": "repeat_first_slot"
       },
@@ -553,12 +532,10 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "mirror"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "镜",
-      "apparatus_type": "prism_box",
+      "apparatus_type": "revolver",
       "aberration_per_cast": 3.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
@@ -567,14 +544,7 @@
       "recoil": 0.7,
       "icon_motif": "prism_lancet",
       "starter_spells": [
-        "link_brass_mag",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "link_salt_needle"
+        "link_brass_mag"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -589,9 +559,9 @@
         "burst",
         "chain_echo"
       ],
-      "flavor": "拎在手里时会多出三道不该存在的影子，光锥内一切无处遁形。",
+      "flavor": "枪身总会多出三道不该存在的影子，尾弹爆发时一切无处遁形。",
       "trait_name": "末格终束",
-      "trait_text": "「提灯底盘」8 槽 + 额外弹道 +1，最末一格术式威力 ×1.55",
+      "trait_text": "「左轮转轮」8 槽 + 额外弹道 +1，第 6 发必暴超载、最末格威能 ×1.55",
       "trait": {
         "type": "boost_last_slot",
         "mul": 1.5,
@@ -605,13 +575,10 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 10,
-      "innate_tags": [
-        "flash",
-        "salt"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "灯",
-      "apparatus_type": "lantern",
+      "apparatus_type": "revolver",
       "aberration_per_cast": 2.6,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
@@ -620,7 +587,7 @@
       "recoil": 0.2,
       "icon_motif": "lamp_kerosene",
       "starter_spells": [
-        "link_double_fuse"
+        "link_brass_mag"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -693,13 +660,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 6,
-      "innate_tags": [
-        "flash",
-        "salt",
-        "pipe",
-        "vessel",
-        "damp"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "喉",
       "apparatus_type": "gramophone",
@@ -711,8 +672,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_choir",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -756,8 +716,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_metronome",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -773,8 +732,8 @@
         "corrupt"
       ],
       "flavor": "十面切割的深海黑水晶盒，前四面照敌人，后四面照身后的阴影。",
-      "trait_name": "棱镜噬创",
-      "trait_text": "「双相棱镜」10 槽完全对称双面人，极高暴伤 2.30×",
+      "trait_name": "十面合唱",
+      "trait_text": "「留声机底盘」10 槽三段齐鸣大风琴，极高暴伤 2.30× 覆盖全场",
       "trait": {
         "type": "crit_bleed",
         "dps": 6.0,
@@ -788,29 +747,19 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "mirror",
-        "damp"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "棱",
-      "apparatus_type": "prism_box",
+      "apparatus_type": "gramophone",
       "aberration_per_cast": 3.6,
-      "multicast_blocks": 1,
+      "multicast_blocks": 3,
       "cone_angle_deg": 54.0,
       "cone_range": 345.0,
       "projectile_speed_mul": 1.08,
       "recoil": 0.7,
       "icon_motif": "prism_mirror",
       "starter_spells": [
-        "link_brass_mag",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "link_salt_needle"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -842,10 +791,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 22,
-      "innate_tags": [
-        "flash",
-        "vessel"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "钟",
       "apparatus_type": "gramophone",
@@ -857,8 +803,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_organ",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -888,10 +833,7 @@
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "pipe",
-        "mirror"
-      ],
+      "innate_tags": [],
       "icon": "",
       "glyph": "织",
       "apparatus_type": "specimen_box",
@@ -903,8 +845,7 @@
       "recoil": 0.4,
       "icon_motif": "box_loom",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -935,9 +876,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "ink"
-      ],
+      "innate_tags": [],
       "icon": "weapon_copper_abacus",
       "glyph": "算",
       "apparatus_type": "specimen_box",
@@ -949,8 +888,7 @@
       "recoil": 0.4,
       "icon_motif": "box_specimen",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -981,9 +919,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "blood"
-      ],
+      "innate_tags": [],
       "icon": "weapon_leach_syringe",
       "glyph": "血",
       "apparatus_type": "specimen_box",
@@ -995,8 +931,7 @@
       "recoil": 0.4,
       "icon_motif": "box_specimen",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "mid",
       "slot_locked": false,
@@ -1027,9 +962,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 6,
-      "innate_tags": [
-        "silver"
-      ],
+      "innate_tags": [],
       "icon": "weapon_chitin_crowbar",
       "glyph": "撬",
       "apparatus_type": "revolver",
@@ -1057,8 +990,8 @@
         "ritual"
       ],
       "flavor": "镶在象牙镜架上的折光羽镜，精准结算前后端的每一道秘墨弹幕。",
-      "trait_name": "首行批注",
-      "trait_text": "「双相棱镜」前后镜像同时额外复读第 1 槽术式",
+      "trait_name": "双注巢录",
+      "trait_text": "「标本底盘」8 槽学者巢盒，额外召唤 +1，同步复录首槽修饰供给造物",
       "trait": {
         "type": "repeat_first_slot"
       },
@@ -1070,13 +1003,10 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "ink",
-        "vessel"
-      ],
+      "innate_tags": [],
       "icon": "weapon_ledger_quill",
       "glyph": "笔",
-      "apparatus_type": "prism_box",
+      "apparatus_type": "specimen_box",
       "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
@@ -1085,19 +1015,12 @@
       "recoil": 0.7,
       "icon_motif": "prism_lancet",
       "starter_spells": [
-        "link_brass_mag",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "link_salt_needle"
+        "link_empty_vial"
       ],
       "warehouse_tier": "mid",
       "slot_locked": false,
       "extra_projectiles": 0,
-      "extra_summons": 0
+      "extra_summons": 1
     },
     {
       "id": "weapon_abyssal_monolith",
@@ -1123,9 +1046,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 4,
-      "innate_tags": [
-        "void"
-      ],
+      "innate_tags": [],
       "icon": "weapon_abyssal_monolith",
       "glyph": "碑",
       "apparatus_type": "gramophone",
@@ -1137,8 +1058,7 @@
       "recoil": 1.3,
       "icon_motif": "prism_monolith",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "extra_projectiles": 1,
@@ -1167,10 +1087,7 @@
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "pipe",
-        "damp"
-      ],
+      "innate_tags": [],
       "icon": "weapon_brimstone_organ",
       "glyph": "管",
       "apparatus_type": "gramophone",
@@ -1182,8 +1099,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_organ",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -1215,10 +1131,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
-      "innate_tags": [
-        "flash",
-        "silver"
-      ],
+      "innate_tags": [],
       "icon": "weapon_severed_sundial",
       "glyph": "晷",
       "apparatus_type": "revolver",
@@ -1261,10 +1174,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "damp",
-        "ink"
-      ],
+      "innate_tags": [],
       "icon": "weapon_vermin_flute",
       "glyph": "笛",
       "apparatus_type": "specimen_box",
@@ -1276,8 +1186,7 @@
       "recoil": 0.4,
       "icon_motif": "box_flute",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -1292,9 +1201,9 @@
         "thorns",
         "armor"
       ],
-      "flavor": "三支永不熄灭的苍白尸油蜡烛，在惨白光锥内自行脉动施法。",
-      "trait_name": "圣烛甲御",
-      "trait_text": "「提灯底盘」8 槽大烛台，广域光锥自动施法并每发积蓄护甲",
+      "flavor": "三支永不熄灭的苍白尸油蜡烛，随着留声曲柄齐鸣共振。",
+      "trait_name": "圣烛共振",
+      "trait_text": "「留声机底盘」8 槽大烛台，双组齐射同时积蓄护甲缓冲",
       "trait": {
         "type": "belltower_armor",
         "armor": 4,
@@ -1309,22 +1218,19 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 12,
-      "innate_tags": [
-        "silver",
-        "flash"
-      ],
+      "innate_tags": [],
       "icon": "weapon_silver_candelabra",
       "glyph": "烛",
-      "apparatus_type": "lantern",
+      "apparatus_type": "gramophone",
       "aberration_per_cast": 2.6,
-      "multicast_blocks": 1,
+      "multicast_blocks": 2,
       "cone_angle_deg": 68.0,
       "cone_range": 335.0,
       "projectile_speed_mul": 1.0,
       "recoil": 0.2,
       "icon_motif": "lamp_candelabra",
       "starter_spells": [
-        "link_double_fuse"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -1355,10 +1261,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "blood",
-        "vessel"
-      ],
+      "innate_tags": [],
       "icon": "weapon_crimson_rosary",
       "glyph": "珠",
       "apparatus_type": "specimen_box",
@@ -1370,8 +1273,7 @@
       "recoil": 0.4,
       "icon_motif": "box_rosary",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "drop_only",
       "extra_projectiles": 0,
@@ -1401,10 +1303,7 @@
       "base_multicast": 2,
       "multicast_cap_bonus": 2,
       "start_armor": 0,
-      "innate_tags": [
-        "mirror",
-        "void"
-      ],
+      "innate_tags": [],
       "icon": "weapon_nether_harp",
       "glyph": "琴",
       "apparatus_type": "gramophone",
@@ -1416,8 +1315,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_harp",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "drop_only",
       "slot_locked": false,
@@ -1434,7 +1332,7 @@
       ],
       "flavor": "在黑暗里自主旋转的外域金炉，炽白光柱所及之处寸草不生。",
       "trait_name": "太古终焉契",
-      "trait_text": "【红阶禁忌 · 限死 6 槽】不可扩槽且射速克制，但光锥内全术式最终效用 ×2.15，每 2 发额外引发圣光震荡波",
+      "trait_text": "【红阶禁忌 · 左轮限死 6 槽】不可扩槽，但全术式最终效用 ×2.15，第 6 发必暴超载并引发震荡波",
       "trait": {
         "type": "locked_amplify_all",
         "amp": 2.15
@@ -1448,14 +1346,10 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 2,
       "start_armor": 14,
-      "innate_tags": [
-        "void",
-        "ink",
-        "blood"
-      ],
+      "innate_tags": [],
       "icon": "weapon_azath_censer",
       "glyph": "炉",
-      "apparatus_type": "lantern",
+      "apparatus_type": "revolver",
       "aberration_per_cast": 2.8,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
@@ -1464,53 +1358,9 @@
       "recoil": 0.2,
       "icon_motif": "lamp_censer",
       "starter_spells": [
-        "link_double_fuse"
+        "link_brass_mag"
       ],
       "warehouse_tier": "drop_only",
-      "extra_projectiles": 0,
-      "extra_summons": 0
-    },
-    {
-      "id": "weapon_kerosene_lamp",
-      "name": "旧港煤油提灯载匣",
-      "rarity": "white",
-      "apparatus_type": "lantern",
-      "archetypes": [
-        "control",
-        "dot"
-      ],
-      "flavor": "灯芯吸满黑油，只照眼前一锥光芒。光锥以外，连法则都会消散。",
-      "trait_name": "光域脉动",
-      "trait_text": "「提灯底盘」光锥见敌每 0.70 秒自动脉动施法（光锥外 0 伤，畸变越高射速越快）",
-      "trait": {
-        "type": "bonus_delay",
-        "value": 0.05
-      },
-      "base_damage": 0,
-      "attack_interval": 0.7,
-      "crit_chance": 0.05,
-      "crit_multiplier": 2.0,
-      "link_slots": 5,
-      "base_multicast": 1,
-      "multicast_cap_bonus": 0,
-      "start_armor": 4,
-      "innate_tags": [
-        "flash"
-      ],
-      "icon": "weapon_flashlight_baton",
-      "glyph": "灯",
-      "aberration_per_cast": 2.4,
-      "multicast_blocks": 1,
-      "cone_angle_deg": 72.0,
-      "cone_range": 390.0,
-      "projectile_speed_mul": 1.0,
-      "recoil": 0.2,
-      "icon_motif": "lamp_kerosene",
-      "starter_spells": [
-        "link_double_fuse"
-      ],
-      "warehouse_tier": "primary",
-      "slot_locked": false,
       "extra_projectiles": 0,
       "extra_summons": 0
     },
@@ -1538,9 +1388,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
-      "innate_tags": [
-        "pipe"
-      ],
+      "innate_tags": [],
       "icon": "link_church_copper_button",
       "glyph": "音",
       "aberration_per_cast": 3.0,
@@ -1551,8 +1399,7 @@
       "recoil": 1.3,
       "icon_motif": "audio_gramophone",
       "starter_spells": [
-        "link_copper_pipe",
-        "link_black_tape"
+        "link_copper_pipe"
       ],
       "warehouse_tier": "primary",
       "slot_locked": false,
@@ -1583,9 +1430,7 @@
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 3,
-      "innate_tags": [
-        "vessel"
-      ],
+      "innate_tags": [],
       "icon": "link_empty_vial",
       "glyph": "箱",
       "aberration_per_cast": 3.3,
@@ -1596,63 +1441,12 @@
       "recoil": 0.4,
       "icon_motif": "box_specimen",
       "starter_spells": [
-        "link_dark_tide_core",
-        "link_dry_ink_drop"
+        "link_empty_vial"
       ],
       "warehouse_tier": "primary",
       "slot_locked": false,
       "extra_projectiles": 0,
       "extra_summons": 1
-    },
-    {
-      "id": "weapon_biphase_prism",
-      "name": "格拉基双相棱镜盒",
-      "rarity": "white",
-      "apparatus_type": "prism_box",
-      "archetypes": [
-        "chain_echo",
-        "crit"
-      ],
-      "flavor": "在体内生出逆向镜像，前后同铸双光锥，镜轴左右对称共鸣。",
-      "trait_name": "双面镜像",
-      "trait_text": "「双相棱镜」开启前后双面人：左半区向前方发射、右半区由背面镜像反向发射",
-      "trait": {
-        "type": "repeat_first_slot"
-      },
-      "base_damage": 0,
-      "attack_interval": 0.82,
-      "crit_chance": 0.1,
-      "crit_multiplier": 2.0,
-      "link_slots": 8,
-      "base_multicast": 1,
-      "multicast_cap_bonus": 0,
-      "start_armor": 0,
-      "innate_tags": [
-        "mirror"
-      ],
-      "icon": "link_cracked_lens",
-      "glyph": "镜",
-      "aberration_per_cast": 3.1,
-      "multicast_blocks": 1,
-      "cone_angle_deg": 64.0,
-      "cone_range": 410.0,
-      "projectile_speed_mul": 1.08,
-      "recoil": 0.7,
-      "icon_motif": "prism_mirror",
-      "starter_spells": [
-        "link_brass_mag",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "link_salt_needle"
-      ],
-      "warehouse_tier": "primary",
-      "slot_locked": false,
-      "extra_projectiles": 0,
-      "extra_summons": 0
     }
   ]
 }

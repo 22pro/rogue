@@ -62,6 +62,30 @@ func load_state() -> void:
 	var sfx := get_node_or_null("/root/SfxPlayer")
 	if sfx != null and sfx.has_method("set_muted"):
 		sfx.set_muted(bool(data.muted))
+	_sanitize_against_db()
+
+
+func _sanitize_against_db() -> void:
+	var gd := get_node_or_null("/root/GameData")
+	if gd == null or not ("db" in gd) or gd.db == null:
+		return
+	var db: Content = gd.db
+	if db.weapon(str(data.get("weapon_id", ""))).is_empty():
+		data["weapon_id"] = "weapon_revolver_old"
+	var clean_links: Array = []
+	for lid in data.get("stash_links", []):
+		if not db.link(str(lid)).is_empty():
+			clean_links.append(str(lid))
+	data["stash_links"] = clean_links
+	var clean_pas: Array = []
+	for pid in data.get("stash_passives", []):
+		if not db.passive(str(pid)).is_empty():
+			clean_pas.append(str(pid))
+	data["stash_passives"] = clean_pas
+	if str(data.get("altar_link", "")) != "" and db.link(str(data.get("altar_link", ""))).is_empty():
+		data["altar_link"] = ""
+	if str(data.get("altar_passive", "")) != "" and db.passive(str(data.get("altar_passive", ""))).is_empty():
+		data["altar_passive"] = ""
 
 
 func save_state() -> void:
@@ -303,7 +327,15 @@ func load_run_snapshot() -> Dictionary:
 		return {}
 	var parsed = JSON.parse_string(txt)
 	if parsed is Dictionary:
-		return parsed as Dictionary
+		var snap := parsed as Dictionary
+		var gd := get_node_or_null("/root/GameData")
+		if gd != null and ("db" in gd) and gd.db != null:
+			var db: Content = gd.db
+			var wid := str(snap.get("weapon_id", ""))
+			if wid != "" and db.weapon(wid).is_empty():
+				clear_run_snapshot()
+				return {}
+		return snap
 	return {}
 
 

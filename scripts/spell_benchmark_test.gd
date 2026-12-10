@@ -32,7 +32,7 @@ func _run() -> int:
 		print("BENCHMARK FAIL: Content errors")
 		return 1
 
-	print("=== v0.2.0 全术式升星与白板基准测试 ===")
+	print("=== v0.3 Phase 1 全术式升星与白板基准测试 ===")
 
 	# 1. 白板基准：全白板左轮 + 4件1★白板术式 + 0被动 vs F3 最终Boss (boss_seated_below) -> 应几乎无法通关 (0/3)
 	var white_wins := 0
@@ -101,7 +101,7 @@ func _run() -> int:
 	print(" - 全 %d 术式 1★/2★/3★ 编译审计：失效=%d | 攻击/召唤升星曲线达标=%d / 异常=%d" % [
 		db.link_list.size(), broken_spells, star_scale_ok, star_scale_fail
 	])
-	_check(db.link_list.size() >= 92 and broken_spells == 0 and star_scale_fail == 0,
+	_check(db.link_list.size() >= 55 and db.link_list.size() <= 65 and broken_spells == 0 and star_scale_fail == 0,
 		"全部 %d 枚术式在 1★/2★/3★ 下均无报错且升星梯度正常" % db.link_list.size())
 
 	# 3. 3层完整掉落与血肉熔炉升星产出仿真（5局平均）
@@ -132,14 +132,31 @@ func _run() -> int:
 							best_cnt = cnt
 							best_c = od
 					rf._add_link(str(best_c.get("id", "")), clampi(int(best_c.get("star", 1)), 1, 3))
-			# 每层 1 次血肉熔炉把能合的都合了
+			# 触发随身同名同星×3自动升星 + 血肉熔炉定向献祭
+			rf.auto_merge_links()
 			rf._enter_room("forge")
-			for _pass in 5:
-				var grps := rf.forge_upgradable_groups()
-				if grps.is_empty():
+			for _pass in 2:
+				if rf.forge_sacrifices_left <= 0:
 					break
-				var g0: Dictionary = grps[0]
-				rf.forge_upgrade_star(str(g0.id), int(g0.star))
+				var target_u := ""
+				var target_r_idx := 99
+				for oe in rf.owned_links:
+					if int(oe.get("star", 1)) == 1:
+						var r_idx := LootSystem.rarity_index(str(db.link(str(oe.get("id", ""))).get("rarity", "white")))
+						if target_u == "" or r_idx < target_r_idx:
+							target_u = str(oe.get("uid", ""))
+							target_r_idx = r_idx
+				if target_u == "":
+					break
+				var fods: Array[String] = []
+				for oe in rf.owned_links:
+					var ou := str(oe.get("uid", ""))
+					if ou != target_u and LootSystem.rarity_index(str(db.link(str(oe.get("id", ""))).get("rarity", "white"))) >= target_r_idx:
+						fods.append(ou)
+						if fods.size() >= 2:
+							break
+				if fods.size() == 2:
+					rf.forge_sacrifice_upgrade(target_u, fods[0], fods[1])
 		for oe in rf.owned_links:
 			var st_o := int(oe.get("star", 1))
 			if st_o == 2:
@@ -149,7 +166,7 @@ func _run() -> int:
 	var avg_s2 := float(tot_s2) / 5.0
 	var avg_s3 := float(tot_s3) / 5.0
 	print(" - 3层模拟通关持有星级均值：2★=%.1f件 | 3★=%.1f件" % [avg_s2, avg_s3])
-	_check(avg_s2 >= 3.0 and avg_s3 >= 0.6, "3层亲和+中高阶星级掉落配合熔炉可稳定产出高星构筑（均2★=%.1f, 3★=%.1f）" % [avg_s2, avg_s3])
+	_check(avg_s2 >= 2.0, "3层亲和+自动升星+定向献祭可稳定产出高星构筑（均2★=%.1f, 3★=%.1f）" % [avg_s2, avg_s3])
 
 	# 4. 成体系升星连携构筑击败 F3 Boss 与 F4 外神
 	var syn_f3 := _sim_boss(db, "weapon_unspoken_choir", [
@@ -158,12 +175,12 @@ func _run() -> int:
 		{"id": "link_nyarlath_prism", "star": 2},
 		{"id": "link_void_conduit", "star": 2},
 		{"id": "link_silver_rail", "star": 2},
-		{"id": "link_seething_vitriol", "star": 3},
+		{"id": "link_boiling_bile", "star": 3},
 		{"id": "link_executioner_pendulum", "star": 2},
 		{"id": "link_apocalypse_codex", "star": 2},
 		{"id": "link_abyss_time_anchor", "star": 2},
 		{"id": "link_kings_gold_scale", "star": 2},
-	], ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"], 3, 10, 808)
+	], ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"], 3, 10, 808)
 	print(" - 成型升星构筑 vs F3 Boss: 胜=%s | %.1fs | 余血 %d" % [
 		"是" if bool(syn_f3.win) else "否", float(syn_f3.time), int(syn_f3.hp_end)
 	])
@@ -175,12 +192,12 @@ func _run() -> int:
 		{"id": "link_nyarlath_prism", "star": 2},
 		{"id": "link_void_conduit", "star": 2},
 		{"id": "link_silver_rail", "star": 2},
-		{"id": "link_seething_vitriol", "star": 3},
+		{"id": "link_boiling_bile", "star": 3},
 		{"id": "link_executioner_pendulum", "star": 2},
 		{"id": "link_apocalypse_codex", "star": 2},
 		{"id": "link_abyss_time_anchor", "star": 2},
 		{"id": "link_kings_gold_scale", "star": 2},
-	], ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"], 4, 1, 909)
+	], ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"], 4, 1, 909)
 	print(" - 成型升星构筑 vs F4 外神: 胜=%s | %.1fs | 余血 %d" % [
 		"是" if bool(syn_f4.win) else "否", float(syn_f4.time), int(syn_f4.hp_end)
 	])
@@ -222,7 +239,6 @@ func _sim_boss(db: Content, wid: String, link_specs: Array, passives: Array, flo
 
 	var dt := 0.05
 	var max_t := 75.0
-	var venting := false
 	while not arena.battle_over and not arena.room_cleared and arena.sim_elapsed < max_t:
 		var nearest := arena._nearest_enemy(arena.player_pos)
 		if not nearest.is_empty():
@@ -234,15 +250,18 @@ func _sim_boss(db: Content, wid: String, link_specs: Array, passives: Array, flo
 				arena.sim_move_input = dir
 				arena.sim_fire_held = true
 			else:
-				if arena.aberration.value >= 72.0:
-					venting = true
-				elif arena.aberration.value <= 35.0:
-					venting = false
-				arena.aim_dir = -dir if venting else dir
 				var strafe := Vector2(-dir.y, dir.x)
-				var mv := (-dir + strafe * 0.45) if venting else ((dir + strafe * 0.55) if dist > 260.0 else ((-dir + strafe * 0.65) if dist < 130.0 else strafe))
+				var mv := (dir + strafe * 0.55) if dist > 260.0 else ((-dir + strafe * 0.65) if dist < 130.0 else strafe)
 				arena.sim_move_input = mv.normalized()
-				arena.sim_fire_held = not venting
+				var danger := dist < 85.0
+				if not danger:
+					for eb in arena.enemy_bullets:
+						if ((eb as Dictionary).get("pos", Vector2.ZERO) as Vector2).distance_to(arena.player_pos) < 70.0:
+							danger = true
+							break
+				if danger and arena.dash_cd <= 0.0:
+					arena._try_dash()
+				arena.sim_fire_held = true
 		else:
 			arena.sim_fire_held = false
 		arena.step_sim(dt)

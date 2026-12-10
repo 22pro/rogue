@@ -250,10 +250,10 @@ static func build_shot(
 			"interval_after": interval,
 		})
 
-	# 仪式标签合成反应
+	# v0.3 Phase 1: 已彻底移除仪式标签合成反应
 	var notes: Array = []
 	var triggered_fusions: Array = []
-	for fusion in fusions:
+	for fusion in []:
 		if not _tags_ready(tags, fusion.get("all_tags", [])):
 			continue
 		var effect: Dictionary = fusion.get("effect", {})

@@ -4,11 +4,9 @@ extends RefCounted
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 const APPARATUS_INFO := {
-	"revolver": {"name": "左轮底盘", "color": "f2d08b", "tip": "【左轮转轮载匣】仅能使用投射弹道作为主发（可接触发召唤）；第 6 发「热膛尾弹」伤害 +40% 且必定暴击，当自身畸变值 ≥ 50% 时额外降低 8% 畸变值。"},
-	"lantern": {"name": "煤油提灯底盘", "color": "ffe79e", "tip": "【煤油提灯载匣】手电光锥内存在敌人时自动按节拍施法，投射物飞出光锥即消散（无伤害）；畸变越高施法越快，但光锥会随畸变略微收窄。"},
-	"gramophone": {"name": "留声机底盘", "color": "ff9c42", "tip": "【手摇留声机/风琴】单次激发同时释放 2–3 组法术块并共享修饰；单位时间倾泻多标签，代价是每次激发积累较高畸变值。"},
+	"revolver": {"name": "左轮底盘", "color": "f2d08b", "tip": "【左轮转轮载匣】自由装填飞弹或召唤术式（可直出造物）；第 6 发「热膛尾弹」伤害 1.45× 且必定暴击，命中后主动降低 8% 畸变值（每次击发防连续刷屏）。"},
+	"gramophone": {"name": "留声机底盘", "color": "ff9c42", "tip": "【手摇留声机/风琴】单次激发同时释放 2–3 组法术块并共享修饰；单位时间倾泻密集火力，代价是每次激发积累较高畸变值。"},
 	"specimen_box": {"name": "活体标本箱", "color": "68bfa8", "tip": "【活体标本箱】纯召唤增幅底盘：每次孵化数量 +1、造物上限 +2、生命 +25% 且攻击更快；不主动吞噬槽内投射物（如需让造物改射飞弹需装入专门的改写修饰）。"},
-	"prism_box": {"name": "双相棱镜盒", "color": "a8d8ff", "tip": "【双相棱镜盒】角色异化为「双面人」并投射前后双光锥：左半槽正向朝前、右半槽逆序朝后（紧邻中线修饰按 0.75× 跨镜折射），双侧都有主术式时产生共鸣增伤 +35%。"},
 }
 
 const SPELL_KIND_INFO := {
@@ -18,18 +16,7 @@ const SPELL_KIND_INFO := {
 	"trigger": {"name": "触发仪式类", "color": "d475ff"},
 }
 
-const TAG_DEFS := {
-	"flash": {"name": "强光", "color": "f2e28b", "desc": "强光类仪式标签。可与粗盐/裂镜/受潮/虚空激活反应。"},
-	"salt": {"name": "粗盐", "color": "d8e6f2", "desc": "粗盐类仪式标签。可与强光/空瓶/裂镜/虚空激活反应。"},
-	"pipe": {"name": "铜管", "color": "d99a6c", "desc": "铜管类仪式标签。可与受潮/空瓶/秘墨激活反应。"},
-	"damp": {"name": "受潮", "color": "68bfa8", "desc": "受潮类仪式标签。可与铜管/圣银/强光激活反应。"},
-	"vessel": {"name": "空瓶", "color": "9cc4ff", "desc": "空瓶类仪式标签。可与粗盐/铜管/血契激活反应。"},
-	"silver": {"name": "圣银", "color": "d4e0f0", "desc": "圣银类仪式标签。可与受潮/血契激活反应。"},
-	"mirror": {"name": "裂镜", "color": "a8d8ff", "desc": "裂镜类仪式标签。可与强光/粗盐/秘墨激活反应。"},
-	"blood": {"name": "血契", "color": "e66c75", "desc": "血契类仪式标签。可与圣银/空瓶/虚空激活反应。"},
-	"ink": {"name": "秘墨", "color": "8a99c4", "desc": "秘墨类仪式标签。可与裂镜/铜管/虚空激活反应。"},
-	"void": {"name": "虚空", "color": "b784ff", "desc": "虚空类仪式标签。可与粗盐/强光/血契/秘墨激活反应。"},
-}
+const TAG_DEFS := {}
 
 const KEYWORD_TIPS := {
 	"split_next": "【折射分裂】令右侧相邻术式额外多发射 1 颗飞弹或附加多重分支。",
@@ -37,7 +24,7 @@ const KEYWORD_TIPS := {
 	"amplify_next": "【单格增幅】按比例放大右侧相邻修饰或触发格的效果（置于强力效果前收益更高）。",
 	"echo_prev": "【复读上一格】再复制一遍左侧相邻格的法术或修饰效果。",
 	"mimic_adj": "【拟态复写】自动复制右侧相邻格（右侧为空则复制左侧），多释放一份相同效果。",
-	"umbilical_tether": "【血脉脐带】在主角与召唤物之间拉出导电血线，穿过连线的敌怪会持续受到电击与减速。",
+	"umbilical_tether": "【血脉脐带】在主角与召唤物之间拉出自带微光的导电血线，穿过连线的敌怪会持续受到电击与减速并被照亮曝露。",
 	"override_summon_attack": "【召唤普攻改写】不再保留左侧造物原生攻击形态，改为直接按倍率发射右侧插接的投射物。",
 	"crit_echo_right": "【暴击触发】左侧术式（含飞弹与召唤造物）发生暴击时，自动在命中处激发右侧术式。",
 	"cadence_overclock": "【计数共振】每累计施放固定次数后额外触发右侧术式。",
@@ -46,7 +33,7 @@ const KEYWORD_TIPS := {
 	"blood_sacrifice": "【血契献祭】每次激发主动消耗少量自身生命，换取高额伤害乘法加成。",
 	"shred_armor": "【破甲】命中先削减敌方护甲，搭配无甲追伤类词条爆发极高。",
 	"execute_missing_hp": "【斩杀】目标已损失生命越高，本次伤害加成越高。",
-	"per_fusion_dmg": "【仪式共鸣】链上同时激活的仪式反应种类越多，伤害倍率越高。",
+	"exposed_slow": "【强光致盲】照射处于「曝露」状态的敌人时附带强效减速（同时法术发光将在原地留下持续光区）。",
 }
 
 
@@ -60,21 +47,8 @@ static func tag_color(tag: String) -> Color:
 	return Color(str(def.get("color", "9eb3cc")))
 
 
-static func tag_tooltip(tag: String, db: Content = null) -> String:
-	var def: Dictionary = TAG_DEFS.get(tag, {})
-	var cname := str(def.get("name", tag))
-	var base := str(def.get("desc", "仪式标签：与特定标签同时出现在连携链或武器上时触发额外反应。"))
-	if db == null:
-		return "【%s】（%s）\n%s" % [cname, tag, base]
-	var lines: Array[String] = ["【%s】仪式标签" % cname, base, "", "可触发的合成公式："]
-	for f in db.fusions:
-		var req: Array = f.get("all_tags", [])
-		if req.has(tag):
-			var c_tags: PackedStringArray = []
-			for rt in req:
-				c_tags.append("【%s】" % tag_name(str(rt)))
-			lines.append("• %s ＝ %s（%s）" % [" + ".join(c_tags), str(f.get("name", "")), str(f.get("note", ""))])
-	return "\n".join(lines)
+static func tag_tooltip(tag: String, _db: Content = null) -> String:
+	return "【%s】" % tag_name(tag)
 
 
 static func tag_pill(text: String, tip: String, color: Color) -> PanelContainer:
@@ -142,10 +116,7 @@ static func item_tags_row(item: Dictionary, db: Content = null) -> HFlowContaine
 	var seen_kw := {}
 	for eff in item.get("effects", []):
 		var kind := str(eff.get("type", ""))
-		if kind == "tag":
-			var tk := str(eff.get("tag", ""))
-			flow_box.add_child(tag_pill(tag_name(tk), tag_tooltip(tk, db), tag_color(tk)))
-		elif KEYWORD_TIPS.has(kind) and not seen_kw.has(kind):
+		if KEYWORD_TIPS.has(kind) and not seen_kw.has(kind):
 			seen_kw[kind] = true
 			var kw_tip := str(KEYWORD_TIPS[kind])
 			var kw_title := kw_tip.substr(1, kw_tip.find("】") - 1) if kw_tip.find("】") > 1 else kind
@@ -231,10 +202,7 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 	var extra_tips: Array[String] = []
 	for eff in item.get("effects", []):
 		var kind := str(eff.get("type", ""))
-		if kind == "tag":
-			var tk := str(eff.get("tag", ""))
-			extra_tips.append(tag_tooltip(tk, db))
-		elif KEYWORD_TIPS.has(kind):
+		if KEYWORD_TIPS.has(kind):
 			extra_tips.append(str(KEYWORD_TIPS[kind]))
 	if not extra_tips.is_empty():
 		lines.append("")

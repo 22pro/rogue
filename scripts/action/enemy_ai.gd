@@ -85,6 +85,8 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 		u["flash_timer"] = maxf(float(u.flash_timer) - dt, 0.0)
 	if float(u.corrupt_cd) > 0.0:
 		u["corrupt_cd"] = maxf(float(u.corrupt_cd) - dt, 0.0)
+	if float(u.get("phase_invuln_timer", 0.0)) > 0.0:
+		u["phase_invuln_timer"] = maxf(float(u.phase_invuln_timer) - dt, 0.0)
 	if float(u.slow_timer) > 0.0:
 		u["slow_timer"] = maxf(float(u.slow_timer) - dt, 0.0)
 		if float(u.slow_timer) <= 0.0:
@@ -97,12 +99,12 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 			u["vel"] = Vector2.ZERO
 			return
 
-	# Exposure decay/rise
+	# Exposure decay/rise (0.10s rapid activation inside Spell Light Zones)
 	if bool(u.lit_this_frame):
 		u["exposed_time"] = minf(float(u.exposed_time) + dt, 1.5)
 	else:
 		u["exposed_time"] = maxf(float(u.exposed_time) - dt * 1.4, 0.0)
-	u["exposed"] = float(u.exposed_time) >= 0.25
+	u["exposed"] = float(u.exposed_time) >= 0.10
 	u["lit_this_frame"] = false
 
 	# Active charge movement
@@ -146,7 +148,9 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 			elif eid == "boss_seated_below" or eid.begins_with("outer_god_"):
 				pat = "boss_abyss_gaze"
 
-	var spd := float(u.move_speed) * (1.0 - float(u.slow_ratio)) * (0.40 if is_frozen else 1.0)
+	var passive_exp_slow := clampf(float(arena.get("_passive_exposed_slow")) if arena != null else 0.0, 0.0, 0.55)
+	var eff_slow := maxf(float(u.slow_ratio), passive_exp_slow if bool(u.exposed) else 0.0)
+	var spd := float(u.move_speed) * (1.0 - eff_slow) * (0.40 if is_frozen else 1.0)
 	if pat == "dark_stalker":
 		if bool(u.exposed):
 			spd *= 0.65
@@ -174,7 +178,8 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 			desired_vel = dir * spd
 
 	u["vel"] = desired_vel
-	u["cd_timer"] = float(u.cd_timer) - dt
+	var act_dt := dt * (1.0 - clampf(eff_slow, 0.0, 0.65))
+	u["cd_timer"] = float(u.cd_timer) - act_dt
 	if float(u.cd_timer) <= 0.0:
 		_trigger_pattern(u, pat, player_pos, dist, dir, arena)
 

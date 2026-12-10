@@ -108,11 +108,11 @@ func _ready() -> void:
 				ar._sync_visuals()
 		elif shot_mode == "arena_prism":
 			flow.phase = "prep"
-			flow.equip_new_weapon("weapon_biphase_prism", true)
+			flow.equip_new_weapon("weapon_brass_gramophone", true)
 			flow.clear_chain()
 			for lid in [
 				"link_mirror_shard", "link_burnt_page", "link_chapel_clasp", "link_void_conduit",
-				"link_dark_inkstone", "link_black_tape", "link_redirect_gear", "link_salt_needle",
+				"link_dark_inkstone", "link_formula_scrap", "link_redirect_gear", "link_salt_needle",
 			]:
 				flow.equip_link(flow._add_link(lid))
 			flow.enter_action_battle()
@@ -129,7 +129,7 @@ func _ready() -> void:
 				ar2._sync_visuals()
 		elif shot_mode == "arena_clear":
 			flow.phase = "prep"
-			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_salt_crystal", "pas_whispering_bile"]:
+			for pid in ["pas_salt_crystal", "pas_missing_notes", "pas_whispering_bile"]:
 				flow._try_equip_passive(flow._add_passive(pid))
 			flow.enter_action_battle()
 			_show_battle()
@@ -138,12 +138,12 @@ func _ready() -> void:
 				ar_c.force_clear_room_for_shot()
 		elif shot_mode == "arena_tab":
 			flow.phase = "prep"
-			flow.equip_new_weapon("weapon_biphase_prism", false)
+			flow.equip_new_weapon("weapon_brass_gramophone", false)
 			for lid in ["link_double_barrel_clamp", "link_echo_tuning_fork", "link_mirror_oil", "link_counterweight_plate", "link_peephole_glass"]:
 				flow.equip_link(flow._add_link(lid))
 			for lid_bag in ["link_revolving_spindle", "link_ash_shard", "link_void_conduit"]:
 				flow._add_link(lid_bag)
-			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_stopped_watch"]:
+			for pid in ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve", "pas_stopped_watch"]:
 				var puid := flow._add_passive(pid)
 				if pid != "pas_stopped_watch":
 					flow._try_equip_passive(puid)
@@ -167,7 +167,7 @@ func _ready() -> void:
 			_show_reward()
 		elif shot_mode == "shop":
 			flow.coins = 180
-			for lid in ["link_brass_mag", "link_chapel_clasp", "link_salt_packet", "link_empty_vial", "link_mirror_shard"]:
+			for lid in ["link_brass_mag", "link_chapel_clasp", "link_salt_needle", "link_empty_vial", "link_mirror_shard"]:
 				flow.equip_link(flow._add_link(lid))
 			flow._enter_room("shop")
 			_use_non_combat_room()
@@ -178,7 +178,7 @@ func _ready() -> void:
 			_mount(screen)
 		elif shot_mode == "forge":
 			flow.coins = 180
-			for lid in ["link_brass_mag", "link_brass_mag", "link_brass_mag", "link_mirror_shard", "link_salt_packet"]:
+			for lid in ["link_brass_mag", "link_mirror_shard", "link_burnt_page", "link_salt_needle"]:
 				flow._add_link(lid)
 			flow._enter_room("forge")
 			_use_non_combat_room()

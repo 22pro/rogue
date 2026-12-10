@@ -62,7 +62,7 @@ func _rebuild() -> void:
 		{"id": "curved_laser", "label": "弯曲追踪激光"},
 		{"id": "mirror_summon", "label": "双相神镜召唤链"},
 		{"id": "blackhole_storm", "label": "黑洞雷毒齐射"},
-		{"id": "five_weapons", "label": "5把底盘全装(1-5切)"},
+		{"id": "five_weapons", "label": "全底盘5把满装(1-5切)"},
 	]:
 		var pid := str(preset.id)
 		var pb := Kit.button(str(preset.label), 30)
@@ -158,7 +158,7 @@ func _rebuild() -> void:
 	elif active_tab == "weapon":
 		var wrow := Kit.row(6)
 		wrow.add_child(Kit.label("底盘分类：", 13, Color("b7ad9e")))
-		for ak in [["all", "全部"], ["revolver", "左轮"], ["lantern", "提灯"], ["gramophone", "留声机"], ["specimen_box", "标本箱"], ["prism_box", "棱镜盒"]]:
+		for ak in [["all", "全部"], ["revolver", "左轮"], ["gramophone", "留声机"], ["specimen_box", "标本箱"]]:
 			var ak_id := str(ak[0])
 			var wb := Kit.button(str(ak[1]), 26)
 			wb.disabled = (sub_filter == ak_id)
@@ -327,18 +327,18 @@ func _apply_preset(preset_id: String) -> void:
 			status_line = "已加载【血脉脐带神镜召唤链】流派：静止突刺触手连出导电血线，神镜再触发甲虫！"
 		"blackhole_storm":
 			setups = [
-				{"wid": "weapon_biphase_prism", "links": ["link_astral_ink_codex", "link_thunder_bell_clapper", "link_void_conduit", "link_black_coral_spore", "link_burnt_page", "link_mirror_shard", "link_empty_vial", "link_amber_bell"]},
+				{"wid": "weapon_brass_gramophone", "links": ["link_dark_inkstone", "link_thunder_bell_clapper", "link_void_conduit", "link_black_coral_spore", "link_burnt_page", "link_mirror_shard", "link_empty_vial", "link_amber_bell"]},
 			]
-			status_line = "已加载【深渊黑洞雷毒雨】流派：正反双向散射黑洞 + 裂变追踪 + 蛾子魂灵！"
+			status_line = "已加载【深渊黑洞雷毒雨】流派：黑洞聚怪脉冲 + 裂变追踪 + 蛾子魂灵！"
 		_:
 			setups = [
-				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_spike", "link_damp_detonator"]},
-				{"wid": "weapon_kerosene_lamp", "links": ["link_thunder_bell_clapper", "link_burnt_page", "link_boiling_bile", "link_copper_pipe"]},
-				{"wid": "weapon_brass_gramophone", "links": ["link_guild_coin_die", "link_ash_shard", "link_outer_corrupt_eye", "link_astral_ink_codex"]},
-				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_grafted_barrel", "link_abyss_ink_bottle", "link_crimson_pact_heart"]},
-				{"wid": "weapon_biphase_prism", "links": ["link_abyss_ink_bottle", "link_black_coral_spore", "link_phase_mirror", "link_elder_corrupt_seal", "link_flesh_wax", "link_mirror_anchor", "link_amber_bell", "link_parasite_tick"]},
+				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_spike", "link_formula_scrap"]},
+				{"wid": "weapon_keymaster_lantern", "links": ["link_thunder_bell_clapper", "link_burnt_page", "link_boiling_bile", "link_copper_pipe"]},
+				{"wid": "weapon_brass_gramophone", "links": ["link_guild_coin_die", "link_ash_shard", "link_outer_corrupt_eye", "link_dark_inkstone"]},
+				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_grafted_barrel", "link_burnt_page", "link_crimson_pact_heart"]},
+				{"wid": "weapon_starless_carbine", "links": ["link_dark_inkstone", "link_black_coral_spore", "link_phase_mirror", "link_elder_corrupt_seal", "link_wax_seal", "link_mirror_anchor", "link_amber_bell", "link_parasite_tick"]},
 			]
-			status_line = "已加载 5 把满编载匣预设！含拟态复写/嫁接枪管/血脉脐带，按 1–5 快切实测。"
+			status_line = "已加载 3 大底盘共 5 把满编载匣预设！含拟态复写/嫁接枪管/血脉脐带，按 1–5 快切实测。"
 
 	for idx in setups.size():
 		var sp: Dictionary = setups[idx]

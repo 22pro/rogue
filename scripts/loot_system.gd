@@ -224,8 +224,13 @@ static func roll_altar_pair(
 			link_rarity = roll_rarity(downgraded, rng)
 		else:
 			passive_rarity = roll_rarity(downgraded, rng)
+	var clean_passives: Array = []
+	for p_raw in passive_pool:
+		var pd: Dictionary = p_raw
+		if str(pd.get("id", "")) != "pas_outer_god_flesh":
+			clean_passives.append(pd)
 	var link_item := _pick_by_rarity_below_cap(link_pool, link_rarity, max_idx, rng)
-	var passive_item := _pick_by_rarity_below_cap(passive_pool, passive_rarity, max_idx, rng)
+	var passive_item := _pick_by_rarity_below_cap(clean_passives, passive_rarity, max_idx, rng)
 	return {"link": link_item, "passive": passive_item}
 
 

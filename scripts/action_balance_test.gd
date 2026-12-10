@@ -32,40 +32,25 @@ func _run() -> int:
 		print("BALANCE FAIL: Content errors")
 		return 1
 
-	print("=== v2.1 实时动作数值平衡自测压测 ===")
+	print("=== v0.3 Phase 1 实时动作数值平衡自测压测 ===")
 	var setups := [
 		{
 			"name": "旧左轮(revolver)",
 			"wid": "weapon_revolver_old",
-			"links": ["link_brass_mag", "link_burnt_page", "link_damp_detonator", "link_dark_tide_core"],
-			"passives": ["pas_silver_ring"],
-		},
-		{
-			"name": "旧煤油提灯(lantern)",
-			"wid": "weapon_kerosene_lamp",
-			"links": ["link_brass_mag", "link_burnt_page", "link_chapel_clasp", "link_mirror_shard"],
-			"passives": ["pas_silver_ring"],
+			"links": ["link_brass_mag", "link_burnt_page", "link_formula_scrap", "link_dark_tide_core"],
+			"passives": ["pas_salt_crystal"],
 		},
 		{
 			"name": "手摇留声机(gramophone)",
 			"wid": "weapon_brass_gramophone",
 			"links": ["link_brass_mag", "link_burnt_page", "link_redirect_gear", "link_salt_needle"],
-			"passives": ["pas_silver_ring"],
+			"passives": ["pas_salt_crystal"],
 		},
 		{
 			"name": "活体标本箱(specimen)",
 			"wid": "weapon_living_specimen_box",
 			"links": ["link_dark_tide_core", "link_amber_bell", "link_burnt_page", "link_redirect_gear"],
-			"passives": ["pas_silver_ring"],
-		},
-		{
-			"name": "双相棱镜盒(prism)",
-			"wid": "weapon_biphase_prism",
-			"links": [
-				"link_brass_mag", "link_burnt_page", "link_chapel_clasp", "link_mirror_shard",
-				"link_dark_inkstone", "link_black_tape", "link_redirect_gear", "link_salt_needle",
-			],
-			"passives": ["pas_silver_ring"],
+			"passives": ["pas_salt_crystal"],
 		},
 	]
 
@@ -98,8 +83,8 @@ func _run() -> int:
 		min_ttk = minf(min_ttk, t)
 		max_ttk = maxf(max_ttk, t)
 	var ratio := max_ttk / maxf(min_ttk, 0.1)
-	print(" -> 5 大载匣清房耗时极差比 = %.2fx (min=%.1fs, max=%.1fs)" % [ratio, min_ttk, max_ttk])
-	_check(ratio <= 2.35, "5 大载匣横向平衡达标（极差比 %.2fx <= 2.35x）" % ratio)
+	print(" -> 3 大载匣清房耗时极差比 = %.2fx (min=%.1fs, max=%.1fs)" % [ratio, min_ttk, max_ttk])
+	_check(ratio <= 2.35, "3 大载匣横向平衡达标（极差比 %.2fx <= 2.35x）" % ratio)
 
 	print("\n--- 三层递进难度与 Boss / 外神 / 堕落流压测 ---")
 	var stages := [
@@ -115,28 +100,28 @@ func _run() -> int:
 			"floor": 1, "stage": 4, "rtype": "elite",
 			"wid": "weapon_rusty_shotgun",
 			"links": ["link_brass_mag", "link_burnt_page", "link_mirror_shard", "link_chapel_clasp"],
-			"passives": ["pas_silver_ring", "pas_missing_notes"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes"],
 		},
 		{
 			"label": "F1-S10 层主房东 Boss",
 			"floor": 1, "stage": 10, "rtype": "boss",
 			"wid": "weapon_keymaster_lantern",
-			"links": ["link_lead_primer", "link_burnt_page", "link_mirror_shard", "link_chapel_clasp", "link_boiling_bile", "link_wax_seal"],
-			"passives": ["pas_silver_ring", "pas_salt_crystal", "pas_missing_notes"],
+			"links": ["link_copper_pipe", "link_burnt_page", "link_mirror_shard", "link_chapel_clasp", "link_boiling_bile", "link_wax_seal"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes", "pas_damp_matches"],
 		},
 		{
 			"label": "F2-S5 第2层精英",
 			"floor": 2, "stage": 5, "rtype": "elite",
 			"wid": "weapon_mirror_lancet",
 			"links": ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_void_conduit", "link_dark_inkstone", "link_salt_needle", "link_echo_prism", "link_wax_seal"],
-			"passives": ["pas_silver_ring", "pas_missing_notes", "pas_whispering_bile"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes", "pas_whispering_bile"],
 		},
 		{
 			"label": "F2-S10 长桌主人 Boss",
 			"floor": 2, "stage": 10, "rtype": "boss",
 			"wid": "weapon_starless_carbine",
 			"links": ["link_crimson_amplifier", "link_outer_corrupt_eye", "link_silver_rail", "link_burnt_page", "link_salt_needle", "link_nyarlath_prism", "link_wax_seal"],
-			"passives": ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve"],
 		},
 		{
 			"label": "F3-S10 坐底那位 Boss",
@@ -144,9 +129,9 @@ func _run() -> int:
 			"wid": "weapon_unspoken_choir",
 			"links": [
 				"link_crimson_amplifier", "link_outer_corrupt_eye", "link_nyarlath_prism", "link_void_conduit",
-				"link_silver_rail", "link_seething_vitriol", "link_executioner_pendulum", "link_apocalypse_codex", "link_abyss_time_anchor", "link_kings_gold_scale",
+				"link_silver_rail", "link_boiling_bile", "link_executioner_pendulum", "link_apocalypse_codex", "link_abyss_time_anchor", "link_kings_gold_scale",
 			],
-			"passives": ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"],
 		},
 		{
 			"label": "F4 外神·停摆观测者",
@@ -154,9 +139,9 @@ func _run() -> int:
 			"wid": "weapon_unspoken_choir",
 			"links": [
 				"link_crimson_amplifier", "link_outer_corrupt_eye", "link_nyarlath_prism", "link_void_conduit",
-				"link_silver_rail", "link_seething_vitriol", "link_executioner_pendulum", "link_apocalypse_codex", "link_abyss_time_anchor", "link_kings_gold_scale",
+				"link_silver_rail", "link_boiling_bile", "link_executioner_pendulum", "link_apocalypse_codex", "link_abyss_time_anchor", "link_kings_gold_scale",
 			],
-			"passives": ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"],
+			"passives": ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve", "pas_whispering_bile"],
 		},
 		{
 			"label": "F3-S5 外神之肉全异变",
@@ -167,8 +152,8 @@ func _run() -> int:
 		},
 	]
 
-	print("\n--- 5 大初始载匣零改动（仅自带低阶法术）首房可玩性验证 ---")
-	for swid in ["weapon_revolver_old", "weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+	print("\n--- 3 大初始载匣零改动（仅自带低阶法术）首房可玩性验证 ---")
+	for swid in ["weapon_revolver_old", "weapon_brass_gramophone", "weapon_living_specimen_box"]:
 		var sw_def := db.weapon(swid)
 		var sw_starters: Array = sw_def.get("starter_spells", [])
 		var sres := _sim_fight(db, swid, sw_starters, [], 1, 1, "fight", 777)

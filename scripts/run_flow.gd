@@ -47,8 +47,10 @@ var reward_has_flesh_altar := false
 var shop_items: Array = []
 var shop_refresh_cost := 20
 var shop_note := ""
-var forge_reforges_left := 10
+var forge_reforges_left := 7
+var forge_sacrifices_left := 2
 var forge_note := ""
+var last_auto_merges: Array = []
 var elites_defeated := 0
 var outer_god_id := ""
 var outer_god_cleared := false
@@ -58,6 +60,8 @@ var overdrive_100_count := 0
 var max_hp_penalty_ratio := 0.0
 var lantern_angle_bonus := 0.0
 var lantern_range_bonus := 0.0
+var light_zone_radius_bonus := 0.0
+var light_zone_duration_bonus := 0.0
 var aberration_gain_mul := 1.0
 var fallen_god_mode := false
 var fallen_ending := false
@@ -119,8 +123,10 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	flesh_altar_appeared_this_run = false
 	reward_has_flesh_altar = false
 	shop_items = []
-	forge_reforges_left = 10
+	forge_reforges_left = int(db.balance.get("forge_max_reforges", 7))
+	forge_sacrifices_left = int(db.balance.get("forge_max_sacrifices", 2))
 	forge_note = ""
+	last_auto_merges = []
 	elites_defeated = 0
 	outer_god_id = ""
 	outer_god_cleared = false
@@ -130,6 +136,8 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	max_hp_penalty_ratio = 0.0
 	lantern_angle_bonus = 0.0
 	lantern_range_bonus = 0.0
+	light_zone_radius_bonus = 0.0
+	light_zone_duration_bonus = 0.0
 	aberration_gain_mul = 1.0
 	fallen_god_mode = false
 	fallen_ending = false
@@ -221,8 +229,8 @@ func action_compile_context() -> Dictionary:
 	return {
 		"floor_num": floor,
 		"run_coins": coins,
-		"lantern_angle_bonus": lantern_angle_bonus + _meta_sum_effect("cone_angle"),
-		"lantern_range_bonus": lantern_range_bonus + _meta_sum_effect("cone_range"),
+		"light_zone_radius_bonus": light_zone_radius_bonus + _meta_sum_effect("light_zone_radius"),
+		"light_zone_duration_bonus": light_zone_duration_bonus + _meta_sum_effect("light_zone_duration"),
 		"aberration_gain_mul": aberration_gain_mul * _meta_mul_effect("aberration_gain_mul"),
 		"meta_crit_bonus": _meta_sum_effect("crit_chance"),
 		"meta_crit_mult_bonus": _meta_sum_effect("crit_mult"),
@@ -304,19 +312,21 @@ func outer_god_condition_status() -> Dictionary:
 			if str(p.get("rarity", "")) == "red":
 				has_red = true
 				break
-	var prev := preview()
-	var fusion_count := (prev.get("triggered_fusions", []) as Array).size()
-	var has_fusions := fusion_count >= 2
+	var has_starred_spell := false
+	for raw_ol in owned_links:
+		if int((raw_ol as Dictionary).get("star", 1)) >= 2:
+			has_starred_spell = true
+			break
 	var has_elites := elites_defeated >= 2
-	var unlocked := has_red or has_fusions or has_elites
+	var unlocked := has_red or has_starred_spell or has_elites
 	var reasons: Array = []
 	if has_red:
 		reasons.append("已执不可名状（红阶）器物")
-	if has_fusions:
-		reasons.append("已激活 %d 条仪式合成反应" % fusion_count)
+	if has_starred_spell:
+		reasons.append("已淬炼出高星（2★/3★）进阶术式")
 	if has_elites:
 		reasons.append("本局已击败 %d 位精英" % elites_defeated)
-	var hint := "满足以下任一条件即可解锁终局外神战：① 持有红阶器物 ② 链上激活≥2条合成反应 ③ 击败≥2个精英"
+	var hint := "满足以下任一条件即可解锁终局外神战：① 持有红阶器物 ② 合成任意 2★/3★ 术式 ③ 击败≥2个精英"
 	return {
 		"unlocked": unlocked,
 		"reasons": reasons,
@@ -1100,6 +1110,7 @@ func pick_link(id: String) -> bool:
 			break
 	var uid := _add_link(id, chosen_star)
 	_try_equip_link(uid)
+	auto_merge_links()
 	_advance_reward_queue()
 	return true
 
@@ -1201,7 +1212,7 @@ func rest_expand_slot() -> String:
 		return "此武器因禁忌特效封死了卡口，无法扩槽。"
 	if chain_slot_cap() >= 10:
 		return "武器连携槽已达上限（10 格）。"
-	var step := 2 if str(current_weapon().get("apparatus_type", "")) == "prism_box" and chain_slot_cap() <= 8 else 1
+	var step := 1
 	weapon_bonus_slots_by_id[weapon_id] = bonus_slots_for(weapon_id) + step
 	_normalize_chain()
 	rest_used = true
@@ -1211,12 +1222,12 @@ func rest_expand_slot() -> String:
 
 func rest_tune_lantern() -> String:
 	if phase != "non_combat" or room_type != "rest" or rest_used:
-		return "现在无法校光调谐。"
-	lantern_angle_bonus += 12.0
-	lantern_range_bonus += 55.0
+		return "现在无法灵光调谐。"
+	light_zone_radius_bonus += 0.18
+	light_zone_duration_bonus += 1.0
 	aberration_gain_mul *= 0.90
 	rest_used = true
-	rest_note = "擦净提灯棱镜并配比镇静灯油：光锥张角 +12° · 射程 +55 · 畸变积攒 -10%。"
+	rest_note = "完成灵光调谐：法术光区半径 +18% · 光区残留 +1.0 秒 · 畸变积攒 -10%。"
 	return rest_note
 
 
@@ -1307,8 +1318,12 @@ func claim_reward_drop(index: int, salvage_weapon := false) -> String:
 				equip_new_weapon(str(item.get("id", "")))
 				reward_room_note = "已收下新载匣：%s（副载匣保留，可按 Q 切换）。" % str(item.get("name", ""))
 		"link":
-			_try_equip_link(_add_link(str(item.get("id", "")), clampi(int(item.get("star", 1)), 1, 3)))
-			reward_room_note = "已拾取术式：%s%s。" % [str(item.get("name", "")), star_suffix(int(item.get("star", 1)))]
+			var c_star := clampi(int(item.get("star", 1)), 1, 3)
+			_try_equip_link(_add_link(str(item.get("id", "")), c_star))
+			var m_res := auto_merge_links()
+			reward_room_note = "已拾取术式：%s%s。" % [str(item.get("name", "")), star_suffix(c_star)]
+			if not m_res.is_empty():
+				reward_room_note += " " + str((m_res[-1] as Dictionary).get("msg", ""))
 		"passive":
 			var pid := str(item.get("id", ""))
 			var p_uid := _add_passive(pid)
@@ -1404,6 +1419,7 @@ func pick_room_reward(id: String) -> bool:
 				chosen_star_r = clampi(int((lc as Dictionary).get("star", 1)), 1, 3)
 				break
 		_try_equip_link(_add_link(id, chosen_star_r))
+		auto_merge_links()
 		link_choices = []
 		reward_room_mode = "done"
 		reward_room_note = "已收下连携件。"
@@ -1466,6 +1482,74 @@ func _find_equipped_slot(uid: String) -> Dictionary:
 			if str(ch[s_idx]) == uid:
 				return {"w_idx": w_idx, "slot_idx": s_idx}
 	return {}
+
+
+func auto_merge_links() -> Array:
+	var events: Array = []
+	var safety := 0
+	while safety < 16:
+		safety += 1
+		var by_key := {}
+		for raw_e in owned_links:
+			var e: Dictionary = raw_e
+			var uid := str(e.get("uid", ""))
+			var lid := str(e.get("id", ""))
+			var star := clampi(int(e.get("star", 1)), 1, 3)
+			if uid == "" or lid == "" or star >= 3:
+				continue
+			var k := "%s#%d" % [lid, star]
+			if not by_key.has(k):
+				by_key[k] = []
+			(by_key[k] as Array).append(uid)
+		var merged_one := false
+		for k in by_key.keys():
+			var uids: Array = by_key[k]
+			if uids.size() < 3:
+				continue
+			var parts := str(k).split("#")
+			var lid := parts[0]
+			var star := int(parts[1])
+			var scored: Array = []
+			for u in uids:
+				var loc := _find_equipped_slot(str(u))
+				var prio := 2
+				if not loc.is_empty():
+					prio = 0 if int(loc.get("w_idx", -1)) == active_weapon_index else 1
+				scored.append({"uid": str(u), "prio": prio})
+			scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return int(a["prio"]) < int(b["prio"])
+			)
+			var keep_uid := str(scored[0]["uid"])
+			_remove_link(str(scored[1]["uid"]))
+			_remove_link(str(scored[2]["uid"]))
+			for i in owned_links.size():
+				if str(owned_links[i].get("uid", "")) == keep_uid:
+					owned_links[i]["star"] = star + 1
+					break
+			_sync_active_chain()
+			var ldef := db.link(lid)
+			var msg := "✦ 随身自动升星：3× %s%s → %s%s（已自动清理背包空位）！" % [
+				str(ldef.get("name", lid)),
+				star_suffix(star),
+				str(ldef.get("name", lid)),
+				star_suffix(star + 1),
+			]
+			var ev := {"id": lid, "uid": keep_uid, "from_star": star, "to_star": star + 1, "msg": msg}
+			events.append(ev)
+			last_auto_merges.append(ev)
+			merged_one = true
+			break
+		if not merged_one:
+			break
+	return events
+
+
+func consume_auto_merge_notices() -> Array:
+	if last_auto_merges.is_empty():
+		return []
+	var out := last_auto_merges.duplicate(true)
+	last_auto_merges.clear()
+	return out
 
 
 func forge_upgradable_groups() -> Array:
@@ -1546,6 +1630,48 @@ func forge_upgrade_star(id: String, star: int) -> Dictionary:
 	return {"ok": true, "uid": keep_uid, "star": star + 1, "message": forge_note}
 
 
+func forge_sacrifice_upgrade(target_uid: String, fodder1_uid: String, fodder2_uid: String) -> Dictionary:
+	if phase != "non_combat" or room_type != "forge":
+		return {"ok": false, "message": "只能在「血肉熔炉」中进行定向献祭升星。"}
+	if forge_sacrifices_left <= 0:
+		return {"ok": false, "message": "本座血肉熔炉定向献祭次数已耗尽（上限 %d 次）。" % int(db.balance.get("forge_max_sacrifices", 2))}
+	if target_uid == "" or fodder1_uid == "" or fodder2_uid == "":
+		return {"ok": false, "message": "请选择 1 枚目标术式与 2 枚献祭品术式。"}
+	if target_uid == fodder1_uid or target_uid == fodder2_uid or fodder1_uid == fodder2_uid:
+		return {"ok": false, "message": "目标与两枚献祭品必须为三枚不同的术式。"}
+	var target := _find_link(target_uid)
+	var f1 := _find_link(fodder1_uid)
+	var f2 := _find_link(fodder2_uid)
+	if target.is_empty() or f1.is_empty() or f2.is_empty():
+		return {"ok": false, "message": "选中的术式不存在。"}
+	var t_star := clampi(int(target.get("star", 1)), 1, 3)
+	if t_star >= 3:
+		return {"ok": false, "message": "目标术式已达最高 3★。"}
+	var t_def := db.link(str(target.get("id", "")))
+	var f1_def := db.link(str(f1.get("id", "")))
+	var f2_def := db.link(str(f2.get("id", "")))
+	var t_r := LootSystem.rarity_index(str(t_def.get("rarity", "white")))
+	if LootSystem.rarity_index(str(f1_def.get("rarity", "white"))) < t_r or LootSystem.rarity_index(str(f2_def.get("rarity", "white"))) < t_r:
+		return {"ok": false, "message": "献祭品品阶必须不低于目标术式（[%s]）。" % db.rarity_name(str(t_def.get("rarity", "white")))}
+	_remove_link(fodder1_uid)
+	_remove_link(fodder2_uid)
+	for i in owned_links.size():
+		if str(owned_links[i].get("uid", "")) == target_uid:
+			owned_links[i]["star"] = t_star + 1
+			break
+	forge_sacrifices_left -= 1
+	_sync_active_chain()
+	auto_merge_links()
+	forge_note = "定向献祭成功：吞噬 2 枚废品，[%s] %s 晋升至 %d★(%s)（余 %d 次）。" % [
+		db.rarity_name(str(t_def.get("rarity", "white"))),
+		str(t_def.get("name", "")),
+		t_star + 1,
+		star_suffix(t_star + 1),
+		forge_sacrifices_left,
+	]
+	return {"ok": true, "uid": target_uid, "star": t_star + 1, "message": forge_note}
+
+
 func forge_reforge_price_for(uid: String) -> int:
 	var ldef := db.link(_link_id(uid))
 	var r := str(ldef.get("rarity", "white"))
@@ -1557,7 +1683,7 @@ func forge_reforge_link(uid: String) -> Dictionary:
 	if phase != "non_combat" or room_type != "forge":
 		return {"ok": false, "message": "只能在「血肉熔炉」中进行重铸。"}
 	if forge_reforges_left <= 0:
-		return {"ok": false, "message": "本座血肉熔炉重铸次数已耗尽（上限 10 次）。"}
+		return {"ok": false, "message": "本座血肉熔炉重铸次数已耗尽（上限 %d 次）。" % int(db.balance.get("forge_max_reforges", 7))}
 	var entry := _find_link(uid)
 	if entry.is_empty():
 		return {"ok": false, "message": "术式不存在。"}
@@ -1585,6 +1711,7 @@ func forge_reforge_link(uid: String) -> Dictionary:
 			break
 	_record_seen("links", new_id)
 	_sync_active_chain()
+	auto_merge_links()
 	forge_note = "消耗 %d 铜币将 [%s] %s%s 重铸为 %s%s（余 %d 次）。" % [
 		price,
 		db.rarity_name(r),
@@ -1664,7 +1791,13 @@ func shop_buy(index: int) -> String:
 	var kind := str(entry.kind)
 	var item: Dictionary = entry.item
 	if kind == "link" and not _has_empty_active_slot() and bag_is_full():
-		return "连携背包已满（%d/%d），请先丢弃或熔合。" % [bag_link_count(), MAX_BAG_LINKS]
+		var cand_star := clampi(int(item.get("star", 1)), 1, 3)
+		var same_cnt := 0
+		for raw_ol in owned_links:
+			if str((raw_ol as Dictionary).get("id", "")) == str(item.get("id", "")) and int((raw_ol as Dictionary).get("star", 1)) == cand_star:
+				same_cnt += 1
+		if same_cnt < 2:
+			return "连携背包已满（%d/%d），请先丢弃或重铸。" % [bag_link_count(), MAX_BAG_LINKS]
 	coins -= price
 	entry.sold = true
 	shop_items[index] = entry
@@ -1675,7 +1808,10 @@ func shop_buy(index: int) -> String:
 		"link":
 			var l_star := clampi(int(item.get("star", 1)), 1, 3)
 			_try_equip_link(_add_link(str(item.id), l_star))
+			var merges := auto_merge_links()
 			shop_note = "买下了连携件 %s%s。" % [str(item.name), star_suffix(l_star)]
+			if not merges.is_empty():
+				shop_note += " " + str((merges[-1] as Dictionary).get("msg", ""))
 		"passive":
 			_try_equip_passive(_add_passive(str(item.id)))
 			shop_note = "买下了被动 %s。" % str(item.name)
@@ -1763,8 +1899,9 @@ func _enter_room(kind: String) -> void:
 		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 20))
 		_generate_shop()
 	if kind == "forge":
-		forge_reforges_left = int(db.balance.get("forge_max_reforges", 10))
-		forge_note = "投入 3 件同名同星术式免费融合成高一星，或花费固定铜币重铸为同阶新术式。"
+		forge_reforges_left = int(db.balance.get("forge_max_reforges", 7))
+		forge_sacrifices_left = int(db.balance.get("forge_max_sacrifices", 2))
+		forge_note = "随身凑齐 3 张同名同星已自动升星；本熔炉可献祭 2 枚废品定向升星，或以固定铜币同阶重铸。"
 
 
 func _roll_room_aberration() -> void:
@@ -2410,6 +2547,7 @@ func to_save_dict() -> Dictionary:
 		"shop_refresh_cost": shop_refresh_cost,
 		"shop_note": shop_note,
 		"forge_reforges_left": forge_reforges_left,
+		"forge_sacrifices_left": forge_sacrifices_left,
 		"forge_note": forge_note,
 		"elites_defeated": elites_defeated,
 		"outer_god_id": outer_god_id,
@@ -2420,6 +2558,8 @@ func to_save_dict() -> Dictionary:
 		"max_hp_penalty_ratio": max_hp_penalty_ratio,
 		"lantern_angle_bonus": lantern_angle_bonus,
 		"lantern_range_bonus": lantern_range_bonus,
+		"light_zone_radius_bonus": light_zone_radius_bonus,
+		"light_zone_duration_bonus": light_zone_duration_bonus,
 		"aberration_gain_mul": aberration_gain_mul,
 		"fallen_god_mode": fallen_god_mode,
 		"fallen_ending": fallen_ending,
@@ -2496,7 +2636,8 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	reward_has_flesh_altar = bool(d.get("reward_has_flesh_altar", false))
 	shop_refresh_cost = int(d.get("shop_refresh_cost", 20))
 	shop_note = str(d.get("shop_note", ""))
-	forge_reforges_left = int(d.get("forge_reforges_left", 10))
+	forge_reforges_left = int(d.get("forge_reforges_left", 7))
+	forge_sacrifices_left = int(d.get("forge_sacrifices_left", 2))
 	forge_note = str(d.get("forge_note", ""))
 	elites_defeated = int(d.get("elites_defeated", 0))
 	outer_god_id = str(d.get("outer_god_id", ""))
@@ -2507,6 +2648,8 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	max_hp_penalty_ratio = clampf(float(d.get("max_hp_penalty_ratio", 0.0)), 0.0, 0.75)
 	lantern_angle_bonus = float(d.get("lantern_angle_bonus", 0.0))
 	lantern_range_bonus = float(d.get("lantern_range_bonus", 0.0))
+	light_zone_radius_bonus = float(d.get("light_zone_radius_bonus", 0.0))
+	light_zone_duration_bonus = float(d.get("light_zone_duration_bonus", 0.0))
 	aberration_gain_mul = float(d.get("aberration_gain_mul", 1.0))
 	fallen_god_mode = bool(d.get("fallen_god_mode", false))
 	fallen_ending = bool(d.get("fallen_ending", false))

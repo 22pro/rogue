@@ -25,17 +25,13 @@ RARITY_LABELS = {
 
 APPARATUS_ORDER = [
     "revolver",
-    "lantern",
     "gramophone",
     "specimen_box",
-    "prism_box",
 ]
 APPARATUS_LABELS = {
     "revolver": "左轮转轮（Revolver）",
-    "lantern": "煤油提灯（Lantern）",
     "gramophone": "铜管留声机（Gramophone）",
     "specimen_box": "活体标本箱（Specimen Box）",
-    "prism_box": "双相棱镜盒（Prism Box）",
 }
 
 SPELL_KIND_ORDER = ["projectile", "summon", "modifier", "trigger"]
@@ -147,7 +143,7 @@ def format_action_spec(item: dict[str, Any]) -> str:
         dmg = float(sp.get("damage", 0))
         if dmg > 0:
             parts.append(
-                f"伤:{fmt_num(dmg)} (2★:{fmt_num(round(dmg * 1.88, 1))} / 3★:{fmt_num(round(dmg * 3.35, 1))})"
+                f"伤:{fmt_num(dmg)} (2★:{fmt_num(round(dmg * 1.65, 1))} / 3★:{fmt_num(round(dmg * 2.60, 1))})"
             )
     elif "dmg_mul" in sp and float(sp["dmg_mul"]) != 1.0:
         parts.append(f"伤×{fmt_num(sp['dmg_mul'])}")
@@ -274,7 +270,7 @@ def write_links_doc(links: list[dict[str, Any]], version: str) -> None:
     lines = [
         f"# 槽内术式台账（v{version}）",
         "",
-        "> 由 `tools/generate_catalog.py` 从 `data/links.json` 自动生成。展示 `action_spec` 实际编译生效参数与局内提示文案；**血肉熔炉升星**对投射/召唤伤害倍率为 `1★(1.0×) → 2★+(1.88×) → 3★++(3.35×)`。",
+        "> 由 `tools/generate_catalog.py` 从 `data/links.json` 自动生成。展示 `action_spec` 实际编译生效参数与局内提示文案；**随身同名同星×3自动升星 & 血肉熔炉定向献祭**对投射/召唤伤害倍率为 `1★(1.00×) → 2★+(1.65×) → 3★++(2.60×)`。",
         "",
         f"总计：**{len(links)} 个**",
         "",
@@ -434,7 +430,8 @@ def write_docs_readme(
 ) -> None:
     shop = balance.get("shop_prices", {})
     forge = balance.get("forge_reforge_prices", {})
-    forge_max = balance.get("forge_max_reforges", 10)
+    forge_max = balance.get("forge_max_reforges", 7)
+    forge_sac_max = balance.get("forge_max_sacrifices", 2)
     lines = [
         f"# 深廊调查 · 游戏内容台账总览（v{version}）",
         "",
@@ -448,7 +445,7 @@ def write_docs_readme(
         f"| 槽内术式 | {len(links)} | [槽内术式台账.md](./槽内术式台账.md) | `data/links.json` |",
         f"| 常驻遗物 | {len(passives)} | [常驻遗物台账.md](./常驻遗物台账.md) | `data/passives.json` |",
         f"| 敌人 / Boss / 外神 | {len(enemies)} | [敌人与仪式台账.md](./敌人与仪式台账.md) | `data/enemies.json` |",
-        f"| 仪式标签共鸣 | {len(fusions)} | [敌人与仪式台账.md](./敌人与仪式台账.md) | `data/fusions.json` |",
+        f"| 仪式标签共鸣（v0.3 Phase 1 已移除） | {len(fusions)} | [敌人与仪式台账.md](./敌人与仪式台账.md) | `data/fusions.json` |",
         "",
         "## 6 阶品质与经济速查",
         "",
@@ -463,7 +460,7 @@ def write_docs_readme(
         lines.append(f"| `{r}` | {RARITY_LABELS[r]} | {p_base} 币 | {p_wep} 币 | {p_fg} 币 |")
     lines += [
         "",
-        f"- **血肉熔炉上限与升星**：每间熔炉最多重铸 `{forge_max}` 次；同名同星 3 合 1 免费升星（投射/召唤伤害：`1★ 1.00× → 2★+ 1.88× → 3★++ 3.35×`）。",
+        f"- **升星与血肉熔炉上限**：任意途径集齐同名同星 ×3 自动随身升星；血肉熔炉提供定向献祭升星（每间最多 `{forge_sac_max}` 次）与固定铜币同阶重铸（每间最多 `{forge_max}` 次）。投射/召唤伤害倍率：`1★ 1.00× → 2★+ 1.65× → 3★++ 2.60×`。",
         f"- **商店刷新与补给**：刷新基础 `{shop.get('refresh_base', 20)}` 币（每次递增 `{shop.get('refresh_step', 12)}` 币）；战地补给 `{shop.get('potion', 28)}` 币。",
         "",
         "## 怎么配合使用这份台账",

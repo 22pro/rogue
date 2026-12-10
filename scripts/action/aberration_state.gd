@@ -5,8 +5,8 @@ const TIER_NAMES := ["清醒", "躁动", "身体变异", "深度畸变", "彻底
 const TIER_COLORS := ["7dba8a", "f2d08b", "ff9c42", "d475ff", "ff3b4e"]
 const TIER_DAMAGE_MUL := [1.0, 1.15, 1.32, 1.55, 2.25]
 const TIER_SPEED_MUL := [1.0, 1.10, 1.18, 1.25, 1.42]
-const TIER_WOBBLE_DEG := [0.0, 8.0, 18.0, 30.0, 0.0]
-const TIER_HOMING_MUL := [1.0, 0.85, 0.65, 0.40, 0.0]
+const TIER_WOBBLE_DEG := [0.0, 4.0, 9.0, 15.0, 0.0]
+const TIER_HOMING_MUL := [1.0, 0.95, 0.85, 0.75, 0.0]
 const TIER_HP_DRAIN := [0.0, 0.0, 0.015, 0.030, 0.0]
 
 var value := 0.0
@@ -116,6 +116,28 @@ func summon_behavior_flags() -> Dictionary:
 	}
 
 
+func summon_frenzy_spec() -> Dictionary:
+	# v0.3 Phase 1: 畸变 ≥ 50% 时造物狂暴异化，拉高攻速与移速但寿命减半、持续扣血且阵亡自爆
+	var active := not fallen_god and (tier() >= 2 or value >= 50.0)
+	if not active:
+		return {
+			"active": false,
+			"speed_mul": 1.0,
+			"interval_mul": 1.0,
+			"hp_drain_ratio": 0.0,
+			"life_drain_mul": 1.0,
+			"death_explode": false,
+		}
+	return {
+		"active": true,
+		"speed_mul": 1.38 if tier() < 3 else 1.50,
+		"interval_mul": 0.72 if tier() < 3 else 0.64,
+		"hp_drain_ratio": 0.12 if tier() < 3 else 0.18,
+		"life_drain_mul": 2.0,
+		"death_explode": true,
+	}
+
+
 func add_aberration(amount: float, in_combat: bool) -> Dictionary:
 	var ev := _empty_events()
 	if fallen_god or dead or berserk_active:
@@ -158,10 +180,7 @@ func tick(dt: float, in_combat: bool, room_cleared: bool) -> Dictionary:
 	if room_cleared and not fallen_god:
 		value = maxf(min_floor, value - 24.0 * dt)
 		return ev
-	if in_combat and idle_timer >= 0.75:
-		var t := tier()
-		var decay_rate := (9.0 if t <= 1 else 7.5) * vent_speed_mul
-		value = maxf(min_floor, value - decay_rate * dt)
+	# v0.3 Phase 1: 废弃战斗中停火自然泄压，强制走击杀异形体 / 完美翻滚 / 切枪主动泄压闭环
 	return ev
 
 

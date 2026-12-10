@@ -9,7 +9,7 @@ var main_node: Node
 var failures: Array[String] = []
 var notes: Array[String] = []
 var telemetry_rows: Array[String] = []
-var target_wid := "weapon_kerosene_lamp"
+var target_wid := "weapon_revolver_old"
 var play_tag := "run1"
 var target_floor := 2
 var play_style := "pure"

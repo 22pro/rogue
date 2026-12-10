@@ -48,7 +48,7 @@ func _rebuild() -> void:
 	status_row.add_child(codex_btn)
 	var sandbox_btn := Kit.button("试射靶场", 38)
 	sandbox_btn.custom_minimum_size = Vector2(96, 38)
-	sandbox_btn.tooltip_text = "不消耗存档，免费试用 5 大载匣与 5 档畸变机制"
+	sandbox_btn.tooltip_text = "不消耗存档，免费试用 3 大载匣、术法照明与主动泄压机制"
 	sandbox_btn.pressed.connect(func(): open_sandbox.emit())
 	status_row.add_child(sandbox_btn)
 	var tut_btn := Kit.button("调查指南", 38)

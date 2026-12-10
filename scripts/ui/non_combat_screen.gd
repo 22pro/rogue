@@ -10,6 +10,8 @@ var flow: RunFlow
 var selected_id := ""
 var status_msg := ""
 var show_loadout := false
+var _sac_target_uid := ""
+var _sac_fodder_uids: Array[String] = []
 
 
 func setup(run: RunFlow) -> void:
@@ -134,9 +136,9 @@ func _build_rest(box: VBoxContainer) -> void:
 
 	var c4 := Kit.card(false, "orange")
 	var b4 := Kit.column(8)
-	b4.add_child(Kit.label("校光调谐", 20))
-	b4.add_child(Kit.label("光锥张角 +12° · 射程 +55 · 本局畸变积攒 -10%。", 14, Color("d9d0c2")))
-	var btn4 := Kit.button("擦净棱镜灯罩", 40)
+	b4.add_child(Kit.label("灵光调谐", 20))
+	b4.add_child(Kit.label("法术光区半径 +18% · 持续 +1.0 秒 · 本局畸变积攒 -10%。", 14, Color("d9d0c2")))
+	var btn4 := Kit.button("校准提光核心", 40)
 	btn4.disabled = flow.rest_used
 	btn4.pressed.connect(func():
 		status_msg = flow.rest_tune_lantern()
@@ -467,60 +469,147 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 
 
 func _build_forge(box: VBoxContainer) -> void:
-	var note_txt := flow.forge_note if flow.forge_note != "" else "血肉熔炉：同名同星 3 合 1 免费升星，或耗费固定铜币将术式重铸为同阶同星新品。"
+	# Sanitize sacrifice selection against live owned_links
+	var owned_by_uid := {}
+	for e_raw in flow.owned_links:
+		var ed: Dictionary = e_raw
+		owned_by_uid[str(ed.get("uid", ""))] = ed
+	if _sac_target_uid != "" and (not owned_by_uid.has(_sac_target_uid) or int(owned_by_uid[_sac_target_uid].get("star", 1)) >= 3):
+		_sac_target_uid = ""
+		_sac_fodder_uids.clear()
+	var valid_fodders: Array[String] = []
+	for fuid in _sac_fodder_uids:
+		if fuid != _sac_target_uid and owned_by_uid.has(fuid):
+			valid_fodders.append(fuid)
+	_sac_fodder_uids = valid_fodders
+
+	var note_txt := flow.forge_note if flow.forge_note != "" else "血肉熔炉：同名同星 ×3 现已支持随身自动升星；在此可定向献祭 2 枚同阶及以上术式助主术式升 1★（每间限 2 次），或耗费固定铜币同阶重铸。"
 	box.add_child(Kit.label(note_txt, 14, Color("e6c98a")))
 	var cols := Kit.row(14)
 	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	# Left: Free 3-in-1 Star Fusion (across equipped + backpack)
+	# Left: Targeted Sacrifice Upgrade (max 2/room)
 	var left_panel := Kit.card(false, "purple")
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.size_flags_stretch_ratio = 0.9
+	left_panel.size_flags_stretch_ratio = 0.95
 	var left_col := Kit.column(8)
-	left_col.add_child(Kit.label("【同星三合一升星（免费）】", 18, Color("ffd369")))
-	left_col.add_child(Kit.label("计入背包与全部随身载匣中已装备的术式；优先保留主力载匣槽位，释放出的 2 个槽位可填入新术式。", 12, Color("b7ad9e")))
-	var groups := flow.forge_upgradable_groups()
-	if groups.is_empty():
-		var empty_card := Kit.card(false, "")
-		empty_card.add_child(Kit.label("当前没有凑齐 3 件的同名同星术式（含已装备）。\n继续在战斗房、商店或重铸台凑齐 3 份同名同星即可升至 2★+ 或 3★++。", 14, Color("8d8794")))
-		left_col.add_child(empty_card)
-	else:
-		for g in groups:
-			var gid := str(g.get("id", ""))
-			var gname := str(g.get("name", ""))
-			var gr := str(g.get("rarity", "white"))
-			var gstar := int(g.get("star", 1))
-			var gnxt := int(g.get("next_star", 2))
-			var gdef := Kit.db().link(gid)
-			var g_card := Kit.card(false, gr)
-			g_card.tooltip_text = GlossaryScript.link_tooltip(gdef, Kit.db(), {}, {}, gnxt)
-			var g_row := Kit.row(8)
-			g_row.add_child(Kit.link_swatch(gdef, 36))
-			var gc_col := Kit.column(2)
-			gc_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			gc_col.add_child(Kit.label("[%s] %s（现 %d 件 %d★）" % [Kit.rarity_name(gr), gname, int(g.get("count", 3)), gstar], 15, Kit.rarity_color(gr)))
-			gc_col.add_child(Kit.label("3× %d★%s → 1× %d★%s（威力约 %.2f× / 词条进阶）" % [gstar, flow.star_suffix(gstar), gnxt, flow.star_suffix(gnxt), 1.88 if gnxt == 2 else 3.35], 12, Color("68cc7d")))
-			g_row.add_child(gc_col)
-			var up_btn := Kit.button("免费升至 %d★" % gnxt, 34)
-			up_btn.custom_minimum_size = Vector2(118, 34)
-			up_btn.pressed.connect(func():
-				var res := flow.forge_upgrade_star(gid, gstar)
-				status_msg = str(res.get("message", ""))
-				Kit.play_sfx("reward")
+	var max_sac := int(Kit.db().balance.get("forge_max_sacrifices", 2))
+	left_col.add_child(Kit.label("【定向献祭升星（余 %d / %d 次）】" % [flow.forge_sacrifices_left, max_sac], 18, Color("ffd369")))
+	left_col.add_child(Kit.label("选 1 枚主术式（1★/2★），献祭 2 枚同品阶或更高品阶的术式使其直升 1★（2★=1.65× / 3★=2.60×）。", 12, Color("b7ad9e")))
+
+	if _sac_target_uid != "" and owned_by_uid.has(_sac_target_uid):
+		var td: Dictionary = owned_by_uid[_sac_target_uid]
+		var tdef := Kit.db().link(str(td.get("id", "")))
+		var tstar := clampi(int(td.get("star", 1)), 1, 2)
+		var tr := str(tdef.get("rarity", "white"))
+		var target_box := Kit.card(true, tr)
+		var t_row := Kit.row(8)
+		t_row.add_child(Kit.link_swatch(tdef, 32))
+		var tc_col := Kit.column(2)
+		tc_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tc_col.add_child(Kit.label("主术式：[%s] %s%s → %d★%s" % [Kit.rarity_name(tr), str(tdef.get("name", "")), flow.star_suffix(tstar), tstar + 1, flow.star_suffix(tstar + 1)], 14, Kit.rarity_color(tr)))
+		tc_col.add_child(Kit.label("已选祭品：%d / 2（须同阶及以上，不含自身）" % _sac_fodder_uids.size(), 12, Color("68cc7d") if _sac_fodder_uids.size() == 2 else Color("e6c98a")))
+		t_row.add_child(tc_col)
+		var cancel_btn := Kit.button("换主术式", 30)
+		cancel_btn.pressed.connect(func():
+			_sac_target_uid = ""
+			_sac_fodder_uids.clear()
+			call_deferred("_rebuild")
+		)
+		t_row.add_child(cancel_btn)
+		var exec_btn := Kit.button("献祭升星", 30)
+		exec_btn.disabled = flow.forge_sacrifices_left <= 0 or _sac_fodder_uids.size() != 2
+		exec_btn.pressed.connect(func():
+			var res := flow.forge_sacrifice_upgrade(_sac_target_uid, _sac_fodder_uids[0], _sac_fodder_uids[1])
+			status_msg = str(res.get("message", ""))
+			_sac_target_uid = ""
+			_sac_fodder_uids.clear()
+			Kit.play_sfx("reward")
+			call_deferred("_rebuild")
+		)
+		t_row.add_child(exec_btn)
+		target_box.add_child(t_row)
+		left_col.add_child(target_box)
+
+	var sac_scroll := ScrollContainer.new()
+	sac_scroll.custom_minimum_size = Vector2(0, 345 if _sac_target_uid != "" else 430)
+	sac_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var sac_list := Kit.column(5)
+	var target_r_idx := -1
+	if _sac_target_uid != "" and owned_by_uid.has(_sac_target_uid):
+		var t_def2 := Kit.db().link(str(owned_by_uid[_sac_target_uid].get("id", "")))
+		target_r_idx = LootSystem.rarity_index(str(t_def2.get("rarity", "white")))
+	var shown_rows := 0
+	for entry in flow.owned_links:
+		var uid := str(entry.get("uid", ""))
+		var lid := str(entry.get("id", ""))
+		var lstar := clampi(int(entry.get("star", 1)), 1, 3)
+		var ldef := Kit.db().link(lid)
+		var r := str(ldef.get("rarity", "white"))
+		if _sac_target_uid == "":
+			if lstar >= 3:
+				continue
+		else:
+			if uid == _sac_target_uid:
+				continue
+			if LootSystem.rarity_index(r) < target_r_idx:
+				continue
+		shown_rows += 1
+		var loc := flow._find_equipped_slot(uid)
+		var loc_txt := "背包"
+		if not loc.is_empty():
+			var wi := int(loc.get("w_idx", 0))
+			loc_txt = ("主载匣 #%d" % (int(loc.get("slot_idx", 0)) + 1)) if wi == flow.active_weapon_index else ("载匣[%d] #%d" % [wi + 1, int(loc.get("slot_idx", 0)) + 1])
+		var is_picked_fodder := _sac_fodder_uids.has(uid)
+		var s_card := Kit.card(is_picked_fodder, r)
+		var sst := s_card.get_theme_stylebox("panel") as StyleBoxFlat
+		if sst != null:
+			sst.set_content_margin_all(6)
+		s_card.tooltip_text = GlossaryScript.link_tooltip(ldef, Kit.db(), {}, {}, lstar)
+		var s_row := Kit.row(8)
+		s_row.add_child(Kit.link_swatch(ldef, 28))
+		var sl_col := Kit.column(1)
+		sl_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl_col.add_child(Kit.label("[%s · %s] %s%s" % [Kit.rarity_name(r), loc_txt, str(ldef.get("name", "")), flow.star_suffix(lstar)], 13, Kit.rarity_color(r)))
+		sl_col.add_child(Kit.label(str(ldef.get("effect_text", "")), 11, Color("b7ad9e")))
+		s_row.add_child(sl_col)
+		if _sac_target_uid == "":
+			var pick_t_btn := Kit.button("选为主槽", 28)
+			pick_t_btn.custom_minimum_size = Vector2(88, 28)
+			pick_t_btn.disabled = flow.forge_sacrifices_left <= 0
+			pick_t_btn.pressed.connect(func():
+				_sac_target_uid = uid
+				_sac_fodder_uids.clear()
 				call_deferred("_rebuild")
 			)
-			g_row.add_child(up_btn)
-			g_card.add_child(g_row)
-			left_col.add_child(g_card)
+			s_row.add_child(pick_t_btn)
+		else:
+			var f_btn := Kit.button("✓ 已作祭品" if is_picked_fodder else "选作祭品", 28)
+			f_btn.custom_minimum_size = Vector2(96, 28)
+			f_btn.disabled = (not is_picked_fodder) and (_sac_fodder_uids.size() >= 2 or flow.forge_sacrifices_left <= 0)
+			f_btn.pressed.connect(func():
+				if _sac_fodder_uids.has(uid):
+					_sac_fodder_uids.erase(uid)
+				elif _sac_fodder_uids.size() < 2:
+					_sac_fodder_uids.append(uid)
+				call_deferred("_rebuild")
+			)
+			s_row.add_child(f_btn)
+		s_card.add_child(s_row)
+		sac_list.add_child(s_card)
+	if shown_rows == 0:
+		sac_list.add_child(Kit.label("暂无符合条件的术式。" if _sac_target_uid == "" else "背包及载匣中没有同阶及以上的可献祭术式。", 13, Color("8d8794")))
+	sac_scroll.add_child(sac_list)
+	left_col.add_child(sac_scroll)
 	left_panel.add_child(left_col)
 	cols.add_child(left_panel)
 
-	# Right: Fixed-coin Reforge (max 10/room)
+	# Right: Fixed-coin Reforge (max 7/room)
 	var right_panel := Kit.card(false, "orange")
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.size_flags_stretch_ratio = 1.15
+	right_panel.size_flags_stretch_ratio = 1.05
 	var right_col := Kit.column(8)
-	var max_rf := int(Kit.db().balance.get("forge_max_reforges", 10))
+	var max_rf := int(Kit.db().balance.get("forge_max_reforges", 7))
 	right_col.add_child(Kit.label("【同阶固定铜币重铸（余 %d / %d 次）】" % [flow.forge_reforges_left, max_rf], 18, Color("ff9c42")))
 	right_col.add_child(Kit.label("白10 / 绿16 / 蓝26 / 紫40 / 橙60 / 红90 铜币（不随次数涨价）。保持原星级与槽位，随机重铸为同品阶不同术式。", 12, Color("b7ad9e")))
 	var rf_scroll := ScrollContainer.new()

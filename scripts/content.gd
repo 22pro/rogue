@@ -123,9 +123,11 @@ const EFFECT_TYPES := {
 	"crit_lightning": true,
 	"crit_vent": true,
 	"crit_freeze": true,
-	"cone_expand": true,
-	"dark_ambush_mul": true,
 	"exposed_bonus": true,
+	"light_zone_radius_mul": true,
+	"light_zone_duration_bonus": true,
+	"exposed_crit_bonus": true,
+	"exposed_slow_bonus": true,
 	"aberration_lifesteal": true,
 	"aberration_speed": true,
 	"aberration_gain_mul": true,
@@ -139,10 +141,8 @@ const EFFECT_TYPES := {
 
 const VALID_APPARATUS_TYPES := {
 	"revolver": true,
-	"lantern": true,
 	"gramophone": true,
 	"specimen_box": true,
-	"prism_box": true,
 }
 
 const VALID_SPELL_KINDS := {
@@ -394,12 +394,12 @@ func _read(path: String) -> Dictionary:
 func _validate() -> void:
 	if weapon_list.size() < 32:
 		errors.append("武器数量不足 32（当前 %d）" % weapon_list.size())
-	if link_list.size() < 90:
-		errors.append("连携数量不足 90（当前 %d）" % link_list.size())
-	if passive_list.size() < 75:
-		errors.append("被动数量不足 75（当前 %d）" % passive_list.size())
-	if fusions.size() < 16:
-		errors.append("仪式合成反应不足 16（当前 %d）" % fusions.size())
+	if link_list.size() < 55 or link_list.size() > 65:
+		errors.append("术式数量不在 55~65 范围（当前 %d）" % link_list.size())
+	if passive_list.size() < 50 or passive_list.size() > 55:
+		errors.append("遗物数量不在 50~55 范围（当前 %d）" % passive_list.size())
+	if not fusions.is_empty():
+		errors.append("Phase 1 应彻底清空仪式合成表（当前 %d）" % fusions.size())
 	var w_arch := {}
 	var l_arch := {}
 	var p_arch := {}
@@ -413,8 +413,6 @@ func _validate() -> void:
 		var atype := str(w.get("apparatus_type", ""))
 		if not VALID_APPARATUS_TYPES.has(atype):
 			errors.append("载匣底盘非法：%s (%s)" % [wid, atype])
-		elif atype == "prism_box" and (slots < 8 or slots % 2 != 0):
-			errors.append("双相棱镜盒必须为 >=8 的偶数槽位：%s (%d)" % [wid, slots])
 		_check_archetypes(wid, w.get("archetypes", []))
 		for a in w.get("archetypes", []):
 			w_arch[str(a)] = true

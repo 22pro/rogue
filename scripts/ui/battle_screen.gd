@@ -109,10 +109,6 @@ func _build() -> void:
 	banner_flow.add_theme_constant_override("h_separation", 6)
 	banner_flow.add_theme_constant_override("v_separation", 4)
 	mid_col.add_child(banner_flow)
-	var preview := flow.preview()
-	var fusions: Array = preview.get("triggered_fusions", [])
-	if not fusions.is_empty():
-		mid_col.add_child(Kit.badge("反应：" + " · ".join(PackedStringArray(fusions)), Color("68cc7d")))
 	stage_row.add_child(mid_col)
 
 	stage_row.add_child(_fighter_panel(false, enemy, flow.current_sprite()))

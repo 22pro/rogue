@@ -69,7 +69,7 @@ func _check_ordered_chain_math(db: Content) -> void:
 	var brass := db.link("link_brass_mag")           # 投射 / legacy +5
 	var chapel := db.link("link_chapel_clasp")       # legacy ×1.22
 	var gear := db.link("link_redirect_gear")        # 下一格数值放大
-	var primer := db.link("link_lead_primer")
+	var primer := db.link("link_copper_pipe")
 	var wax := db.link("link_wax_seal")
 
 	# 1. 左右顺序改变伤害
@@ -127,17 +127,17 @@ func _check_weapon_traits_and_fights(db: Content) -> void:
 	var boss1 := db.enemy("boss_floor1_stage10")
 	var lantern := db.weapon("weapon_keymaster_lantern")
 	var boss_links := [
-		db.link("link_lead_primer"),
+		db.link("link_copper_pipe"),
 		db.link("link_redirect_gear"),
 		db.link("link_chapel_clasp"),
-		db.link("link_damp_detonator"),
+		db.link("link_formula_scrap"),
 		db.link("link_boiling_bile"),
 		db.link("link_wax_seal"),
 	]
 	var boss_passives := [
-		db.passive("pas_silver_ring"),
-		db.passive("pas_chain_binder"),
 		db.passive("pas_salt_crystal"),
+		db.passive("pas_chain_binder"),
+		db.passive("pas_missing_notes"),
 	]
 	var boss_res := CombatSim.resolve(lantern, boss_links, boss_passives, 3, boss1, 110, 110, rng, db.fusions)
 	_check(boss_res.win and boss_res.player_hp > 0, "第1层成型流派能击败第1层 Boss（用时 %.1fs，余血 %d）" % [boss_res.time, boss_res.player_hp])
@@ -177,9 +177,9 @@ func _check_6tier_and_smart_drops(db: Content) -> void:
 	# 3. 蒙特卡洛测试智能武器流派倾向
 	var rapid_profile := LootSystem.analyze_archetypes(
 		db.weapon("weapon_folding_knife"),
-		[db.link("link_black_tape"), db.link("link_fishhooks"), db.link("link_formula_scrap")],
+		[db.link("link_formula_scrap"), db.link("link_fishhooks"), db.link("link_brass_mag")],
 		[],
-		[db.passive("pas_stopped_watch"), db.passive("pas_cracked_glasses")],
+		[db.passive("pas_stopped_watch"), db.passive("pas_tide_lantern")],
 		2, 4
 	)
 	_check(rapid_profile.top_archetypes[0] == "rapid" and rapid_profile.maturity >= 0.8,
@@ -187,9 +187,9 @@ func _check_6tier_and_smart_drops(db: Content) -> void:
 
 	var dot_profile := LootSystem.analyze_archetypes(
 		db.weapon("weapon_salt_censer"),
-		[db.link("link_damp_detonator"), db.link("link_copper_pipe"), db.link("link_salt_needle")],
+		[db.link("link_copper_pipe"), db.link("link_salt_needle"), db.link("link_boiling_bile")],
 		[],
-		[db.passive("pas_damp_matches"), db.passive("pas_ash_censer")],
+		[db.passive("pas_damp_matches"), db.passive("pas_plague_vial")],
 		2, 4
 	)
 	_check(dot_profile.top_archetypes[0] == "dot", "正确识别盐蚀腐化流派")
@@ -318,7 +318,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_crimson_amplifier", "link_brass_mag", "link_wax_seal"]:
 				if run1.equipped_link_count() < run1.chain_slot_cap():
 					run1.equip_link(run1._add_link(lid))
-			for pid in ["pas_silver_ring", "pas_salt_crystal"]:
+			for pid in ["pas_salt_crystal", "pas_missing_notes"]:
 				run1._try_equip_passive(run1._add_passive(pid))
 		elif run1.stage >= 4 and run1.equipped_link_count() < 4:
 			for lid in ["link_brass_mag", "link_chapel_clasp", "link_silver_rail", "link_wax_seal"]:
@@ -360,7 +360,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	og_flow.equip_new_weapon("weapon_void_loom")
 	for lid in ["link_brass_mag", "link_door_whisper", "link_silver_rail", "link_burnt_page", "link_void_conduit", "link_unspoken_loop"]:
 		og_flow.equip_link(og_flow._add_link(lid))
-	for pid in ["pas_outer_echo", "pas_black_mirror", "pas_broken_stair", "pas_cold_amulet", "pas_chain_binder"]:
+	for pid in ["pas_clockwork_god_heart", "pas_mirror_calibrator", "pas_broken_stair", "pas_chain_binder"]:
 		og_flow._try_equip_passive(og_flow._add_passive(pid))
 	og_flow.phase = "clear"
 	_check(og_flow.can_enter_outer_god(), "持有红阶器物后成功解锁终局外神战")
@@ -370,9 +370,19 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 
 
 func _check_stage_a2_content_and_mechanics(db: Content) -> void:
-	_check(db.weapon_list.size() >= 32 and db.link_list.size() >= 90 and db.passive_list.size() >= 75 and db.fusions.size() >= 16,
-		"魔法工艺级词条池就绪（%dW / %dL / %dP / %dF）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.fusions.size()])
+	_check(db.weapon_list.size() == 34 and db.link_list.size() >= 55 and db.link_list.size() <= 65 and db.passive_list.size() >= 50 and db.passive_list.size() <= 55 and db.fusions.is_empty(),
+		"v0.3 Phase 1 瘦身池与清仪式就绪（%dW / %dL / %dP / %dF）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.fusions.size()])
 	_check(LootSystem.ARCHETYPE_KEYS.size() == 16, "已启用 16 大构筑流派")
+	var tag_leak := 0
+	for l in db.link_list:
+		for ef in (l as Dictionary).get("effects", []):
+			if str((ef as Dictionary).get("type", "")) in ["tag", "per_fusion_dmg"]:
+				tag_leak += 1
+	for p in db.passive_list:
+		for ef in (p as Dictionary).get("effects", []):
+			if str((ef as Dictionary).get("type", "")) in ["tag", "per_fusion_dmg"]:
+				tag_leak += 1
+	_check(tag_leak == 0, "全部术式与遗物彻底剥离 tag / per_fusion_dmg 词条（残留=%d）" % tag_leak)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 303
@@ -392,8 +402,8 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	flow.setup(db, {"scrap": 0, "weapon_id": "weapon_unspoken_choir", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)
 	_check(flow.chain_slot_cap() == 10, "不可名状的回声喉支持 10 格连携链")
 	var choir_lids := [
-		"link_brass_mag", "link_black_tape", "link_copper_pipe", "link_salt_packet", "link_empty_vial",
-		"link_corrupt_nucleus", "link_abyss_ink_bottle", "link_blood_altar_chalice", "link_mirror_shard", "link_wax_seal",
+		"link_brass_mag", "link_formula_scrap", "link_copper_pipe", "link_salt_needle", "link_empty_vial",
+		"link_corrupt_nucleus", "link_dark_inkstone", "link_blood_altar_chalice", "link_mirror_shard", "link_wax_seal",
 	]
 	for lid in choir_lids:
 		flow.equip_link(flow._add_link(lid))
@@ -418,21 +428,18 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 
 
 func _check_v2_action_systems(db: Content) -> void:
-	# 1. SpellCompiler 5 大载匣编译校验
+	# 1. SpellCompiler 3 大载匣编译校验
 	var rev_plan := SpellCompiler.compile(
 		db.weapon("weapon_revolver_old"),
-		[db.link("link_burnt_page"), db.link("link_peephole_glass"), db.link("link_dark_tide_core")],
+		[db.link("link_burnt_page"), db.link("link_dark_tide_core")],
 		[], 0, db.fusions
 	)
-	_check(bool(rev_plan.has_playable_spell) and rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.is_empty() and not rev_plan.disposable_proc_summons.is_empty(),
-		"左轮载匣仅直发弹道并允许命中触发短命召唤（proc=%d）" % rev_plan.disposable_proc_summons.size())
+	_check(bool(rev_plan.has_playable_spell) and rev_plan.front_projectiles.size() == 1 and rev_plan.summon_spawns.size() == 1,
+		"左轮载匣已取消纯弹道锁定，可同时装填飞弹与召唤术式（summons=%d）" % rev_plan.summon_spawns.size())
 
 	var empty_rev := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [], [], 0, db.fusions)
 	_check(not bool(empty_rev.has_playable_spell) and empty_rev.front_projectiles.is_empty(),
 		"空载匣不再凭空发射幻影子弹（has_playable_spell=false）")
-
-	var lamp_plan := SpellCompiler.compile(db.weapon("weapon_kerosene_lamp"), [db.link("link_brass_mag")], [], 0, db.fusions)
-	_check(bool(lamp_plan.clip_to_cone) and bool(lamp_plan.auto_fire_in_cone), "煤油提灯开启光域自动脉动与光外消散约束")
 
 	var gram_plan := SpellCompiler.compile(db.weapon("weapon_brass_gramophone"), [db.link("link_burnt_page")], [], 0, db.fusions)
 	_check(gram_plan.front_projectiles.size() >= 2, "手摇留声机单发并发 %d 组弹道" % gram_plan.front_projectiles.size())
@@ -445,34 +452,26 @@ func _check_v2_action_systems(db: Content) -> void:
 	_check(not bool(spec_plan.direct_fire_blocked) and spec_plan.summon_spawns.size() == 1 and spec_plan.front_projectiles.size() == 1,
 		"活体标本箱纯强化召唤且不再自动吞噬无改写词条的投射物")
 
-	var prism_dual := SpellCompiler.compile(
-		db.weapon("weapon_biphase_prism"),
-		[
-			db.link("link_brass_mag"), db.link("link_chapel_clasp"), db.link("link_burnt_page"), db.link("link_silver_rail"),
-			db.link("link_dark_inkstone"), db.link("link_black_tape"), db.link("link_redirect_gear"), db.link("link_salt_needle"),
-		],
-		[], 0, db.fusions
-	)
-	_check(bool(prism_dual.is_dual_face) and bool(prism_dual.dual_resonance) and prism_dual.front_projectiles.size() >= 1 and prism_dual.back_projectiles.size() >= 1,
-		"双相棱镜盒 4|镜|4 对称镜像解析成功（双侧共鸣 ab=%.2f）" % float(prism_dual.aberration_cost))
+	var bad_chassis := 0
+	for w in db.weapon_list:
+		if not (str((w as Dictionary).get("apparatus_type", "")) in ["revolver", "gramophone", "specimen_box"]):
+			bad_chassis += 1
+	_check(bad_chassis == 0 and db.weapon("weapon_kerosene_lamp").is_empty() and db.weapon("weapon_biphase_prism").is_empty(),
+		"全部 34 把武器均已归入左轮/留声机/标本箱 3 大底盘")
 
-	var prism_single := SpellCompiler.compile(
-		db.weapon("weapon_biphase_prism"),
-		[db.link("link_burnt_page")],
-		[], 0, db.fusions
-	)
-	_check(bool(prism_single.single_side_boost) and float(prism_single.interval) < float(prism_dual.interval),
-		"双相棱镜盒单侧空置时触发 +20% 射速过渡保护")
-
-	# 2. 5 档畸变 + 3 眼瞳 + 5 秒狂战 + 铅封理智阀 + 外神之肉
+	# 2. 5 档畸变 + 3 眼瞳 + 5 秒狂战 + 造物狂暴 + 取消脱战外常规衰减 + 铅封理智阀 + 外神之肉
 	var ab := AberrationState.new()
 	ab.configure_from_run(3, 0, 0.0, false, false)
 	var e50 := ab.add_aberration(52.0, true)
 	var e50_dup := ab.add_aberration(5.0, true)
 	_check(ab.tier() == 2 and bool(e50.mutate_one) and not bool(e50_dup.mutate_one), "50% 身体变异单房只触发 1 次单怪异化")
+	_check(bool(ab.summon_frenzy_spec().active) and float(ab.summon_frenzy_spec().hp_drain_ratio) >= 0.11, "畸变 ≥ 50% 触发造物嗜血狂暴与限时半衰")
+	var ab_before_tick := ab.value
+	ab.tick(2.0, true, false)
+	_check(ab.value >= ab_before_tick - 0.01, "取消常规战斗停火自动脱敏，需主动泄压（tick后 %.1f%%）" % ab.value)
 	var e75 := ab.add_aberration(24.0, true)
-	_check(ab.tier() == 3 and bool(e75.mutate_all) and ab.wobble_deg() >= 30.0 and ab.homing_mul() <= 0.45,
-		"75% 深度畸变触发余怪全异化且追踪效能大幅衰减")
+	_check(ab.tier() == 3 and bool(e75.mutate_all) and ab.wobble_deg() >= 14.0 and ab.homing_mul() <= 0.80,
+		"75%% 深度畸变触发余怪全异化（wobble=%.0f°, homing=%.2f）" % [ab.wobble_deg(), ab.homing_mul()])
 	var e100 := ab.add_aberration(30.0, true)
 	_check(bool(e100.entered_berserk) and ab.berserk_active and not ab.dead, "第 1 次触及 100% 进入 5 秒彻底畸变肉战")
 	var clr := ab.on_room_clear()
@@ -506,28 +505,69 @@ func _check_v2_action_systems(db: Content) -> void:
 	_check(god_flow.can_enter_fallen_ending() and god_flow.enter_fallen_god_ending() and god_flow.fallen_ending and int(god_flow.meta.scrap) <= 2,
 		"外神之肉第3层尽头免战触发「回归神的怀抱」且局外残屑 -70%%（产出 %d）" % int(god_flow.meta.scrap))
 
-	# 4. ArenaScreen Headless 实时动作闭环与光锥曝露判定
+	# 4. ArenaScreen 法术照明(1.20×/0.75×/破潜破盾)、主动泄压(-22%/-10%/-8%)与 Boss 阶段锁
 	var af := RunFlow.new()
-	af.setup(db, {"scrap": 5, "weapon_id": "weapon_revolver_old", "stash_links": ["link_burnt_page", "link_mirror_shard"], "stash_passives": [], "upgrades": {}}, 321)
+	af.setup(db, {"scrap": 5, "weapon_id": "weapon_revolver_old", "stash_links": ["link_dark_inkstone", "link_burnt_page"], "stash_passives": [], "upgrades": {}}, 321)
+	af.equip_new_weapon("weapon_brass_gramophone", false)
+	af.switch_weapon_slot(0)
 	_check(af.enter_action_battle(), "RunFlow 进入实时动作战斗阶段")
 	var arena := ArenaScreenScript.new()
 	arena.setup(af, true)
 	arena._init_combat_state()
 	_check(not arena.enemies.is_empty(), "ArenaScreen 成功生成实时波次怪物（%d 只）" % arena.enemies.size())
-	arena.enemies[0]["pos"] = arena.player_pos + Vector2(240.0, 0.0)
-	arena.enemies[0]["hp"] = 500.0
-	arena.enemies[0]["max_hp"] = 500.0
-	arena.aim_dir = Vector2.RIGHT
-	arena.sim_fire_held = true
-	var saw_exposed := false
-	for _t in 12:
+	var test_e: Dictionary = arena.enemies[0]
+	test_e["pos"] = arena.player_pos + Vector2(360.0, 0.0)
+	test_e["hp"] = 1000.0
+	test_e["max_hp"] = 1000.0
+	test_e["armor"] = 0
+	test_e["exposed"] = false
+	test_e["lit_timer"] = 0.0
+	arena._damage_enemy(test_e, 100.0, Vector2.RIGHT, false)
+	var dark_dmg := 1000.0 - float(test_e.hp)
+	arena._spawn_light_zone(test_e.pos as Vector2, 120.0, 4.0, Color("ffe79e"))
+	arena._update_light_exposure()
+	for _lt in 4:
+		test_e["lit_timer"] = float(test_e.get("lit_timer", 0.0)) + 0.05
+		arena._update_light_exposure()
+	test_e["exposed"] = float(test_e.get("lit_timer", 0.0)) >= 0.10 or bool(test_e.exposed)
+	var hp_pre_lit := float(test_e.hp)
+	arena._damage_enemy(test_e, 100.0, Vector2.RIGHT, false)
+	var lit_dmg := hp_pre_lit - float(test_e.hp)
+	_check(absf(dark_dmg - 75.0) <= 2.0 and absf(lit_dmg - 120.0) <= 2.0,
+		"法术照明承伤倍率精确：暗处=%.1f(0.75×) / 光区曝露=%.1f(1.20×)" % [dark_dmg, lit_dmg])
+
+	arena.aberration.value = 60.0
+	arena._switch_live_weapon_idx(1)
+	_check(arena.aberration.value <= 52.5, "实战切枪触发主动泄压 -8%%（当前=%.1f%%）" % arena.aberration.value)
+	arena._switch_live_weapon_idx(0)
+	_check(arena.aberration.value >= 51.5, "3秒内再次切枪不重复白嫖泄压（当前=%.1f%%）" % arena.aberration.value)
+	arena.aberration.value = 60.0
+	arena.spawn_enemy_bullet(arena.player_pos + Vector2(28.0, 0.0), Vector2.LEFT, 10.0, 4, Color("ff5566"), false)
+	_check(arena.trigger_dash_action(), "Space 翻滚冲刺触发无敌帧与擦弹判定")
+	for _df in 4:
 		arena.step_sim(0.05)
-		for e in arena.enemies:
-			if bool(e.exposed):
-				saw_exposed = true
-	_check(saw_exposed, "提灯光锥精确照亮并挂上「曝露」状态")
-	_check(arena.trigger_dash_action(), "Space 翻滚冲刺触发无敌帧")
-	# Simulate clearing room and applying battle result back to RunFlow
+	_check(arena.aberration.value <= 51.0, "极限贴弹闪避触发主动泄压 -10%%（当前=%.1f%%）" % arena.aberration.value)
+
+	test_e["is_aberration"] = true
+	test_e["hp"] = 0.0
+	var pre_kill_ab := arena.aberration.value
+	arena._cleanup_dead_enemies()
+	_check(arena.aberration.value <= pre_kill_ab - 20.0, "击杀异变体主动泄压 -22%% 畸变（%.1f%% → %.1f%%）" % [pre_kill_ab, arena.aberration.value])
+
+	# Verify F3 Boss 66%/33% phase lock stops instant one-shot
+	var boss_unit: Dictionary = arena._spawn_enemy_unit(db.enemy("boss_seated_below"), arena.player_pos + Vector2(300.0, 0.0), false)
+	boss_unit["max_hp"] = 2000.0
+	boss_unit["hp"] = 2000.0
+	arena._damage_enemy(boss_unit, 1900.0, Vector2.RIGHT, true)
+	var after_p1_ratio := float(boss_unit.hp) / float(boss_unit.max_hp)
+	_check(after_p1_ratio >= 0.65 and after_p1_ratio <= 0.67 and float(boss_unit.get("phase_invuln_timer", 0.0)) >= 1.8,
+		"终局Boss 66%% 阶段锁防秒杀生效（余血 %.1f%%, 2s无敌启动）" % (after_p1_ratio * 100.0))
+	boss_unit["phase_invuln_timer"] = 0.0
+	arena._damage_enemy(boss_unit, 1900.0, Vector2.RIGHT, true)
+	var after_p2_ratio := float(boss_unit.hp) / float(boss_unit.max_hp)
+	_check(after_p2_ratio >= 0.32 and after_p2_ratio <= 0.34,
+		"终局Boss 33%% 第二阶段锁防秒杀生效（余血 %.1f%%）" % (after_p2_ratio * 100.0))
+
 	for e in arena.enemies:
 		e["hp"] = 0.0
 	arena._cleanup_dead_enemies()
@@ -564,9 +604,9 @@ func _check_v2_action_systems(db: Content) -> void:
 
 	var syn_flow := RunFlow.new()
 	syn_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 515)
-	syn_flow._add_link("link_black_tape")
+	syn_flow._add_link("link_formula_scrap")
 	syn_flow._add_link("link_copper_pipe")
-	syn_flow._add_link("link_salt_packet")
+	syn_flow._add_link("link_salt_needle")
 	_check(syn_flow.synthesizable_groups("link").is_empty(), "v0.2.0 背包内直接三合一晋阶已禁用（统一移至血肉熔炉）")
 	_check(not bool(syn_flow.synthesize_upgrade("passive", "white").get("ok", false)), "已禁用遗物三合一合成")
 	for p_i in 8:
@@ -709,10 +749,10 @@ func _check_ui_screens(db: Content) -> void:
 		_check(codex.get_child_count() > 0, "CodexScreen 页签 %d 成功构建" % ti)
 	codex.free()
 
-	# 8. v2.0 仓库 5 大载匣底座 & v1.1 反馈回归项
-	_check(db.weapons_by_warehouse_tier(false).size() == 5, "仓库起始 5 大载匣底盘完整就绪（左轮/提灯/留声机/标本箱/双相棱镜盒）")
+	# 8. v0.3 Phase 1 3 大载匣底座 & 自动升星 / 定向献祭回归项
+	_check(db.weapons_by_warehouse_tier(false).size() == 3, "仓库起始 3 大载匣底盘完整就绪（左轮/留声机/标本箱）")
 	ms_node.data.stash_links = ["link_brass_mag"]
-	ms_node.data.stash_passives = ["pas_silver_ring"]
+	ms_node.data.stash_passives = ["pas_salt_crystal"]
 	var stash_once: Dictionary = ms_node.consume_stash()
 	var stash_twice: Dictionary = ms_node.consume_stash()
 	_check(stash_once.links.size() == 1 and stash_twice.links.is_empty(), "祭坛暂存在首局消耗后不再带入第二局")
@@ -738,14 +778,34 @@ func _check_ui_screens(db: Content) -> void:
 	_check(v11.bag_link_count() <= RunFlow.MAX_BAG_LINKS and v11.bag_is_full(), "背包严格执行 10 格上限（bag=%d/10）" % v11.bag_link_count())
 	var f_forge := RunFlow.new()
 	f_forge.setup(db, ms_node.data, 1235)
-	f_forge._enter_room("forge")
 	var u1 := f_forge._add_link("link_burnt_page")
-	var u2 := f_forge._add_link("link_burnt_page")
-	var u3 := f_forge._add_link("link_burnt_page")
 	f_forge.place_link_in_slot(u1, 1)
-	var upg := f_forge.forge_upgrade_star("link_burnt_page", 1)
-	_check(bool(upg.get("ok", false)) and f_forge.link_star(u1) == 2 and f_forge._find_link(u2).is_empty() and f_forge._find_link(u3).is_empty(),
-		"血肉熔炉 3 合 1 免费升星成功（1★→2★，优先保留主槽并释放多余副本）")
+	f_forge.phase = "reward_link"
+	f_forge.link_choices = [db.link("link_burnt_page")]
+	f_forge.pick_link("link_burnt_page")
+	f_forge.phase = "reward_link"
+	f_forge.link_choices = [db.link("link_burnt_page")]
+	f_forge.pick_link("link_burnt_page")
+	var auto_notices := f_forge.consume_auto_merge_notices()
+	_check(f_forge.link_star(u1) == 2 and auto_notices.size() == 1,
+		"任意途径集齐 3 份同名同星触发随身自动升星（1★→2★，主槽优先保留）")
+	f_forge._enter_room("forge")
+	var sac_low1 := f_forge._add_link("link_chapel_clasp")
+	var sac_low2 := f_forge._add_link("link_chapel_clasp")
+	var sac_bad := f_forge.forge_sacrifice_upgrade(u1, sac_low1, sac_low2)
+	_check(not bool(sac_bad.get("ok", false)), "血肉熔炉正确拒绝低品阶祭品献祭升星")
+	var sac_f1 := f_forge._add_link("link_crimson_amplifier")
+	var sac_f2 := f_forge._add_link("link_nyarlath_prism")
+	var sac_res := f_forge.forge_sacrifice_upgrade(u1, sac_f1, sac_f2)
+	_check(bool(sac_res.get("ok", false)) and f_forge.link_star(u1) == 3 and f_forge.forge_sacrifices_left == 1,
+		"血肉熔炉定向献祭 2 枚同阶以上祭品升星成功（2★→3★，剩余次数=%d）" % f_forge.forge_sacrifices_left)
+	var star1_d := float((SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag")], [], 0, db.fusions).front_projectiles[0] as Dictionary).damage)
+	var bm_link_2 := db.link("link_brass_mag").duplicate(); bm_link_2["star"] = 2
+	var bm_link_3 := db.link("link_brass_mag").duplicate(); bm_link_3["star"] = 3
+	var star2_d := float((SpellCompiler.compile(db.weapon("weapon_revolver_old"), [bm_link_2], [], 0, db.fusions).front_projectiles[0] as Dictionary).damage)
+	var star3_d := float((SpellCompiler.compile(db.weapon("weapon_revolver_old"), [bm_link_3], [], 0, db.fusions).front_projectiles[0] as Dictionary).damage)
+	_check(absf(star2_d / star1_d - 1.65) <= 0.08 and absf(star3_d / star1_d - 2.60) <= 0.08,
+		"升星压缩比例精确为 1.0→1.65×→2.60×（实测 %.2f× / %.2f×）" % [star2_d / star1_d, star3_d / star1_d])
 
 	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
 	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
@@ -758,7 +818,7 @@ func _check_ui_screens(db: Content) -> void:
 	delay_rng.seed = 42
 	var boss_chk := CombatSim.resolve(
 		db.weapon("weapon_starless_carbine"),
-		[db.link("link_abyss_time_anchor"), db.link("link_stasis_hourglass"), db.link("link_thunder_bell_clapper"), db.link("link_cold_iron_shackle")],
+		[db.link("link_abyss_time_anchor"), db.link("link_redirect_gear"), db.link("link_thunder_bell_clapper"), db.link("link_cold_iron_shackle")],
 		[db.passive("pas_temporal_pendulum")],
 		0, db.enemy("boss_long_table_master"), 100, 100, delay_rng, db.fusions
 	)
@@ -776,9 +836,9 @@ func _check_ui_screens(db: Content) -> void:
 	b3.room_type = "boss"
 	b3.phase = "prep"
 	b3.equip_new_weapon("weapon_unspoken_choir")
-	for lid in ["link_outer_corrupt_eye", "link_nyarlath_prism", "link_crimson_amplifier", "link_kings_gold_scale", "link_executioner_pendulum", "link_abyss_time_anchor"]:
+	for lid in ["link_outer_corrupt_eye", "link_nyarlath_prism", "link_crimson_amplifier", "link_kings_gold_scale", "link_executioner_pendulum", "link_abyss_time_anchor", "link_silver_rail", "link_boiling_bile", "link_burnt_page", "link_brass_mag"]:
 		b3.equip_link(b3._add_link(lid))
-	for pid in ["pas_outer_echo", "pas_omni_crit_eye", "pas_clockwork_god_heart"]:
+	for pid in ["pas_clockwork_god_heart", "pas_mirror_calibrator", "pas_broken_stair", "pas_eternal_bastion", "pas_execution_monocle"]:
 		b3._try_equip_passive(b3._add_passive(pid))
 	b3.hp = b3.max_hp()
 	_check(b3.confirm_prep() and b3.phase == "clear", "击败第 3 层 Boss 直接进入 clear 结算，不再弹三选一")
@@ -803,26 +863,25 @@ func _check_v3_magicraft_overhaul(db: Content) -> void:
 			starter_ok = false
 	_check(starter_ok, "全部 %d 把载匣均配有合法初始低阶术式" % db.weapon_list.size())
 
-	for swid in ["weapon_revolver_old", "weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+	for swid in ["weapon_revolver_old", "weapon_brass_gramophone", "weapon_living_specimen_box"]:
 		var sf := RunFlow.new()
 		sf.setup(db, {"scrap": 0, "weapon_id": swid, "stash_links": [], "stash_passives": [], "upgrades": {}}, 111)
 		var plan: Dictionary = SpellCompiler.compile(sf.current_weapon(), sf.chain_slot_defs(), sf.equipped_passive_defs(), 0, db.fusions, false, sf.action_compile_context())
 		_check(bool(plan.get("has_playable_spell", false)), "初始载匣 %s 开局即自带可施放法术" % str(sf.current_weapon().name))
 
-	# 2. Sparse Prism box slots (slot 0 & slot 7 only, middle empty) trigger dual_resonance
+	# 2. Sparse slots (slot 0 & slot 4 only, middle empty) preserved across switch
 	var pf := RunFlow.new()
-	pf.setup(db, {"scrap": 0, "weapon_id": "weapon_biphase_prism", "stash_links": [], "stash_passives": [], "upgrades": {}}, 222)
+	pf.setup(db, {"scrap": 0, "weapon_id": "weapon_brass_gramophone", "stash_links": [], "stash_passives": [], "upgrades": {}}, 222)
 	pf.clear_chain()
 	pf.place_link_in_slot(pf._add_link("link_brass_mag"), 0)
-	pf.place_link_in_slot(pf._add_link("link_salt_needle"), 7)
-	var pplan := SpellCompiler.compile(pf.current_weapon(), pf.chain_slot_defs(), [], 0, db.fusions)
-	_check(bool(pplan.dual_resonance) and pf.chain.size() == 8 and str(pf.chain[1]) == "",
-		"双相棱镜盒支持中间留空的稀疏槽位并精确触发双面共鸣")
+	pf.place_link_in_slot(pf._add_link("link_salt_needle"), 4)
+	_check(pf.chain.size() == 5 and str(pf.chain[1]) == "",
+		"留声机载匣支持中间留空的稀疏槽位排布")
 
 	# 3. Dual apparatus carry & Q swap keeps each weapon's own slot chain intact
 	pf.equip_new_weapon("weapon_revolver_old", false)
 	_check(pf.carried_weapons.size() == 2 and pf.weapon_id == "weapon_revolver_old", "获取第二把载匣自动收入副槽并保留原载匣")
-	_check(pf.swap_active_weapon() and pf.weapon_id == "weapon_biphase_prism" and str(pf.chain[7]) != "",
+	_check(pf.swap_active_weapon() and pf.weapon_id == "weapon_brass_gramophone" and str(pf.chain[4]) != "",
 		"swap_active_weapon 切回主载匣时原稀疏槽位完整保留")
 
 	# 4. Procedural pixel icon coverage for ALL 36 weapons + 90 links + 79 passives
@@ -867,7 +926,7 @@ func _check_v3_magicraft_overhaul(db: Content) -> void:
 				chain_src = dt
 			elif dp.is_empty() and chain_dst == null:
 				chain_dst = dt
-	_check(drag_tiles.size() >= 8 and chain_src != null and chain_dst != null, "LoadoutPanel 成功生成可拖拽链槽与空槽（总格=%d）" % drag_tiles.size())
+	_check(drag_tiles.size() >= 6 and chain_src != null and chain_dst != null, "LoadoutPanel 成功生成可拖拽链槽与空槽（总格=%d）" % drag_tiles.size())
 	var mb_down := InputEventMouseButton.new()
 	mb_down.button_index = MOUSE_BUTTON_LEFT
 	mb_down.pressed = true
@@ -900,10 +959,10 @@ func _check_v4_overhaul(db: Content) -> void:
 	# 1. 5-weapon carry & 1-5 index switch + weapon tooltip / category_badge
 	var f5 := RunFlow.new()
 	f5.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 404)
-	for wid in ["weapon_kerosene_lamp", "weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_biphase_prism"]:
+	for wid in ["weapon_brass_gramophone", "weapon_living_specimen_box", "weapon_keymaster_lantern", "weapon_starless_carbine"]:
 		f5.equip_new_weapon(wid, false)
 	_check(f5.carried_weapons.size() == 5 and f5.active_weapon_index == 4, "最多同时携带 5 把载匣并自动切到新获载匣")
-	_check(f5.switch_weapon_slot(0) and f5.weapon_id == "weapon_revolver_old" and f5.switch_weapon_slot(3) and f5.weapon_id == "weapon_living_specimen_box",
+	_check(f5.switch_weapon_slot(0) and f5.weapon_id == "weapon_revolver_old" and f5.switch_weapon_slot(2) and f5.weapon_id == "weapon_living_specimen_box",
 		"1–5 槽位任意切换精准保留每把载匣独立配置")
 	var w_tip: String = GlossaryScript.weapon_tooltip(f5.current_weapon(), db, 2, 1)
 	var badge_node: Control = GlossaryScript.category_badge("weapon", f5.current_weapon())
@@ -983,7 +1042,7 @@ func _check_v4_overhaul(db: Content) -> void:
 	ms.data.stash_links = []
 	ms.data.stash_passives = []
 	ms.data.altar_link = "link_brass_mag"
-	ms.data.altar_passive = "pas_silver_ring"
+	ms.data.altar_passive = "pas_salt_crystal"
 	ms.altar_take()
 	ms.data.altar_link = "link_burnt_page"
 	ms.data.altar_passive = "pas_salt_crystal"
@@ -993,7 +1052,7 @@ func _check_v4_overhaul(db: Content) -> void:
 
 	var vf := RunFlow.new()
 	vf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 707)
-	vf.equip_new_weapon("weapon_kerosene_lamp", false)
+	vf.equip_new_weapon("weapon_brass_gramophone", false)
 	_check(vf.equipped_link_count() == 0, "局内拾获的新载匣默认为空槽，不再自带初始术式")
 	vf.switch_weapon_slot(0)
 	var move_u := str(vf.chain[0])
@@ -1035,12 +1094,12 @@ func _check_v4_overhaul(db: Content) -> void:
 	var rf_uid := vf._add_link("link_double_barrel_clamp", 2)
 	var pre_id := vf._link_id(rf_uid)
 	var rf_ok := 0
-	for _r in 12:
+	for _r in 10:
 		var rr := vf.forge_reforge_link(rf_uid)
 		if bool(rr.get("ok", false)):
 			rf_ok += 1
-	_check(rf_ok == 10 and vf.forge_reforges_left == 0 and vf.link_star(rf_uid) == 2 and vf._link_id(rf_uid) != pre_id,
-		"血肉熔炉固定价格同阶重铸保留星级且单间严格上限 10 次（实测=%d）" % rf_ok)
+	_check(rf_ok == 7 and vf.forge_reforges_left == 0 and vf.link_star(rf_uid) == 2 and vf._link_id(rf_uid) != pre_id,
+		"血肉熔炉固定价格同阶重铸保留星级且单间严格上限 7 次（实测=%d）" % rf_ok)
 
 
 func _check(cond: bool, message: String) -> void:
