@@ -1,17 +1,31 @@
-# 深廊调查
+# 深廊调查（Deep Corridor · v0.2.0）
 
-像素风克苏鲁策略肉鸽自走棋（Godot 4.7.2）。调查员携带主武器深入诡异的深廊旅店，战前以「魔法工艺 / Noita」式**从左到右有序连携链**装配武器（4–10 个槽位，含禁忌限槽特化武器），进入战斗后自动结算；结合 **16 大流派**、**6 阶品质（白→红）**、**16 种仪式标签合成**、**3 层 × 10 间长走廊 + 五种房型**与**第 4 幕 3 尊终局外神**，在 20–30 分钟单局节奏中完成调查或带回「残屑」进行局外成长。
+像素风克苏鲁俯视角动作肉鸽构筑游戏（**Godot 4.7.2**）。玩家作为调查员携带可切换的 **秘仪载匣（最多同时携带 5 把，按 1–5 / Q 实时快切）** 深入深廊旅店，以《魔法工艺 / Noita》式**从左到右有序传导链 + 修饰变体编程**搭配投射、召唤、触发与修饰术式；结合 **光锥照射（手电照明与暗处减伤规则）**、**5 档畸变值风险收益与 100% 肉身狂战**、**血肉熔炉升星 / 重铸**、**3 层 × 10 间走廊与六种房型**及**第 4 幕 3 尊终局外神**，打造高自由度可重玩的肉鸽构筑体验。
 
 中文界面使用文泉驿微米黑（`assets/fonts/wqy-microhei.ttc`，Apache-2.0）。
 
-## 内容规模总览
+## 内容台账与数值查阅
 
-- **16 大构筑流派**：速射（`rapid`）、散射（`salvo`）、暴击（`crit`）、斩杀（`execute`）、爆发（`burst`）、腐化（`dot`）、引爆（`detonate`）、控制（`control`）、护甲（`armor`）、反伤（`thorns`）、破甲（`shred`）、回响（`chain_echo`）、仪式（`ritual`）、血祭（`blood`）、贪婪（`greed`）、侵蚀（`corrupt`），高阶武器掉落会根据当前构筑智能加权。
-- **32 把武器（4–10 槽）**：覆盖 6 阶稀有度与 16 大流派，其中包含 4 把 `slot_locked`「禁忌限槽」特化武器（锁定 4–5 槽但提供全局倍增或必定暴击等强力效果）以及 7–10 槽长链武器。
-- **90 件连携秘物 & 75 件被动遗物**：白（常物）/ 绿（异物）/ 蓝（秘物）/ 紫（深渊）/ 橙（传说）/ 红（不可名状）6 阶道具池，支持增幅下一格、复读上一格、首末格条件、侵蚀叠层爆发、血契耗血、斩杀增伤与击杀赏金等机制。
-- **16 种仪式标签合成**：`flash` / `salt` / `pipe` / `damp` / `vessel` / `silver` / `mirror` / `blood` / `ink` / `void` 标签凑齐即激活额外反应。
-- **41 名敌人（20 种独立像素外形 + 16 个同形异形体 + 3 尊外神）**：全员携带主动/被动机制（零白板怪），并随机刷出带自愈、骨刺反伤、窃取护甲、相位减伤、分裂狂怒或侵蚀剥甲的异形体（击杀额外掉落残屑与旧铜币）。
-- **周边系统**：旧屋三区（仓库/祭坛/永久购置，祭坛高阶不双出最高传说）、首次进入的新手教程序章「第零夜 · 潮廊初醒」、四页签克苏鲁异物图鉴、纯代码程序化复古音效与静音开关。
+所有道具与敌人的名称、品质、参数、文案均已整理为可直接文本阅读与批注的 Markdown 台账（由 `data/*.json` 自动生成）：
+
+- **[台账总览与使用说明](docs/README.md)**
+- **[武器载匣台账](docs/武器载匣台账.md)**（36 把：左轮转轮 / 煤油提灯 / 铜管留声机 / 活体标本箱 / 双相棱镜盒，零基础攻击力底盘设计，含开局 2 把橙/红禁忌限槽）
+- **[槽内术式台账](docs/槽内术式台账.md)**（92 个：投射 / 召唤 / 修饰 / 触发四大类，含 1★→2★+→3★++ 升星伤害倍率）
+- **[常驻遗物台账](docs/常驻遗物台账.md)**（81 件：拾取永久生效，无数量上限）
+- **[敌人与仪式台账](docs/敌人与仪式台账.md)**（41 名敌人与外神 + 16 种仪式标签共鸣）
+
+每次修改 `data/*.json` 后，在项目根目录运行以下命令即可同步刷新 `docs/` 下的全部台账：
+
+```bash
+python tools/generate_catalog.py
+```
+
+## 核心玩法与版本亮点（v0.2.0）
+
+- **5 大载匣底盘 · 36 把武器（4–10 槽）**：武器仅提供槽位、攻速、暴击、附加弹道/召唤与底盘特效，不设面板基础攻击力；除开局初始武器自带 1 枚低阶术式外，局内新获载匣默认空槽供自由拼装。
+- **92 个魔法工艺向术式 · 触发器隔离**：修饰术式专注机制变体（分裂、穿透、弹射、追踪、公转、回旋、连雷、毒雾池、拟态邻格、复读上格、血脉脐带、改写造物普攻等）；支持战中/战后按 `Tab` 或直接在左侧随身载匣栏跨武器拖拽槽位。
+- **血肉熔炉（`"forge"`）**：支持同名同星术式「3 合 1 免费升星」（`1★ → 2★+ (1.88×) → 3★++ (3.35×)`），以及固定铜币消费的「同阶同星重铸」（每间上限 10 次）。
+- **41 名敌人（普通/精英/同形异形体/层末 Boss/3 尊终局外神）**：结合手电光锥破暗、6 阶稀有度（白→红）、1280×720 单页异界商店、铜币刷新三选一与自由试射靶场（5 档靶子 + 1★/2★/3★ 军械库）。
 
 ## 用 Godot 打开与本地游玩
 
@@ -21,17 +35,21 @@
 
 ## 自动化验证与真机截图命令
 
-在 Windows PowerShell 中执行（按你的 Godot 安装路径调整可执行文件位置）：
+在 Windows PowerShell 中执行（按本机 Godot 安装路径调整可执行文件位置）：
 
 ```powershell
-# 1. 无头数据校验、战斗链路、UI 构建与音效/图鉴/序章冒烟测试
-E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" -s res://scripts/smoke_test.gd
+# 1. 启动与无头数据/战斗/UI 冒烟测试
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" --quit-after 3
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" --script scripts/smoke_test.gd
 
-# 2. 30 局第 1 层 + 20 局全 3 层/外神数值与耗时节奏压测
-E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" -s res://scripts/sim_pacing_test.gd
+# 2. 全流程端到端、数值平衡与法术升星基准压测
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" --script scripts/action_balance_test.gd
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" --script scripts/playtest_e2e.gd
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --headless --path "E:\Godot\projects\deep-corridor" --script scripts/spell_benchmark_test.gd
 
-# 3. 真机窗口渲染截图（输出保存至 Godot user:// 目录）
-E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --path "E:\Godot\projects\deep-corridor" -- --shot prep10
+# 3. 实机 GUI 键鼠自动试玩 / 指定界面截图（输出至 Godot user://）
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --path "E:\Godot\projects\deep-corridor" -- --autoplay --autoplay-weapon=weapon_revolver_old --autoplay-tag=v020 --autoplay-target-floor=2
+E:\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe --path "E:\Godot\projects\deep-corridor" -- --shot shop
 ```
 
-可用 `-- --shot <mode>` 模式：`house`、`tutorial`、`codex`、`prep`、`prep10`、`battle`、`reward_weapon`。
+可用 `-- --shot <mode>` 模式：`house`、`tutorial`、`codex`、`prep`、`battle`、`arena_tab`、`reward_weapon`、`reward_altar`、`route`、`shop`、`forge`、`sandbox`。
