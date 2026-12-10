@@ -1,5 +1,5 @@
 {
-  "_note": "90 种魔法工艺式槽内术式（投射24 / 召唤16 / 修饰传导34 / 触发仪式16），覆盖 16 隐藏流派与双相镜像。",
+  "_note": "深廊术式库 v0.2.0：修饰侧重形态变体与编程机制（节能/拟态/血脉脐带/召唤改写），去除了绝大部分白给增伤，支持 1★→2★(+)→3★(++) 升星。",
   "items": [
     {
       "id": "link_brass_mag",
@@ -22,7 +22,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "bullet",
-        "damage": 16,
+        "damage": 22,
         "speed": 650,
         "range": 520,
         "radius": 6,
@@ -82,7 +82,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "blade",
-        "damage": 13,
+        "damage": 19,
         "speed": 690,
         "range": 440,
         "radius": 7,
@@ -153,7 +153,7 @@
         "ai_role": "shooter",
         "hp": 46,
         "attack_interval": 1.1,
-        "damage": 12,
+        "damage": 17,
         "duration": 15,
         "max_cap": 4,
         "glow": true,
@@ -305,15 +305,16 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_first_shot",
-        "dmg_mul": 1.35,
-        "crit_bonus": 0.15
+        "crit_bonus": 0.18,
+        "interval_mul": 0.86,
+        "speed_mul": 1.18
       },
-      "action_text": "【触发 · 位置】若装在第 1 格，为后续术式提供 +35% 伤害与 +15% 暴击率（其他位置 +12% 伤）。",
+      "action_text": "【触发 · 首槽疾行】装在第 1 格时本链暴击率 +18%、冷却 -14% 且弹速 +18%（装在其他位置效果减半）。",
       "icon_motif": "trig_valve"
     },
     {
       "id": "link_chapel_clasp",
-      "name": "旧神封印增幅扣",
+      "name": "稳心节能扣",
       "rarity": "white",
       "archetypes": [
         "burst",
@@ -324,8 +325,8 @@
         "church_copper_button"
       ],
       "glyph": "印",
-      "flavor": "黄铜铸就的三芒星古印，直接为整组咒语灌入沉甸甸的真实破坏力。",
-      "effect_text": "全局术式伤害 ×1.22",
+      "flavor": "把狂躁的深渊低语滤成均匀的脉冲，单发略弱但几乎不再失控。",
+      "effect_text": "节能模式：畸变消耗 -35% · 威力 ×0.85",
       "effects": [
         {
           "type": "mul_damage",
@@ -334,9 +335,9 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "dmg_mul": 1.22
+        "aberration_mul": 0.65
       },
-      "action_text": "【修饰】整组术式伤害稳定 ×1.22，无副作用。",
+      "action_text": "【修饰 · 节能】本组术式触发的畸变增量降低 35%（随星级升至最高 -60%），作为代价单发威力 ×0.85。",
       "icon_motif": "mod_coil"
     },
     {
@@ -395,15 +396,14 @@
       "spell_kind": "modifier",
       "action_spec": {
         "split_next": 1,
-        "split_on_hit": 2,
-        "dmg_mul": 1.06
+        "split_on_hit": 2
       },
-      "action_text": "【修饰】强化紧邻右侧槽位使其散射 +1（微增伤），且令弹丸命中目标后裂开 2 枚散射片。",
+      "action_text": "【修饰 · 折射分裂】使散射投射数量 +1，且每发命中目标后裂出 2 枚小型追踪碎弹。",
       "icon_motif": "mod_prism"
     },
     {
       "id": "link_redirect_gear",
-      "name": "炼金蓄能导轨",
+      "name": "超频重蓄导轨",
       "rarity": "white",
       "archetypes": [
         "chain_echo",
@@ -411,8 +411,8 @@
       ],
       "icon": "",
       "glyph": "蓄",
-      "flavor": "把前段回路的电能全憋进下一格的黄铜蓄能器，接在大威力单发前收益极高。",
-      "effect_text": "紧邻右侧格全部数值 ×1.55（位置传导核心）",
+      "flavor": "沉重的黄铜齿轮组会强行拖慢上膛时间，只为把更多势能灌入右侧那颗法术。",
+      "effect_text": "牺牲 24% 冷却，紧邻右侧格效用 ×1.35",
       "effects": [
         {
           "type": "amplify_next",
@@ -421,9 +421,10 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "amplify_next": 1.55
+        "amplify_next": 1.35,
+        "interval_mul": 1.24
       },
-      "action_text": "【传导 · 位置】专用于放大紧邻右侧那 1 格术式的伤害与效用（1.55×）。",
+      "action_text": "【传导 · 重蓄】拉长 24% 施法冷却，将紧邻右侧那 1 格术式的伤害与规模放大至 1.35×。",
       "icon_motif": "mod_gear"
     },
     {
@@ -452,7 +453,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "needle",
-        "damage": 21,
+        "damage": 27,
         "speed": 780,
         "range": 560,
         "radius": 5,
@@ -521,7 +522,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 26,
+        "damage": 32,
         "speed": 540,
         "range": 500,
         "radius": 8,
@@ -580,10 +581,10 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_last_slot",
-        "dmg_mul": 1.45,
-        "armor": 4
+        "aberration_mul": 0.78,
+        "armor": 6
       },
-      "action_text": "【触发 · 末位】装在武器最末一格时总伤 ×1.45 且开火获 4 护甲（其余槽位 ×1.14 伤）。",
+      "action_text": "【触发 · 末位固守】装在武器最末一格时，开火获得 +6 护甲且畸变消耗 -22%（其余位置仅 +2 甲）。",
       "icon_motif": "trig_chalice"
     },
     {
@@ -612,7 +613,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 28,
+        "damage": 35,
         "speed": 480,
         "range": 480,
         "radius": 9,
@@ -652,11 +653,10 @@
       "spell_kind": "modifier",
       "action_spec": {
         "pierce": 2,
-        "pierce_dmg_mul": 1.18,
-        "speed_mul": 1.22,
-        "dmg_mul": 1.12
+        "pierce_dmg_mul": 1.22,
+        "speed_mul": 1.22
       },
-      "action_text": "【修饰】飞弹可多穿透 2 名敌人、初速 +22%、基础伤 ×1.12，且每穿过 1 怪后续伤害再涨 18%！",
+      "action_text": "【修饰 · 穿透蓄力】飞弹多穿透 2 名敌人、弹速 +22%；每穿透 1 名敌人后续穿透伤害再涨 22%。",
       "icon_motif": "mod_rail"
     },
     {
@@ -718,14 +718,13 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "pull_radius": 118,
-        "pull_strength": 165,
+        "pull_radius": 122,
+        "pull_strength": 175,
         "pierce": 2,
         "glow": true,
-        "light_radius": 72,
-        "dmg_mul": 1.18
+        "light_radius": 78
       },
-      "action_text": "【修饰】令发射的所有弹丸带有 118 半径微型黑洞引力吸怪、穿透 +2，自带照明光晕与 +18% 伤害。",
+      "action_text": "【修饰 · 黑洞引力】令全部飞弹附带 122 半径黑洞漩涡吸聚周围敌人、穿透 +2，并自带 78 半径照明光环。",
       "icon_motif": "mod_coil"
     },
     {
@@ -761,7 +760,7 @@
         "ai_role": "shooter",
         "hp": 115,
         "attack_interval": 0.72,
-        "damage": 28,
+        "damage": 35,
         "duration": 22,
         "max_cap": 5,
         "glow": true,
@@ -804,7 +803,7 @@
         "ai_role": "kamikaze",
         "hp": 36,
         "attack_interval": 0.8,
-        "damage": 16,
+        "damage": 21,
         "duration": 12,
         "max_cap": 6,
         "glow": false,
@@ -841,21 +840,21 @@
       "action_spec": {
         "summon_id": "cult_tentacle",
         "name": "育皿触须",
-        "ai_role": "shooter",
-        "hp": 72,
+        "ai_role": "turret",
+        "hp": 84,
         "attack_interval": 1.15,
-        "damage": 17,
+        "damage": 23,
         "duration": 18,
         "max_cap": 5,
         "glow": false,
         "light_radius": 0,
         "color": "a78bfa",
-        "speed": 95,
-        "range": 290,
+        "speed": 0,
+        "range": 560,
         "attack_style": "ground_spike",
         "flying": false
       },
-      "action_text": "【召唤 · 地刺】唤出育皿触须（上限 5 只），从敌人脚下破土刺出暗紫触须（无视石柱阻挡），完整继承全部连携修饰。",
+      "action_text": "【召唤 · 原地触须地刺】在落点静止扎根的育皿触须（上限 5 只），全图 560px 内无视障碍从敌人脚下破土刺出地刺，完整继承全部修饰与触发器。",
       "icon_motif": "sum_tentacle"
     },
     {
@@ -883,10 +882,9 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_execute",
-        "execute_ratio": 0.85,
-        "dmg_mul": 1.15
+        "execute_ratio": 0.95
       },
-      "action_text": "【触发 · 处决】对受伤敌人造成大幅追伤（满伤倍率最高 +85%）与 +15% 基础伤害。",
+      "action_text": "【触发 · 斩杀】不改基础数值，对低血敌人造成最高 +95% 残血处决追伤。",
       "icon_motif": "trig_pendulum"
     },
     {
@@ -910,11 +908,11 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "scale_left_dmg": 0.14,
-        "homing": 0.35,
-        "dmg_mul": 1.0
+        "homing": 0.5,
+        "pierce": 1,
+        "bounce": 1
       },
-      "action_text": "【修饰】越靠右摆收益越大（左侧每有 1 个实装格增伤 +14%），同时附带自动寻敌弯曲轨迹。",
+      "action_text": "【修饰 · 寻敌穿弹】同时赋予自动寻敌追踪、穿透 +1 与弹墙 +1，专治柱后死角敌人。",
       "icon_motif": "mod_rune_haste"
     },
     {
@@ -940,10 +938,9 @@
       ],
       "spell_kind": "modifier",
       "action_spec": {
-        "bridge_mirror": true,
-        "dmg_mul": 1.3
+        "bridge_mirror": true
       },
-      "action_text": "【桥梁神镜 · 左→右断层触发】同时双重施放紧邻左侧法术，且左侧每次命中敌怪都会原地引爆并 ×1.45 增幅释放紧邻右侧法术！",
+      "action_text": "【桥梁神镜 · 双相断层】左侧首个法术释放/召唤双倍生效；且左侧每次攻击命中敌怪后，立刻触发右侧独立修饰区施放目标法术！",
       "icon_motif": "mod_mirror_dual"
     },
     {
@@ -982,7 +979,7 @@
         "orbit_mode": true,
         "hp": 96,
         "attack_interval": 0.65,
-        "damage": 25,
+        "damage": 32,
         "duration": 22,
         "max_cap": 4,
         "glow": true,
@@ -1021,7 +1018,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "bullet",
-        "damage": 15,
+        "damage": 21,
         "speed": 610,
         "range": 490,
         "radius": 6,
@@ -1060,10 +1057,10 @@
       "glyph": "血",
       "spell_kind": "modifier",
       "action_spec": {
-        "lifesteal": 0.05,
-        "dmg_mul": 1.12
+        "lifesteal": 0.08,
+        "corrupt": 1
       },
-      "action_text": "【修饰】使命中敌怪造成的伤害中 5% 直接回复自身生命，并小幅增伤 ×1.12。",
+      "action_text": "【修饰 · 吸血腐化】攻击造成伤害的 8% 转化为生命回复，并附带 1 层侵蚀标记。",
       "icon_motif": "mod_seal_wax"
     },
     {
@@ -1095,7 +1092,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 13,
+        "damage": 19,
         "speed": 580,
         "range": 480,
         "radius": 6,
@@ -1137,7 +1134,7 @@
       "action_spec": {
         "style": "laser",
         "is_laser": true,
-        "damage": 22,
+        "damage": 28,
         "speed": 1200,
         "range": 560,
         "radius": 8,
@@ -1175,7 +1172,7 @@
       "action_spec": {
         "style": "blade",
         "boomerang": true,
-        "damage": 17,
+        "damage": 23,
         "speed": 520,
         "range": 380,
         "radius": 9,
@@ -1215,7 +1212,7 @@
         "ai_role": "shooter",
         "hp": 75,
         "attack_interval": 1.35,
-        "damage": 11,
+        "damage": 16,
         "duration": 18,
         "max_cap": 4,
         "glow": false,
@@ -1316,7 +1313,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 15,
+        "damage": 21,
         "speed": 720,
         "range": 520,
         "radius": 5,
@@ -1418,7 +1415,7 @@
         "ai_role": "shooter",
         "hp": 54,
         "attack_interval": 1.05,
-        "damage": 14,
+        "damage": 19,
         "duration": 17,
         "max_cap": 4,
         "glow": true,
@@ -1461,22 +1458,22 @@
       "spell_kind": "modifier",
       "action_spec": {
         "glow": true,
-        "light_radius": 96,
-        "dmg_mul": 1.16
+        "light_radius": 125,
+        "range_mul": 1.15
       },
-      "action_text": "【修饰】让飞出的弹丸自带 96 半径照明光环（破除黑暗减伤与隐身），并额外增伤 16%。",
+      "action_text": "【修饰 · 破暗明光】赋予飞弹与造物 125 半径强光照明环（照亮暗处敌人解除减伤与隐形），射程 +15%。",
       "icon_motif": "mod_lens"
     },
     {
       "id": "link_salt_spike",
-      "name": "近身死星压缩核",
+      "name": "拟态复写石",
       "rarity": "green",
       "archetypes": [
         "shred",
         "dot"
       ],
-      "flavor": "把光束和飞弹硬生生塞回半米距离内爆炸，贴脸迎敌威力骇人。",
-      "effect_text": "缩减 35% 射程 → 弹体变大 1.3× · 伤 ×1.38 + 爆炸 36",
+      "flavor": "沾过海盐的记忆棱石，能把身旁法术的轨迹原原本本重演一次。",
+      "effect_text": "拟态复写：额外复制相邻一格术式",
       "effects": [
         {
           "type": "shred_armor",
@@ -1491,12 +1488,9 @@
       "glyph": "压",
       "spell_kind": "modifier",
       "action_spec": {
-        "range_mul": 0.65,
-        "dmg_mul": 1.38,
-        "size_mul": 1.3,
-        "extra_aoe": 36
+        "mimic_adj": true
       },
-      "action_text": "【修饰】牺牲 35% 射程换取极高近战爆发：伤害 ×1.38、弹体增大 1.3× 并附加 36 范围爆炸。",
+      "action_text": "【修饰 · 拟态复写】自动复制右侧紧邻槽位的术式（若右侧为空则复制左侧），多打出一份完整相同的术式效果。",
       "icon_motif": "mod_gear"
     },
     {
@@ -1525,9 +1519,9 @@
       "action_spec": {
         "boomerang": true,
         "pierce": 2,
-        "dmg_mul": 1.15
+        "speed_mul": 1.12
       },
-      "action_text": "【修饰】令本发任意弹道具备【回旋镖折返】特性、穿透 +2 且伤害 ×1.15（一次打击两遍怪）。",
+      "action_text": "【修饰 · 回旋折返】飞弹射出最远点后自动折返飞回玩家手中（贯穿往返两遍敌人），穿透 +2、初速 +12%。",
       "icon_motif": "mod_gear"
     },
     {
@@ -1563,7 +1557,7 @@
         "ai_role": "watcher",
         "hp": 52,
         "attack_interval": 0.95,
-        "damage": 14,
+        "damage": 19,
         "duration": 16,
         "max_cap": 5,
         "glow": true,
@@ -1633,11 +1627,10 @@
       "spell_kind": "modifier",
       "action_spec": {
         "orbit": true,
-        "orbit_radius": 78,
-        "orbit_duration": 4.5,
-        "dmg_mul": 1.1
+        "orbit_radius": 80,
+        "orbit_duration": 4.8
       },
-      "action_text": "【修饰 · 公转】将本组术式转化为持续 4.5 秒贴身高速旋转的星环弹幕，触敌高频切割且自动清场。",
+      "action_text": "【修饰 · 公转星环】将术式转为贴身环绕旋转 4.8 秒的星环弹幕，触碰敌怪持续切割（无白给增伤）。",
       "icon_motif": "mod_mirror_dual"
     },
     {
@@ -1669,12 +1662,11 @@
       "glyph": "巨",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 1.7,
-        "extra_aoe": 28,
-        "dmg_mul": 1.28,
-        "interval_mul": 1.14
+        "size_mul": 1.75,
+        "extra_aoe": 34,
+        "interval_mul": 1.12
       },
-      "action_text": "【修饰 · 巨化】把弹道半径膨胀 1.7 倍、总伤 ×1.28 且附加 28 范围冲击（冷却 +14%）。",
+      "action_text": "【修饰 · 巨化爆破】把弹体与造物体型膨大 1.75× 并附带 34 范围冲击波（冷却 +12%）。",
       "icon_motif": "mod_lens"
     },
     {
@@ -1771,7 +1763,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "black_hole",
-        "damage": 24,
+        "damage": 30,
         "speed": 220,
         "range": 480,
         "radius": 13,
@@ -1904,7 +1896,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "needle",
-        "damage": 26,
+        "damage": 32,
         "speed": 700,
         "range": 580,
         "radius": 7,
@@ -1971,10 +1963,9 @@
       "glyph": "分",
       "spell_kind": "modifier",
       "action_spec": {
-        "split_on_hit": 3,
-        "dmg_mul": 1.06
+        "split_on_hit": 3
       },
-      "action_text": "【修饰 · 分裂】弹丸命中首个敌人瞬间，向外环爆裂 3 枚继承一半属性的小型散弹。",
+      "action_text": "【修饰 · 命中爆裂】弹丸命中首个敌人时，向外环炸裂 3 枚继承一半威力的子飞弹。",
       "icon_motif": "mod_prism"
     },
     {
@@ -2006,7 +1997,7 @@
         "crit_bonus": 0.14,
         "vs_exposed_mul": 1.25
       },
-      "action_text": "【触发 · 暴击】左侧飞弹打出会心暴击时，立刻在目标身上二次激发右侧子法术，且对光锥内敌人 +25% 伤。",
+      "action_text": "【触发 · 暴击】左侧任意术式（含飞弹、激光与召唤物攻击）打出暴击时，在目标处激发右侧首个法术，并对光下敌伤害 ×1.25。",
       "icon_motif": "trig_valve"
     },
     {
@@ -2033,10 +2024,9 @@
       "glyph": "末",
       "spell_kind": "modifier",
       "action_spec": {
-        "split_on_end": 4,
-        "dmg_mul": 1.08
+        "split_on_end": 4
       },
-      "action_text": "【修饰 · 终末分裂】飞弹打空到头或撞到柱子时向外炸开 4 枚 360° 追踪环片。",
+      "action_text": "【修饰 · 消散爆裂】弹丸抵达终点或撞柱消散时，向外炸开 4 枚 360° 子弹片。",
       "icon_motif": "mod_prism"
     },
     {
@@ -2065,7 +2055,7 @@
         "ai_role": "gravity_totem",
         "hp": 110,
         "attack_interval": 0.95,
-        "damage": 15,
+        "damage": 20,
         "duration": 18,
         "max_cap": 3,
         "glow": true,
@@ -2140,9 +2130,9 @@
       "action_spec": {
         "trigger_kind": "trigger_every_n",
         "every": 3,
-        "dmg_mul": 1.18
+        "corrupt": 2
       },
-      "action_text": "【触发 · 节拍(每3发)】每完成 3 次主动施法，便额外向准星喷射一轮右侧子法术并总伤 ×1.18。",
+      "action_text": "【触发 · 节拍(每3发)】每施放 3 次主动术式，自动朝准星额外释放一次右侧术式并附加 2 层侵蚀。",
       "icon_motif": "trig_eye_gate"
     },
     {
@@ -2278,11 +2268,10 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_crit",
-        "execute_ratio": 0.6,
-        "crit_bonus": 0.16,
-        "dmg_mul": 1.15
+        "execute_ratio": 0.7,
+        "crit_bonus": 0.16
       },
-      "action_text": "【触发 · 暴击/处决】暴击率 +16%，每次暴击激发右侧子法术，目标越残血伤害越高（最高 +60%）。",
+      "action_text": "【触发 · 暴击处决】暴击率 +16%，左侧暴击触发右侧法术；对残血目标附加最高 +70% 斩杀倍率。",
       "icon_motif": "trig_pendulum"
     },
     {
@@ -2310,11 +2299,10 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_crit",
-        "dmg_mul": 1.18,
-        "vs_exposed_mul": 1.38,
+        "vs_exposed_mul": 1.4,
         "crit_mult_bonus": 0.45
       },
-      "action_text": "【触发 · 暴击/曝露】对光下暴露的怪物造成 1.38× 伤害与 +0.45× 暴伤，暴击时激发右侧术式。",
+      "action_text": "【触发 · 暴击破暗】对光下目标 1.40× 伤害且暴伤 +0.45×，左侧暴击时触发右侧术式。",
       "icon_motif": "trig_valve"
     },
     {
@@ -2377,7 +2365,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 20,
+        "damage": 26,
         "speed": 640,
         "range": 510,
         "radius": 7,
@@ -2414,7 +2402,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "needle",
-        "damage": 23,
+        "damage": 29,
         "speed": 660,
         "range": 520,
         "radius": 7,
@@ -2490,7 +2478,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 30,
+        "damage": 36,
         "speed": 490,
         "range": 470,
         "radius": 9,
@@ -2537,7 +2525,7 @@
         "ai_role": "echo_bell",
         "hp": 100,
         "attack_interval": 1.1,
-        "damage": 24,
+        "damage": 30,
         "duration": 20,
         "max_cap": 3,
         "glow": true,
@@ -2553,14 +2541,14 @@
     },
     {
       "id": "link_crimson_pact_heart",
-      "name": "修格斯巨囊放大器",
+      "name": "血脉共鸣脐带",
       "rarity": "blue",
       "archetypes": [
         "blood",
         "burst"
       ],
-      "flavor": "像充气的深海鲸胃般膨胀起来，所有爆炸和星环都大得吓人。",
-      "effect_text": "弹体尺寸 ×1.45 · 爆炸范围 ×1.55 · 伤 ×1.24",
+      "flavor": "从你胸口延伸到造物背脊的活体神经索，凡敢穿过这条血线者皆会被电弧撕碎。",
+      "effect_text": "血脉脐带：本体与召唤物间连线电击",
       "effects": [
         {
           "type": "tag",
@@ -2580,12 +2568,11 @@
       "glyph": "扩",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 1.45,
-        "aoe_mul": 1.55,
-        "dmg_mul": 1.24,
-        "interval_mul": 1.16
+        "umbilical_tether": true,
+        "tether_dps": 24,
+        "size_mul": 1.25
       },
-      "action_text": "【修饰】令爆炸溅射半径扩大 55%、弹体增大 1.45 倍并增伤 ×1.24（冷却 +16%）。",
+      "action_text": "【修饰 · 脐带】将左侧召唤物与你连成脉动血电连线（每秒对触线敌怪造成 24 点连线伤害并微减速），同时造物体型 +25%。",
       "icon_motif": "mod_lens"
     },
     {
@@ -2618,22 +2605,21 @@
       "action_spec": {
         "wave_amp": 24,
         "chain_lightning": 3,
-        "pierce": 1,
-        "dmg_mul": 1.18
+        "pierce": 1
       },
-      "action_text": "【修饰】让飞弹呈波浪蛇形高速游走、额外穿透 +1 并在命中后接力释放 3 段链式雷击！",
+      "action_text": "【修饰 · 蛇行引雷】赋予弹幕与造物蛇形诡异轨迹、穿透 +1，且命中激发 3 段连锁闪电弧！",
       "icon_motif": "mod_coil"
     },
     {
       "id": "link_crimson_amplifier",
-      "name": "旧神血祭狂潮匣",
+      "name": "过载畸变狂潮匣",
       "rarity": "orange",
       "archetypes": [
         "chain_echo",
         "burst"
       ],
-      "flavor": "像饥饿的野兽一样把自身畸变直接烧成毁灭激光——越疯，打人越痛！",
-      "effect_text": "畸变层数大幅增伤 + 放大右侧格 2.1× + 暴击 +14%",
+      "flavor": "强行扯开所有泄压阀，代价是整条枪管的畸变指针剧烈尖叫。",
+      "effect_text": "过载：右侧威力 ×1.60，畸变消耗 ×1.85",
       "effects": [
         {
           "type": "charge_next",
@@ -2645,11 +2631,11 @@
       "glyph": "亢",
       "spell_kind": "modifier",
       "action_spec": {
-        "charge_next": 2.1,
-        "crit_bonus": 0.14,
+        "charge_next": 1.6,
+        "aberration_mul": 1.85,
         "aberration_scale": 1.0
       },
-      "action_text": "【修饰 · 畸变狂潮】将右侧紧邻格效果强行放大至 2.10 倍并 +14% 暴击，且随你的畸变档位每级额外提升 25% 火力！",
+      "action_text": "【修饰 · 过载】将右侧格威力强行放大 1.60× 并随畸变档位提伤，但本组每次施法的畸变消耗暴涨至 1.85×！",
       "icon_motif": "mod_lens"
     },
     {
@@ -2781,7 +2767,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "blade",
-        "damage": 36,
+        "damage": 43,
         "speed": 680,
         "range": 560,
         "radius": 10,
@@ -2797,14 +2783,14 @@
     },
     {
       "id": "link_fortress_iron_core",
-      "name": "拉莱耶巨石碾压核",
+      "name": "重蓄巨岩震击核",
       "rarity": "purple",
       "archetypes": [
         "armor",
         "thorns"
       ],
-      "flavor": "沉重得难以想象的深海玄武岩，但哪怕只是擦过怪物的衣角也会造成天崩般的范围震击。",
-      "effect_text": "弹体 ×2.1 · 爆炸 ×1.7 · 原地震击波 + 伤 ×1.50",
+      "flavor": "沉得几乎抬不起手腕，但砸中地面时的震荡波能掀翻整片石柱间。",
+      "effect_text": "重蓄代价：冷却 +35% · 畸变 +30%，换取巨化震荡",
       "effects": [
         {
           "type": "on_fire_armor",
@@ -2819,14 +2805,15 @@
       "glyph": "泰",
       "spell_kind": "modifier",
       "action_spec": {
-        "size_mul": 2.1,
-        "aoe_mul": 1.7,
-        "dmg_mul": 1.5,
-        "interval_mul": 1.25,
+        "size_mul": 2.0,
+        "aoe_mul": 1.6,
+        "dmg_mul": 1.4,
+        "interval_mul": 1.35,
+        "aberration_mul": 1.3,
         "extra_aoe": 42,
         "shockwave": true
       },
-      "action_text": "【修饰 · 巨岩震击】巨型化 2.1×、爆炸范围 ×1.7、附加 42 爆炸并额外爆发周身震荡波、总伤 ×1.50（冷却 +25%）。",
+      "action_text": "【修饰 · 重蓄】施法冷却 +35%、畸变消耗 +30%，令弹幕巨化 2.0×、附加 42 爆炸与周身震荡波并增伤 ×1.40。",
       "icon_motif": "mod_lens"
     },
     {
@@ -2934,10 +2921,9 @@
         "back_shot": true,
         "split_on_hit": 2,
         "homing": 0.55,
-        "bounce": 2,
-        "dmg_mul": 1.38
+        "bounce": 2
       },
-      "action_text": "【红阶神物 · 千面混沌】复读左侧格、并发 +2 发并顺手朝背后也补射一发、附 2 次弹跳分裂与寻敌，总伤 ×1.38！",
+      "action_text": "【红阶神物 · 千面变异】复读左格、同轮齐射 +2 发、背后补射 1 发、命中裂 ×2、自动追踪与弹墙 ×2！",
       "icon_motif": "mod_prism"
     },
     {
@@ -2970,7 +2956,7 @@
       "action_spec": {
         "style": "laser",
         "is_laser": true,
-        "damage": 54,
+        "damage": 62,
         "speed": 1400,
         "range": 740,
         "radius": 11,
@@ -3018,7 +3004,7 @@
       "spell_kind": "projectile",
       "action_spec": {
         "style": "orb",
-        "damage": 48,
+        "damage": 56,
         "speed": 560,
         "range": 580,
         "radius": 12,
@@ -3063,11 +3049,10 @@
       "spell_kind": "trigger",
       "action_spec": {
         "trigger_kind": "trigger_on_crit",
-        "dmg_mul": 1.35,
-        "crit_bonus": 0.22,
-        "coins_on_kill": 12
+        "crit_bonus": 0.24,
+        "coins_on_kill": 14
       },
-      "action_text": "【触发 · 暴击】红阶神物：暴击时触发右侧术式，自带 +35% 伤、+22% 暴击且杀敌爆落 12 铜币。",
+      "action_text": "【触发 · 暴击点金】红阶神物：暴击率 +24%，左侧暴击即在目标处激发右侧术式，杀敌额外掉 14 铜币。",
       "icon_motif": "trig_scale"
     },
     {
@@ -3108,10 +3093,9 @@
         "pierce": 4,
         "kill_burst": 4,
         "glow": true,
-        "light_radius": 115,
-        "dmg_mul": 1.6
+        "light_radius": 115
       },
-      "action_text": "【红阶神物】飞弹巨化 1.5×、瞬移贴近锁敌、穿透 4 次、连引 4 链闪电、杀敌二次爆环并总伤 ×1.60！",
+      "action_text": "【红阶神物 · 终末雷阵】巨化 1.5×、瞬移贴脸锁敌、穿透 4 次、4 链闪电、杀敌四裂爆环并带强光！",
       "icon_motif": "mod_rail"
     },
     {
@@ -3143,16 +3127,68 @@
       "glyph": "时",
       "spell_kind": "modifier",
       "action_spec": {
-        "interval_mul": 0.58,
+        "interval_mul": 0.62,
         "burst_repeat": 2,
         "speed_mul": 1.35,
         "multicast": 1,
-        "dmg_mul": 1.35,
         "freeze_dur": 0.9,
         "slow": 0.45
       },
-      "action_text": "【红阶神物 · 时空扭曲】压缩 42% 冷却、连续 2 轮脉冲且额外并发 +1 发、附 0.9 秒冻结与 +35% 总伤！",
+      "action_text": "【红阶神物 · 时空狂流】冷却压缩 38%、二连脉冲、并发 +1、弹速 +35% 并附加 0.9 秒深度冰冻！",
       "icon_motif": "mod_gear"
+    },
+    {
+      "id": "link_grafted_barrel",
+      "name": "嫁接枪管契约",
+      "rarity": "blue",
+      "archetypes": [
+        "salvo",
+        "ritual"
+      ],
+      "icon": "",
+      "glyph": "管",
+      "flavor": "把冰冷的枪管强行缝合到召唤造物的喉管里——代价是单发威力打了六折，但你的任意飞弹都能借它们之手连发。",
+      "effect_text": "改写召唤普攻：右侧投射替召唤发弹（0.60×）",
+      "effects": [
+        {
+          "type": "tag",
+          "tag": "pipe"
+        }
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "override_summon_attack": true,
+        "override_dmg_ratio": 0.6
+      },
+      "action_text": "【修饰 · 召唤改写】明确改写左侧召唤物的普通攻击方式：不再使用原生形态，改为发射紧邻右侧投射弹道（按 0.60× 威力并继承左侧修饰）。",
+      "icon_motif": "mod_rail"
+    },
+    {
+      "id": "link_hivemind_conduit",
+      "name": "蜂巢连射导流仪",
+      "rarity": "purple",
+      "archetypes": [
+        "salvo",
+        "chain_echo"
+      ],
+      "icon": "",
+      "glyph": "蜂",
+      "flavor": "让每只活体造物长出双管腺体，将槽内飞弹成对喷洒出去。",
+      "effect_text": "改写召唤普攻：齐射+1发射右侧飞弹（0.52×）",
+      "effects": [
+        {
+          "type": "tag",
+          "tag": "echo"
+        }
+      ],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "override_summon_attack": true,
+        "override_dmg_ratio": 0.52,
+        "multicast": 1
+      },
+      "action_text": "【修饰 · 召唤齐射改写】明确改写左侧召唤物的普攻方式为「双连发射紧邻右侧投射弹道」（每发按 0.52× 威力）。",
+      "icon_motif": "mod_split"
     }
   ]
 }

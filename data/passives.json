@@ -1639,8 +1639,8 @@
         "chain_echo",
         "salvo"
       ],
-      "flavor": "把黑暗变成最恐怖的杀戮猎场——只要躲在影子里放枪，威力恐怖绝伦。",
-      "effect_text": "阴影背刺 +32% · 持续伤 +5.5 · 回血 10",
+      "flavor": "你并非躲在黑暗中，而是专为猎杀光锥之外的蠢物而生——只要敌人还藏在阴影里，打出去的子弹照样撕裂血肉。",
+      "effect_text": "攻击光锥外暗处敌人伤害 +32%（大幅抵消暗处减伤）· 持续伤 +5.5",
       "effects": [
         {
           "type": "dark_ambush_mul",
@@ -1658,7 +1658,7 @@
       "icon": "pas_tenfold_loom_shuttle",
       "glyph": "毒",
       "icon_motif": "pas_compass",
-      "action_text": "【禁忌遗物】对黑暗中敌人造成 1.32× 背刺伤害、全持续伤害 +5.5/秒，清房回 10 血。",
+      "action_text": "攻击手电光锥照射范围之外（黑暗未曝露）的敌人时伤害 +32%，并叠加持续毒伤与少量回复。",
       "spell_kind": "passive"
     },
     {

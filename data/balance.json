@@ -139,17 +139,17 @@
     }
   },
   "shop_prices": {
-    "white": 18,
-    "green": 30,
-    "blue": 48,
-    "purple": 72,
-    "orange": 110,
-    "red": 160,
-    "weapon_mul": 1.35,
-    "potion": 22,
+    "white": 15,
+    "green": 28,
+    "blue": 52,
+    "purple": 95,
+    "orange": 165,
+    "red": 260,
+    "weapon_mul": 1.4,
+    "potion": 28,
     "potion_heal_ratio": 0.3,
-    "refresh_base": 15,
-    "refresh_step": 10
+    "refresh_base": 20,
+    "refresh_step": 12
   },
   "upgrades": [
     {
@@ -460,5 +460,14 @@
       "name": "无名神龛",
       "text": "最高可随出红色不可名状（两者至多出 1 件红）"
     }
-  ]
+  ],
+  "forge_reforge_prices": {
+    "white": 10,
+    "green": 16,
+    "blue": 26,
+    "purple": 40,
+    "orange": 60,
+    "red": 90
+  },
+  "forge_max_reforges": 10
 }

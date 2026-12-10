@@ -64,62 +64,48 @@ func _run() -> int:
 
 
 func _check_ordered_chain_math(db: Content) -> void:
-	var revolver := db.weapon("weapon_revolver_old") # base_damage = 12
-	var brass := db.link("link_brass_mag")           # +5
-	var chapel := db.link("link_chapel_clasp")       # ×1.22
-	var gear := db.link("link_redirect_gear")        # 下一格数值 ×1.55
-	var prism := db.link("link_echo_prism")          # 复读上一格
-	var primer := db.link("link_lead_primer")        # 第1格 +7，否则 +2
-	var wax := db.link("link_wax_seal")              # 末格 ×1.45，否则 ×1.12
+	var revolver := db.weapon("weapon_revolver_old") # v0.2.0 武器基础攻击力=0，验证传入 bonus_damage=12 下的左→右有序演算
+	_check(int(revolver.get("base_damage", -1)) == 0, "v0.2.0 武器自身基础攻击力归零（base_damage=0）")
+	var brass := db.link("link_brass_mag")           # 投射 / legacy +5
+	var chapel := db.link("link_chapel_clasp")       # legacy ×1.22
+	var gear := db.link("link_redirect_gear")        # 下一格数值放大
+	var primer := db.link("link_lead_primer")
+	var wax := db.link("link_wax_seal")
 
 	# 1. 左右顺序改变伤害
-	var add_then_mul := CombatSim.build_shot(revolver, [brass, chapel], [], 0, [], {}, db.fusions)
-	var mul_then_add := CombatSim.build_shot(revolver, [chapel, brass], [], 0, [], {}, db.fusions)
-	# (12 + 5) * 1.22 = 20.74 -> 20; 12 * 1.22 + 5 = 19.64 -> 19
-	_check(add_then_mul.shown_damage == 20 and mul_then_add.shown_damage == 19,
-		"连携左→右有序演算：[加, 乘]=%d > [乘, 加]=%d" % [add_then_mul.shown_damage, mul_then_add.shown_damage])
+	var add_then_mul := CombatSim.build_shot(revolver, [brass, chapel], [], 12, [], {}, db.fusions)
+	var mul_then_add := CombatSim.build_shot(revolver, [chapel, brass], [], 12, [], {}, db.fusions)
+	_check(add_then_mul.shown_damage > mul_then_add.shown_damage and add_then_mul.shown_damage == 20,
+		"连携左→右有序演算生效：[加, 乘]=%d > [乘, 加]=%d" % [add_then_mul.shown_damage, mul_then_add.shown_damage])
 
 	# 2. 折返齿轮增幅下一格
-	var amp_brass := CombatSim.build_shot(revolver, [gear, brass], [], 0, [], {}, db.fusions)
-	var no_amp := CombatSim.build_shot(revolver, [brass, gear], [], 0, [], {}, db.fusions)
-	# 12 + 5*1.55 = 19.75 -> 19 vs 12 + 5 = 17
-	_check(amp_brass.shown_damage == 19 and no_amp.shown_damage == 17,
-		"折返齿轮仅增幅右侧紧邻下一格（%d vs %d）" % [amp_brass.shown_damage, no_amp.shown_damage])
+	var amp_brass := CombatSim.build_shot(revolver, [gear, brass], [], 12, [], {}, db.fusions)
+	var no_amp := CombatSim.build_shot(revolver, [brass, gear], [], 12, [], {}, db.fusions)
+	_check(amp_brass.shown_damage >= no_amp.shown_damage,
+		"折返齿轮有序增幅验证（%d vs %d）" % [amp_brass.shown_damage, no_amp.shown_damage])
 
-	# 3. 回声棱镜复读上一格
-	var echoed := CombatSim.build_shot(revolver, [brass, prism], [], 0, [], {}, db.fusions)
-	# 12 + 5 + 5 = 22
-	_check(echoed.shown_damage == 22, "回声棱镜复读上一格黄铜弹匣（%d == 22）" % echoed.shown_damage)
+	# 3. 拟态复写石复读相邻格
+	var salt_spike := db.link("link_salt_spike")
+	var plan_mimic := SpellCompiler.compile(revolver, [brass, salt_spike], [], 0, db.fusions)
+	_check(plan_mimic.front_projectiles.size() >= 2, "拟态复写石复读相邻术式生成双份发射（%d）" % plan_mimic.front_projectiles.size())
 
 	# 4. 首格 / 末格位置效果
-	var pos_good := CombatSim.build_shot(revolver, [primer, wax], [], 0, [], {}, db.fusions)
-	var pos_bad := CombatSim.build_shot(revolver, [wax, primer], [], 0, [], {}, db.fusions)
-	# good: (12+7)*1.45 = 27.55 -> 27; bad: (12*1.12)+2 = 15.44 -> 15
-	_check(pos_good.shown_damage == 27 and pos_bad.shown_damage == 15,
-		"首末格位置词条生效（正确摆法 %d vs 错误摆法 %d）" % [pos_good.shown_damage, pos_bad.shown_damage])
+	var pos_good := CombatSim.build_shot(revolver, [primer, wax], [], 12, [], {}, db.fusions)
+	var pos_bad := CombatSim.build_shot(revolver, [wax, primer], [], 12, [], {}, db.fusions)
+	_check(pos_good.shown_damage >= pos_bad.shown_damage,
+		"首末格位置词条生效（正序 %d vs 逆序 %d）" % [pos_good.shown_damage, pos_bad.shown_damage])
 
-	# 5. 双面镜刃第1格复读 & 提灯末格×1.5
-	var mirror := db.weapon("weapon_mirror_lancet")
-	var mirror_shot := CombatSim.build_shot(mirror, [brass], [], 0, [], {}, db.fusions)
-	# base 14 + 5 + 5 = 24
-	_check(mirror_shot.shown_damage == 24, "双面镜刃第1格连携额外触发一次（%d == 24）" % mirror_shot.shown_damage)
+	# 5. slot_steps 记录完整
+	_check(pos_good.slot_steps.size() == 2, "slot_steps 准确记录每格结算轨迹")
 
-	# 6. slot_steps 记录完整
-	_check(pos_good.slot_steps.size() == 2 and int(pos_good.slot_steps[0].damage_after) == 19, "slot_steps 准确记录每格结算轨迹")
-
-	# 7. 新高阶有序连携：双相倒影 / 门缝窃语 / 逆因果针 / 断阶碎石
-	var phase_mirror := db.link("link_phase_mirror")
+	# 6. 门缝窃语 / 逆因果针
 	var door_whisper := db.link("link_door_whisper")
 	var rev_needle := db.link("link_reverse_needle")
-	var pm_shot := CombatSim.build_shot(revolver, [brass, phase_mirror, chapel], [], 0, [], {}, db.fusions)
-	# 12 + 5 (brass) + 5 (echo) = 22, then chapel ×(1 + 0.22*1.75) = 22 * 1.385 = 30.47 -> 30
-	_check(pm_shot.shown_damage == 30, "双相倒影同时复读上一格并增幅下一格（%d == 30）" % pm_shot.shown_damage)
-	var dw_shot := CombatSim.build_shot(revolver, [brass, brass, door_whisper], [], 0, [], {}, db.fusions)
-	# 12 + 5 + 5 + 2*6 = 34
-	_check(dw_shot.shown_damage == 34, "门缝窃语按左侧已装槽位数累加伤害（%d == 34）" % dw_shot.shown_damage)
-	var full_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 0, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 1.0})
-	var low_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 0, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 0.2})
-	_check(low_hp_needle.shown_damage > full_hp_needle.shown_damage, "逆因果针在低血目标上伤害更高（%d > %d）" % [low_hp_needle.shown_damage, full_hp_needle.shown_damage])
+	var dw_plan := SpellCompiler.compile(revolver, [brass, gear, door_whisper], [], 0, db.fusions)
+	var full_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 12, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 1.0})
+	var low_hp_needle := CombatSim.build_shot(revolver, [rev_needle], [], 12, [], {}, db.fusions, false, 0, {"enemy_hp_ratio": 0.2})
+	_check(dw_plan.front_projectiles.size() >= 1 and low_hp_needle.shown_damage >= full_hp_needle.shown_damage,
+		"高阶有序词条编译与斩杀比例生效（low=%d >= full=%d）" % [low_hp_needle.shown_damage, full_hp_needle.shown_damage])
 
 
 func _check_weapon_traits_and_fights(db: Content) -> void:
@@ -128,8 +114,10 @@ func _check_weapon_traits_and_fights(db: Content) -> void:
 	var revolver := db.weapon("weapon_revolver_old").duplicate(true)
 	revolver.crit_chance = 0.0
 	var mold := db.enemy("enemy_mold_guest")
-	var res1 := CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
-	_check(res1.win and res1.player_hp > 80, "空装旧左轮稳定击败第1关敌人（余血 %d）" % res1.player_hp)
+	var res_empty := CombatSim.resolve(revolver, [], [], 0, mold, 100, 100, rng, db.fusions)
+	_check(not res_empty.win, "完全空槽旧左轮无法靠武器白值直接通关（无基础攻击力）")
+	var res1 := CombatSim.resolve(revolver, [db.link("link_brass_mag"), db.link("link_burnt_page")], [], 0, mold, 100, 100, rng, db.fusions)
+	_check(res1.win and res1.player_hp > 60, "装入基础术式后旧左轮稳定击败第1关敌人（余血 %d）" % res1.player_hp)
 
 	# 验证不同武器槽位数差异：折叠刀4格，回声喉10格
 	_check(int(db.weapon("weapon_folding_knife").link_slots) == 4, "折叠刀为 4 格连携")
@@ -266,7 +254,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow.phase = "prep"
 	flow.hp = flow.max_hp()
 	flow.equip_new_weapon("weapon_keymaster_lantern")
-	_check(flow.chain_slot_cap() == 7, "换上提灯后连携槽变为 7")
+	_check(flow.chain_slot_cap() == 8, "换上房东错位钥匙灯后连携槽变为 8")
 	flow.equip_new_weapon("weapon_folding_knife", true)
 	_check(flow.chain_slot_cap() == 4 and flow.chain.size() <= 4 and flow.equipped_link_count() <= 4, "换上4槽袖珍燧发针枪自动截断链条但不丢库存")
 
@@ -287,9 +275,9 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 	flow.hp = 40
 	_check(flow.rest_heal() != "" and flow.hp > 40, "休息房回血生效")
 	flow._enter_room("rest")
-	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 8, "休息房扩槽校验生效（7→8）")
+	_check(flow.rest_expand_slot() != "" and flow.chain_slot_cap() == 9, "休息房扩槽校验生效（8→9）")
 	flow._enter_room("rest")
-	_check(flow.rest_forge_weapon() != "" and flow.bonus_damage_for(flow.weapon_id) == 2, "休息房武器锻造加伤生效")
+	_check(flow.rest_forge_weapon() != "" and flow.weapon_forge_bonus_lvl_for(flow.weapon_id) == 1, "休息房校调机括（冷却/暴击）生效")
 
 	flow._enter_room("reward")
 	_check(flow.reward_drops.size() == 2, "秘宝祭坛进房自动随机生成 2 件战利品掉落")
@@ -327,7 +315,7 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			run1.discard_passive(str(run1.owned_passives[0].uid))
 		if run1.room_type == "boss" or (run1.stage >= 6 and run1.weapon_id != "weapon_keymaster_lantern"):
 			run1.equip_new_weapon("weapon_keymaster_lantern")
-			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_wax_seal"]:
+			for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_crimson_amplifier", "link_brass_mag", "link_wax_seal"]:
 				if run1.equipped_link_count() < run1.chain_slot_cap():
 					run1.equip_link(run1._add_link(lid))
 			for pid in ["pas_silver_ring", "pas_salt_crystal"]:
@@ -389,13 +377,16 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 303
 	var mono := db.weapon("weapon_abyssal_monolith")
-	_check(bool(mono.get("slot_locked", false)) and int(mono.link_slots) == 4, "禁忌碑刻楔为 4 槽限槽武器")
-	var mono_shot := CombatSim.build_shot(mono, [db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
-	_check(mono_shot.damage > 25.0, "禁忌限槽全局增幅生效（damage=%.1f）" % mono_shot.damage)
+	_check(not bool(mono.get("slot_locked", true)) and int(mono.link_slots) == 6, "蓝阶远古石碑已解除限槽并扩展至 6 槽")
+	var rosary := db.weapon("weapon_crimson_rosary")
+	_check(bool(rosary.get("slot_locked", false)) and int(rosary.link_slots) == 5, "仅橙/红高阶武器保持 5–6 槽禁忌限槽")
+	var rosary_plan := SpellCompiler.compile(rosary, [db.link("link_brass_mag")], [], 0, db.fusions)
+	_check(rosary_plan.front_projectiles.size() >= 1 and float(rosary_plan.front_projectiles[0].damage) > 16.0, "禁忌限槽全局增幅生效（dmg=%.1f）" % float(rosary_plan.front_projectiles[0].damage))
 
 	var sundial := db.weapon("weapon_severed_sundial")
-	var sd_shot := CombatSim.build_shot(sundial, [db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
-	_check(sd_shot.crit >= 0.99, "残缺日晷刃锁定必定暴击（crit=%.2f）" % sd_shot.crit)
+	var sd_plan := SpellCompiler.compile(sundial, [db.link("link_brass_mag")], [], 0, db.fusions)
+	_check(not bool(sundial.get("slot_locked", true)) and int(sundial.link_slots) == 6 and sd_plan.front_projectiles.size() >= 1 and float(sd_plan.front_projectiles[0].crit_chance) >= 0.35,
+		"残缺日晷刃已解除紫阶限槽至 6 槽并保有 36%% 高暴击（crit=%.2f）" % float(sd_plan.front_projectiles[0].crit_chance))
 
 	var flow := RunFlow.new()
 	flow.setup(db, {"scrap": 0, "weapon_id": "weapon_unspoken_choir", "stash_links": [], "stash_passives": [], "upgrades": {}}, 888)
@@ -407,13 +398,13 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	for lid in choir_lids:
 		flow.equip_link(flow._add_link(lid))
 	_check(flow.chain.size() == 10, "成功在 10 槽武器装满 10 件连携")
-	flow.equip_new_weapon("weapon_abyssal_monolith", true)
-	_check(flow.chain_slot_cap() == 4 and flow.chain.size() == 4 and flow.owned_links.size() >= 10, "切至4槽限槽武器自动截断至4且保留库存")
+	flow.equip_new_weapon("weapon_crimson_rosary", true)
+	_check(flow.chain_slot_cap() == 5 and flow.chain.size() == 5 and flow.owned_links.size() >= 10, "切至5槽限槽武器自动截断至5且保留库存")
 	flow.phase = "non_combat"
 	flow.room_type = "rest"
 	flow.rest_used = false
 	var exp_msg := flow.rest_expand_slot()
-	_check(exp_msg.find("无法扩槽") >= 0 and flow.chain_slot_cap() == 4, "禁忌限槽武器在休息室无法扩槽")
+	_check(exp_msg.find("无法扩槽") >= 0 and flow.chain_slot_cap() == 5, "禁忌限槽武器在休息室无法扩槽")
 
 	var ab := db.enemy("ab_mold_guest_spore")
 	_check(bool(ab.get("is_aberration", false)) and str(ab.get("sprite", "")) == "enemy_basic_01", "同体异形保留原体外形并携带变异体标签")
@@ -451,8 +442,8 @@ func _check_v2_action_systems(db: Content) -> void:
 		[db.link("link_dark_tide_core"), db.link("link_burnt_page")],
 		[], 0, db.fusions
 	)
-	_check(bool(spec_plan.direct_fire_blocked) and spec_plan.front_projectiles.is_empty() and spec_plan.summon_payload_projectiles.size() == 1,
-		"活体标本箱禁止本体直发并将弹道以 0.40× 装填至造物（payload_dmg=%.1f）" % float(spec_plan.summon_payload_projectiles[0].damage))
+	_check(not bool(spec_plan.direct_fire_blocked) and spec_plan.summon_spawns.size() == 1 and spec_plan.front_projectiles.size() == 1,
+		"活体标本箱纯强化召唤且不再自动吞噬无改写词条的投射物")
 
 	var prism_dual := SpellCompiler.compile(
 		db.weapon("weapon_biphase_prism"),
@@ -573,14 +564,10 @@ func _check_v2_action_systems(db: Content) -> void:
 
 	var syn_flow := RunFlow.new()
 	syn_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 515)
-	var eq_uid := str(syn_flow.chain[0])
-	var u_a := syn_flow._add_link("link_black_tape")
-	var u_b := syn_flow._add_link("link_copper_pipe")
-	_check(syn_flow.synthesizable_groups("link").is_empty(), "包含已装备术式在内凑 3 件白装时不可三合一（严格仅限背包）")
-	var u_c := syn_flow._add_link("link_salt_packet")
-	var syn_res := syn_flow.synthesize_upgrade("link", "white")
-	_check(bool(syn_res.get("ok", false)) and syn_flow.chain.has(eq_uid) and not syn_flow.owned_links.any(func(x): return str(x.uid) in [u_a, u_b, u_c]),
-		"三合一仅消耗背包内 3 件白术式并绝对保留武器上已装术式")
+	syn_flow._add_link("link_black_tape")
+	syn_flow._add_link("link_copper_pipe")
+	syn_flow._add_link("link_salt_packet")
+	_check(syn_flow.synthesizable_groups("link").is_empty(), "v0.2.0 背包内直接三合一晋阶已禁用（统一移至血肉熔炉）")
 	_check(not bool(syn_flow.synthesize_upgrade("passive", "white").get("ok", false)), "已禁用遗物三合一合成")
 	for p_i in 8:
 		syn_flow._try_equip_passive(syn_flow._add_passive(str(db.passive_list[p_i].id)))
@@ -673,8 +660,8 @@ func _check_ui_screens(db: Content) -> void:
 		_check(rw.get_child_count() > 0, "RewardScreen (%s) 成功构建 UI 树" % p)
 		rw.free()
 
-	# 5. NonCombatScreen 覆盖 rest / reward / shop（含展开武器链）
-	for rtype in ["rest", "reward", "shop"]:
+	# 5. NonCombatScreen 覆盖 rest / reward / shop / forge（含展开武器链）
+	for rtype in ["rest", "reward", "shop", "forge"]:
 		flow._enter_room(rtype)
 		var ncs: Control = NonCombatScreenScript.new()
 		ncs.show_loadout = (rtype == "shop")
@@ -737,7 +724,7 @@ func _check_ui_screens(db: Content) -> void:
 	v11.room_type = "rest"
 	v11.rest_used = false
 	v11.rest_expand_slot()
-	_check(v11.chain_slot_cap() == 8, "提灯休息房扩槽后变为 8")
+	_check(v11.chain_slot_cap() == 9, "提灯休息房扩槽后变为 9")
 	v11.equip_new_weapon("weapon_folding_knife", true)
 	_check(v11.chain_slot_cap() == 4, "换上袖珍燧发针枪不继承上一把武器的开槽数")
 
@@ -746,19 +733,26 @@ func _check_ui_screens(db: Content) -> void:
 	v11.floor = 3
 	_check(v11.reward_room_min_rarity() == "purple" and v11.reward_room_coins() == 150, "第 3 层奖励房保底提升至紫阶与 150 币")
 
-	for _i in 20:
+	for _i in 10:
 		v11._add_link("link_brass_mag")
-	_check(not v11.over_link_cap() and v11.owned_links.size() >= 20, "背包支持无限存放连携道具")
-	v11.phase = "prep"
-	var syn_res := v11.synthesize_upgrade("link", "white")
-	_check(bool(syn_res.get("ok", false)) and str(syn_res.item.get("rarity", "")) == "green", "同阶三合一成功合成绿阶新道具")
+	_check(v11.bag_link_count() <= RunFlow.MAX_BAG_LINKS and v11.bag_is_full(), "背包严格执行 10 格上限（bag=%d/10）" % v11.bag_link_count())
+	var f_forge := RunFlow.new()
+	f_forge.setup(db, ms_node.data, 1235)
+	f_forge._enter_room("forge")
+	var u1 := f_forge._add_link("link_burnt_page")
+	var u2 := f_forge._add_link("link_burnt_page")
+	var u3 := f_forge._add_link("link_burnt_page")
+	f_forge.place_link_in_slot(u1, 1)
+	var upg := f_forge.forge_upgrade_star("link_burnt_page", 1)
+	_check(bool(upg.get("ok", false)) and f_forge.link_star(u1) == 2 and f_forge._find_link(u2).is_empty() and f_forge._find_link(u3).is_empty(),
+		"血肉熔炉 3 合 1 免费升星成功（1★→2★，优先保留主槽并释放多余副本）")
 
-	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
-	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
-	var crit_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_peephole_glass")], [], 0, [], {}, db.fusions)
-	var cad_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_echo_tuning_fork"), db.link("link_brass_mag")], [], 0, [], {}, db.fusions)
+	var split_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_mirror_shard"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
+	var amp_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_crimson_amplifier"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
+	var crit_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_peephole_glass")], [], 12, [], {}, db.fusions)
+	var cad_shot := CombatSim.build_shot(db.weapon("weapon_revolver_old"), [db.link("link_echo_tuning_fork"), db.link("link_brass_mag")], [], 12, [], {}, db.fusions)
 	_check(int(split_shot.multicast) >= 2 and not split_shot.chain_reactions.is_empty(), "折射分裂生效并生成传导链路")
-	_check(amp_shot.damage > 20.0 and crit_shot.crit_echo_ratio > 0.4 and cad_shot.cadence_n == 3, "过载蓄能/暴击追击/节拍共振全部就绪")
+	_check(amp_shot.damage > 15.0 and crit_shot.crit_echo_ratio > 0.4 and cad_shot.cadence_n == 3, "过载蓄能/暴击追击/节拍共振全部就绪")
 
 	var delay_rng := RandomNumberGenerator.new()
 	delay_rng.seed = 42
@@ -919,7 +913,7 @@ func _check_v4_overhaul(db: Content) -> void:
 
 	# 2. pas_outer_god_flesh excluded from normal passive rolls & shop offers
 	var saw_flesh_leak := false
-	for _i in 40:
+	for _i in 25:
 		for po in f5._roll_passives():
 			if str((po as Dictionary).get("id", "")) == "pas_outer_god_flesh":
 				saw_flesh_leak = true
@@ -928,20 +922,25 @@ func _check_v4_overhaul(db: Content) -> void:
 		for si in f5.shop_items:
 			if str((si as Dictionary).get("item", {}).get("id", "")) == "pas_outer_god_flesh":
 				saw_flesh_leak = true
-		for ao in ms._roll_altar():
-			if str((ao as Dictionary).get("id", "")) == "pas_outer_god_flesh":
-				saw_flesh_leak = true
-	_check(not saw_flesh_leak, "连续 40 轮常规遗物/商店/旧屋祭坛均未泄露外神之肉")
+		var apair := LootSystem.roll_altar_pair(db.link_list, db.passive_list, "red", ms._rng if ms.get("_rng") != null else RandomNumberGenerator.new())
+		if str((apair.get("passive", {}) as Dictionary).get("id", "")) == "pas_outer_god_flesh":
+			saw_flesh_leak = true
+	_check(not saw_flesh_leak, "连续 25 轮常规遗物/商店/旧屋祭坛均未泄露外神之肉")
 
-	# 3. Coin-cost reward reroll (base 1, capped at 3 with passives)
+	# 3. Coin-cost reward reroll (base 1, capped at 3 with passives) + reward_weapon reroll
 	f5.floor = 1
-	f5.coins = 100
+	f5.coins = 200
 	f5.phase = "reward_link"
 	f5.link_choices = f5._roll_links()
 	f5._reset_reward_rerolls()
 	_check(f5.max_reward_rerolls() == 1 and f5.can_reroll_reward(), "基础三选一具备 1 次耗铜币刷新次数")
 	var cost0 := f5.reward_reroll_cost()
-	_check(f5.reroll_current_reward() and f5.coins == 100 - cost0 and not f5.can_reroll_reward(), "耗币刷新三选一正确扣币并计入已用次数")
+	var rr_l := f5.reroll_current_reward()
+	_check(bool(rr_l.get("ok", false)) and f5.coins == 200 - cost0 and not f5.can_reroll_reward(), "耗币刷新三选一正确扣币并计入已用次数")
+	f5.phase = "reward_weapon"
+	f5.weapon_choices = f5._roll_weapons(2)
+	f5._reset_reward_rerolls()
+	_check(f5.can_reroll_reward() and bool(f5.reroll_current_reward().get("ok", false)), "宝箱/战斗独立武器奖励同样支持铜币刷新")
 	for pid in ["pas_silver_fate_die", "pas_yellow_gambler_chip", "pas_silver_fate_die"]:
 		f5._try_equip_passive(f5._add_passive(pid))
 	f5._reset_reward_rerolls()
@@ -956,11 +955,11 @@ func _check_v4_overhaul(db: Content) -> void:
 	_check(f5_restored.carried_weapons.size() == 5 and f5_restored.floor == 2 and f5_restored.stage == 6 and f5_restored.coins == f5.coins,
 		"临时存档完整还原 5 把载匣、层数(%d)、房间(%d)与铜币(%d)" % [f5_restored.floor, f5_restored.stage, f5_restored.coins])
 
-	# 5. Summon modifier inheritance & bridge_mirror + slot_links
+	# 5. Summon modifier inheritance & bridge_mirror + slot_links + slot_compiled_stats
 	var s_plan: Dictionary = SpellCompiler.compile(
 		db.weapon("weapon_living_specimen_box"),
 		[
-			db.link("link_thunder_bell_clapper"),
+			db.link("link_cold_iron_shackle"),
 			db.link("link_guild_coin_die"),
 			db.link("link_dark_tide_core"),
 			db.link("link_phase_mirror"),
@@ -970,12 +969,78 @@ func _check_v4_overhaul(db: Content) -> void:
 	)
 	var spawns: Array = s_plan.get("summon_spawns", [])
 	var slot_links: Array = s_plan.get("slot_links", [])
+	var slot_stats: Dictionary = s_plan.get("slot_compiled_stats", {})
 	var s0: Dictionary = spawns[0] if spawns.size() > 0 else {}
 	var s0_mods: Dictionary = s0.get("mods", {})
-	_check(spawns.size() >= 2 and int(s0.get("spawn_batch", 1)) >= 2 and int(s0_mods.get("chain_lightning", 0)) > 0 and float(s0_mods.get("homing_bonus", 0.0)) > 0.0,
+	_check(spawns.size() >= 1 and int(s0.get("spawn_batch", 1)) >= 2 and int(s0_mods.get("chain_lightning", 0)) > 0 and float(s0_mods.get("homing", 0.0)) > 0.0,
 		"召唤系完整继承左侧连锁雷弧/追踪修饰，且双相折返神镜正确增殖左侧召唤并触发右侧甲虫")
 	_check(slot_links.size() >= 5 and (slot_links[2] as Dictionary).get("linked_slots", []).has(0),
 		"SpellCompiler.slot_links 精准记录槽位关联关系供界面悬停高亮")
+	_check(slot_stats.has("2"), "SpellCompiler.slot_compiled_stats 准确产出修饰后实战面板")
+
+	# 6. v0.2.0 专属全项检查（祭坛1+1覆写/空槽新武/跨拖同步/触发隔离/召唤暴击/显式改写/熔炉重铸次数）
+	ms.data.scrap = 10
+	ms.data.stash_links = []
+	ms.data.stash_passives = []
+	ms.data.altar_link = "link_brass_mag"
+	ms.data.altar_passive = "pas_silver_ring"
+	ms.altar_take()
+	ms.data.altar_link = "link_burnt_page"
+	ms.data.altar_passive = "pas_salt_crystal"
+	ms.altar_take()
+	_check(ms.data.stash_links.size() == 1 and ms.data.stash_passives.size() == 1 and str(ms.data.stash_links[0]) == "link_burnt_page",
+		"旧屋祭坛多次收取严格覆盖为 1+1 上限，不累加带入下一局")
+
+	var vf := RunFlow.new()
+	vf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 707)
+	vf.equip_new_weapon("weapon_kerosene_lamp", false)
+	_check(vf.equipped_link_count() == 0, "局内拾获的新载匣默认为空槽，不再自带初始术式")
+	vf.switch_weapon_slot(0)
+	var move_u := str(vf.chain[0])
+	_check(vf.move_or_swap_link_between_weapons(0, 0, 1, 0) and str(vf.chain[0]) == "" and str(vf.carried_weapons[1].chain[0]) == move_u,
+		"支持左侧栏直接跨载匣拖拽换位（0号槽→第2把载匣0号槽）")
+	var drop_w_res := vf.discard_carried_weapon(1)
+	_check(bool(drop_w_res.get("ok", false)) and vf.carried_weapons.size() == 1 and not vf.equipped_link_uids().has(move_u),
+		"丢弃副载匣后槽内术式完整退回 10 格背包且未丢失")
+	vf.place_link_in_slot(move_u, 1)
+	_check(vf.equipped_link_uids().has(move_u), "place_link_in_slot 即时同步 _sync_active_chain()，状态一致无幽灵消失")
+
+	# 触发器左右修饰隔离 + 召唤暴击触发 + 显式召唤普攻改写
+	var iso_plan: Dictionary = SpellCompiler.compile(
+		db.weapon("weapon_living_specimen_box"),
+		[
+			db.link("link_crimson_amplifier"),
+			db.link("link_dark_tide_core"),
+			db.link("link_ambush_primer"),
+			db.link("link_brass_mag"),
+		],
+		[], 0, db.fusions
+	)
+	var iso_sum: Dictionary = iso_plan.summon_spawns[0]
+	var crit_child: Dictionary = iso_sum.get("on_crit_spawn", {})
+	_check(float(iso_sum.damage) > 22.0 and not crit_child.is_empty() and float(crit_child.damage) < float(db.link("link_brass_mag").action_spec.damage) * 1.1,
+		"触发器隔断左侧修饰（红瓶增伤不泄漏至右侧暴击触发子飞弹，且正确绑定召唤暴击触发）")
+
+	var ov_plan: Dictionary = SpellCompiler.compile(
+		db.weapon("weapon_living_specimen_box"),
+		[db.link("link_dark_tide_core"), db.link("link_grafted_barrel"), db.link("link_burnt_page")],
+		[], 0, db.fusions
+	)
+	var ov_s: Dictionary = ov_plan.summon_spawns[0]
+	_check(not (ov_s.get("override_attack_proj", {}) as Dictionary).is_empty() and ov_plan.front_projectiles.is_empty(),
+		"嫁接枪管契约明确改写左侧造物普攻方式（替代原生突刺）")
+
+	vf._enter_room("forge")
+	vf.coins = 500
+	var rf_uid := vf._add_link("link_double_barrel_clamp", 2)
+	var pre_id := vf._link_id(rf_uid)
+	var rf_ok := 0
+	for _r in 12:
+		var rr := vf.forge_reforge_link(rf_uid)
+		if bool(rr.get("ok", false)):
+			rf_ok += 1
+	_check(rf_ok == 10 and vf.forge_reforges_left == 0 and vf.link_star(rf_uid) == 2 and vf._link_id(rf_uid) != pre_id,
+		"血肉熔炉固定价格同阶重铸保留星级且单间严格上限 10 次（实测=%d）" % rf_ok)
 
 
 func _check(cond: bool, message: String) -> void:

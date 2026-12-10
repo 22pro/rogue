@@ -130,11 +130,15 @@ func mark_tutorial_done() -> void:
 func consume_stash() -> Dictionary:
 	var links_arr: Array = data.get("stash_links", []).duplicate()
 	var pas_arr: Array = data.get("stash_passives", []).duplicate()
+	if links_arr.size() > 1:
+		links_arr = [str(links_arr[-1])]
+	if pas_arr.size() > 1:
+		pas_arr = [str(pas_arr[-1])]
 	var stash := {
 		"links": links_arr,
 		"passives": pas_arr,
 	}
-	if not links_arr.is_empty() or not pas_arr.is_empty():
+	if not data.get("stash_links", []).is_empty() or not data.get("stash_passives", []).is_empty():
 		data.stash_links = []
 		data.stash_passives = []
 		save_state()
@@ -230,12 +234,9 @@ func altar_refresh() -> bool:
 func altar_take() -> String:
 	if str(data.altar_link) == "":
 		return "没有可选取的结果。"
-	var link_cap := int(_db().balance.get("link_hold_cap", 999))
-	var pas_cap := int(_db().balance.get("passive_hold_cap", 999))
-	if data.stash_links.size() >= link_cap or data.stash_passives.size() >= pas_cap:
-		return "随身背包已满。"
-	data.stash_links.append(str(data.altar_link))
-	data.stash_passives.append(str(data.altar_passive))
+	# 严格限定开局最多带 1 件连携术式 + 1 件被动遗物；再次收下会覆盖前一次祭品
+	data.stash_links = [str(data.altar_link)]
+	data.stash_passives = [str(data.altar_passive)] if str(data.altar_passive) != "" else []
 	data.altar_link = ""
 	data.altar_passive = ""
 	save_state()

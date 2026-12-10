@@ -2,6 +2,7 @@ class_name RunFlow
 extends RefCounted
 
 const MAX_CARRIED_WEAPONS := 5
+const MAX_BAG_LINKS := 10
 
 var db: Content
 var meta: Dictionary = {}
@@ -14,6 +15,7 @@ var weapon_id := ""
 var carried_weapons: Array = []
 var active_weapon_index := 0
 var weapon_bonus_damage_by_id: Dictionary = {}
+var weapon_forge_bonus_by_id: Dictionary = {}
 var weapon_bonus_slots_by_id: Dictionary = {}
 var owned_links: Array = []
 var chain: Array = []
@@ -43,8 +45,10 @@ var reward_rerolls_used := 0
 var flesh_altar_appeared_this_run := false
 var reward_has_flesh_altar := false
 var shop_items: Array = []
-var shop_refresh_cost := 15
+var shop_refresh_cost := 20
 var shop_note := ""
+var forge_reforges_left := 10
+var forge_note := ""
 var elites_defeated := 0
 var outer_god_id := ""
 var outer_god_cleared := false
@@ -72,6 +76,7 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	if not db.weapons.has(weapon_id):
 		weapon_id = "weapon_revolver_old"
 	weapon_bonus_damage_by_id.clear()
+	weapon_forge_bonus_by_id.clear()
 	weapon_bonus_slots_by_id.clear()
 	owned_links.clear()
 	chain.clear()
@@ -114,6 +119,8 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	flesh_altar_appeared_this_run = false
 	reward_has_flesh_altar = false
 	shop_items = []
+	forge_reforges_left = 10
+	forge_note = ""
 	elites_defeated = 0
 	outer_god_id = ""
 	outer_god_cleared = false
@@ -223,11 +230,16 @@ func action_compile_context() -> Dictionary:
 		"meta_dash_cd_mul": _meta_mul_effect("dash_cd_mul"),
 		"meta_exposed_bonus": _meta_sum_effect("exposed_bonus"),
 		"meta_vent_mul": _meta_mul_effect("vent_speed_mul"),
+		"weapon_forge_bonus_lvl": weapon_forge_bonus_lvl_for(weapon_id),
 	}
 
 
-func bonus_damage_for(wid: String) -> int:
-	return int(weapon_bonus_damage_by_id.get(wid, 0))
+func bonus_damage_for(_wid: String) -> int:
+	return 0
+
+
+func weapon_forge_bonus_lvl_for(wid: String) -> int:
+	return int(weapon_forge_bonus_by_id.get(wid, 0))
 
 
 func bonus_slots_for(wid: String) -> int:
@@ -235,7 +247,7 @@ func bonus_slots_for(wid: String) -> int:
 
 
 func bonus_damage() -> int:
-	return bonus_damage_for(weapon_id) + int(round(_meta_sum_effect("damage")))
+	return int(round(_meta_sum_effect("damage")))
 
 
 func chain_slot_cap() -> int:
@@ -438,7 +450,9 @@ func chain_defs() -> Array:
 			continue
 		var d := db.link(_link_id(s))
 		if not d.is_empty():
-			out.append(d)
+			var d_copy := d.duplicate()
+			d_copy["star"] = link_star(s)
+			out.append(d_copy)
 	return out
 
 
@@ -447,10 +461,78 @@ func chain_slot_defs() -> Array:
 	var out: Array = []
 	for idx in cap:
 		if idx < chain.size() and str(chain[idx]) != "":
-			out.append(db.link(_link_id(str(chain[idx]))))
+			var uid := str(chain[idx])
+			var d := db.link(_link_id(uid))
+			if d.is_empty():
+				out.append({})
+			else:
+				var d_copy := d.duplicate()
+				d_copy["star"] = link_star(uid)
+				out.append(d_copy)
 		else:
 			out.append({})
 	return out
+
+
+func weapon_chain_slot_defs(w_idx: int) -> Array:
+	if w_idx < 0 or w_idx >= carried_weapons.size():
+		return []
+	if w_idx == active_weapon_index:
+		return chain_slot_defs()
+	var wd: Dictionary = carried_weapons[w_idx]
+	var wid := str(wd.get("id", ""))
+	var w := db.weapon(wid)
+	var cap := clampi(int(w.get("link_slots", 4)) + (0 if bool(w.get("slot_locked", false)) else bonus_slots_for(wid)), 4, 10)
+	var ch: Array = wd.get("chain", []) as Array
+	var out: Array = []
+	for idx in cap:
+		if idx < ch.size() and str(ch[idx]) != "":
+			var uid := str(ch[idx])
+			var d := db.link(_link_id(uid))
+			if d.is_empty():
+				out.append({})
+			else:
+				var d_copy := d.duplicate()
+				d_copy["star"] = link_star(uid)
+				out.append(d_copy)
+		else:
+			out.append({})
+	return out
+
+
+func link_star(uid: String) -> int:
+	return clampi(int(_find_link(uid).get("star", 1)), 1, 3)
+
+
+func star_suffix(star: int) -> String:
+	if star == 2:
+		return "+"
+	if star >= 3:
+		return "++"
+	return ""
+
+
+func bag_links() -> Array:
+	var eq_set := _all_equipped_link_uids()
+	var out: Array = []
+	for raw_e in owned_links:
+		var e: Dictionary = raw_e
+		if not eq_set.has(str(e.get("uid", ""))):
+			out.append(e)
+	return out
+
+
+func bag_link_count() -> int:
+	return bag_links().size()
+
+
+func bag_is_full() -> bool:
+	return bag_link_count() >= MAX_BAG_LINKS
+
+
+func _sync_active_chain() -> void:
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		carried_weapons[active_weapon_index]["chain"] = chain
 
 
 func owned_link_defs() -> Array:
@@ -517,15 +599,22 @@ func equip_link(uid: String) -> void:
 	for i in chain.size():
 		if str(chain[i]) == "":
 			chain[i] = uid
+			_sync_active_chain()
 			return
 
 
-func unequip_chain(index: int) -> void:
+func unequip_chain(index: int) -> bool:
 	if not can_edit_loadout():
-		return
+		return false
 	if index < 0 or index >= chain.size():
-		return
+		return false
+	if str(chain[index]) == "":
+		return false
+	if bag_is_full():
+		return false
 	chain[index] = ""
+	_sync_active_chain()
+	return true
 
 
 func move_chain(index: int, direction: int) -> void:
@@ -537,6 +626,7 @@ func move_chain(index: int, direction: int) -> void:
 	var tmp = chain[index]
 	chain[index] = chain[other]
 	chain[other] = tmp
+	_sync_active_chain()
 
 
 func swap_chain_slots(a: int, b: int) -> void:
@@ -547,14 +637,31 @@ func swap_chain_slots(a: int, b: int) -> void:
 	var tmp = chain[a]
 	chain[a] = chain[b]
 	chain[b] = tmp
+	_sync_active_chain()
 
 
-func unequip_link_uid(uid: String) -> void:
+func unequip_link_uid(uid: String) -> bool:
 	if not can_edit_loadout():
-		return
+		return false
 	var idx := chain.find(uid)
 	if idx >= 0:
+		if bag_is_full():
+			return false
 		chain[idx] = ""
+		_sync_active_chain()
+		return true
+	for w_idx in carried_weapons.size():
+		var ch: Array = carried_weapons[w_idx].get("chain", []) as Array
+		var si := ch.find(uid)
+		if si >= 0:
+			if bag_is_full():
+				return false
+			ch[si] = ""
+			carried_weapons[w_idx]["chain"] = ch
+			if w_idx == active_weapon_index:
+				chain = ch
+			return true
+	return false
 
 
 func place_link_in_slot(uid: String, slot_index: int) -> void:
@@ -570,7 +677,66 @@ func place_link_in_slot(uid: String, slot_index: int) -> void:
 	if existing_idx >= 0:
 		swap_chain_slots(existing_idx, slot_index)
 		return
+	# 若该术式原本装在另一把副载匣中，先从旧载匣换出/移出
+	for w_idx in carried_weapons.size():
+		if w_idx == active_weapon_index:
+			continue
+		var other_ch: Array = carried_weapons[w_idx].get("chain", []) as Array
+		var oi := other_ch.find(uid)
+		if oi >= 0:
+			move_or_swap_link_between_weapons(w_idx, oi, active_weapon_index, slot_index)
+			return
 	chain[slot_index] = uid
+	_sync_active_chain()
+
+
+func move_or_swap_link_between_weapons(src_w: int, src_slot: int, dst_w: int, dst_slot: int) -> bool:
+	if not can_edit_loadout():
+		return false
+	if src_w < 0 or src_w >= carried_weapons.size() or dst_w < 0 or dst_w >= carried_weapons.size():
+		return false
+	_sync_active_chain()
+	var src_cap := _weapon_slot_cap_at(src_w)
+	var dst_cap := _weapon_slot_cap_at(dst_w)
+	if src_slot < 0 or src_slot >= src_cap or dst_slot < 0 or dst_slot >= dst_cap:
+		return false
+	if src_w == dst_w and src_slot == dst_slot:
+		return false
+	var src_ch: Array = carried_weapons[src_w].get("chain", []) as Array
+	while src_ch.size() < src_cap:
+		src_ch.append("")
+	var dst_ch: Array = carried_weapons[dst_w].get("chain", []) as Array
+	while dst_ch.size() < dst_cap:
+		dst_ch.append("")
+	var src_uid := str(src_ch[src_slot])
+	var dst_uid := str(dst_ch[dst_slot])
+	if src_uid == "" and dst_uid == "":
+		return false
+	if src_w == dst_w:
+		src_ch[src_slot] = dst_uid
+		src_ch[dst_slot] = src_uid
+		carried_weapons[src_w]["chain"] = src_ch
+	else:
+		src_ch[src_slot] = dst_uid
+		dst_ch[dst_slot] = src_uid
+		carried_weapons[src_w]["chain"] = src_ch
+		carried_weapons[dst_w]["chain"] = dst_ch
+	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
+		chain = carried_weapons[active_weapon_index].get("chain", []) as Array
+		_normalize_chain()
+		_sync_active_chain()
+	return true
+
+
+func _weapon_slot_cap_at(w_idx: int) -> int:
+	if w_idx < 0 or w_idx >= carried_weapons.size():
+		return 4
+	var wid := str(carried_weapons[w_idx].get("id", ""))
+	var w := db.weapon(wid)
+	var base_slots := int(w.get("link_slots", 4))
+	if bool(w.get("slot_locked", false)):
+		return clampi(base_slots, 4, 10)
+	return clampi(base_slots + bonus_slots_for(wid), 4, 10)
 
 
 func toggle_passive(uid: String) -> void:
@@ -588,53 +754,93 @@ func discard_link(uid: String) -> void:
 	_remove_link(uid)
 
 
+func discard_bag_link(uid: String) -> Dictionary:
+	if not can_edit_loadout():
+		return {"ok": false, "message": "当前状态不可操作。"}
+	if _all_equipped_link_uids().has(uid):
+		return {"ok": false, "message": "请先从载匣卸下后再丢弃。"}
+	var entry := _find_link(uid)
+	if entry.is_empty():
+		return {"ok": false, "message": "术式不存在。"}
+	var ldef := db.link(str(entry.get("id", "")))
+	var lname := str(ldef.get("name", ""))
+	_remove_link(uid)
+	return {"ok": true, "message": "已丢弃术式：%s。" % lname}
+
+
+func discard_carried_weapon(w_idx: int) -> Dictionary:
+	if not can_edit_loadout():
+		return {"ok": false, "message": "当前状态不可操作。"}
+	if carried_weapons.size() <= 1:
+		return {"ok": false, "message": "至少需保留 1 把随身载匣。"}
+	if w_idx < 0 or w_idx >= carried_weapons.size():
+		return {"ok": false, "message": "载匣索引无效。"}
+	if w_idx == active_weapon_index:
+		return {"ok": false, "message": "无法丢弃当前使用中的主载匣，请先切换至其他载匣。"}
+	_sync_active_chain()
+	var w_entry: Dictionary = carried_weapons[w_idx]
+	var w_def := db.weapon(str(w_entry.get("id", "")))
+	var ch: Array = w_entry.get("chain", []) as Array
+	var slotted_count := 0
+	for u in ch:
+		if str(u) != "":
+			slotted_count += 1
+	if bag_link_count() + slotted_count > MAX_BAG_LINKS:
+		var need := (bag_link_count() + slotted_count) - MAX_BAG_LINKS
+		return {"ok": false, "message": "背包空间不足：请先清理至少 %d 格再丢弃此载匣。" % need}
+	carried_weapons.remove_at(w_idx)
+	if active_weapon_index > w_idx:
+		active_weapon_index -= 1
+	_sync_active_chain()
+	return {"ok": true, "message": "已丢弃载匣 %s（其中 %d 枚术式已退回背包）。" % [str(w_def.get("name", "")), slotted_count]}
+
+
 func discard_passive(uid: String) -> void:
 	_remove_passive(uid)
 
 
-func equip_new_weapon(new_id: String, replace_current := false) -> bool:
+func equip_new_weapon(new_id: String, replace_current := false, grant_starter := false) -> bool:
 	if not db.weapons.has(new_id):
 		return false
 	if carried_weapons.is_empty():
 		weapon_id = new_id
 		_normalize_chain()
+		if grant_starter:
+			_apply_weapon_starter_spells(new_id, chain, false)
 		carried_weapons.append({"id": new_id, "chain": chain})
 		active_weapon_index = 0
 		_record_seen("weapons", new_id)
 		return true
 
-	# Save current active chain snapshot
-	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
-		carried_weapons[active_weapon_index]["chain"] = chain
+	_sync_active_chain()
 
 	if not replace_current and carried_weapons.size() < MAX_CARRIED_WEAPONS and new_id != weapon_id:
-		# Equip into next apparatus slot (up to 5) with its starter spells
 		weapon_id = new_id
 		_record_seen("weapons", new_id)
 		var cap := chain_slot_cap()
 		var new_chain: Array = []
 		for _i in cap:
 			new_chain.append("")
-		_apply_weapon_starter_spells(new_id, new_chain, false)
-		_ensure_chassis_playable(new_id, new_chain)
+		if grant_starter:
+			_apply_weapon_starter_spells(new_id, new_chain, false)
 		carried_weapons.append({"id": new_id, "chain": new_chain})
 		active_weapon_index = carried_weapons.size() - 1
 		chain = new_chain
 		return true
 
-	# Replace active apparatus slot, preserving as many existing spells as fit
 	weapon_id = new_id
 	_record_seen("weapons", new_id)
 	var cap := chain_slot_cap()
 	while chain.size() > cap:
-		chain.pop_back()
+		var popped := str(chain.pop_back())
+		if popped != "" and bag_link_count() > MAX_BAG_LINKS:
+			pass
 	while chain.size() < cap:
 		chain.append("")
 	if active_weapon_index >= 0 and active_weapon_index < carried_weapons.size():
 		carried_weapons[active_weapon_index] = {"id": new_id, "chain": chain}
-	if equipped_link_count() == 0:
+	if grant_starter and equipped_link_count() == 0:
 		_apply_weapon_starter_spells(new_id, chain, false)
-	_ensure_chassis_playable(new_id, chain)
 	return true
 
 
@@ -878,6 +1084,7 @@ func _advance_reward_queue() -> void:
 			if weapon_choices.is_empty():
 				_advance_reward_queue()
 			else:
+				_reset_reward_rerolls()
 				phase = "reward_weapon"
 
 
@@ -886,7 +1093,12 @@ func pick_link(id: String) -> bool:
 		return false
 	if not _choice_has(link_choices, id):
 		return false
-	var uid := _add_link(id)
+	var chosen_star := 1
+	for c in link_choices:
+		if str((c as Dictionary).get("id", "")) == id:
+			chosen_star = clampi(int((c as Dictionary).get("star", 1)), 1, 3)
+			break
+	var uid := _add_link(id, chosen_star)
 	_try_equip_link(uid)
 	_advance_reward_queue()
 	return true
@@ -976,9 +1188,9 @@ func rest_heal() -> String:
 func rest_forge_weapon() -> String:
 	if phase != "non_combat" or room_type != "rest" or rest_used:
 		return "现在无法锻整。"
-	weapon_bonus_damage_by_id[weapon_id] = bonus_damage_for(weapon_id) + 2
+	weapon_forge_bonus_by_id[weapon_id] = weapon_forge_bonus_lvl_for(weapon_id) + 1
 	rest_used = true
-	rest_note = "仔细打磨并校直了 %s，本武器基础伤害 +2。" % str(current_weapon().name)
+	rest_note = "校调并打磨了 %s 的激发机括：本载匣攻击冷却 -8%% · 暴击率 +4%%。" % str(current_weapon().name)
 	return rest_note
 
 
@@ -1095,8 +1307,8 @@ func claim_reward_drop(index: int, salvage_weapon := false) -> String:
 				equip_new_weapon(str(item.get("id", "")))
 				reward_room_note = "已收下新载匣：%s（副载匣保留，可按 Q 切换）。" % str(item.get("name", ""))
 		"link":
-			_try_equip_link(_add_link(str(item.get("id", ""))))
-			reward_room_note = "已拾取术式：%s。" % str(item.get("name", ""))
+			_try_equip_link(_add_link(str(item.get("id", "")), clampi(int(item.get("star", 1)), 1, 3)))
+			reward_room_note = "已拾取术式：%s%s。" % [str(item.get("name", "")), star_suffix(int(item.get("star", 1)))]
 		"passive":
 			var pid := str(item.get("id", ""))
 			var p_uid := _add_passive(pid)
@@ -1186,7 +1398,12 @@ func pick_room_reward(id: String) -> bool:
 	elif reward_room_mode == "link":
 		if not _choice_has(link_choices, id):
 			return false
-		_try_equip_link(_add_link(id))
+		var chosen_star_r := 1
+		for lc in link_choices:
+			if str((lc as Dictionary).get("id", "")) == id:
+				chosen_star_r = clampi(int((lc as Dictionary).get("star", 1)), 1, 3)
+				break
+		_try_equip_link(_add_link(id, chosen_star_r))
 		link_choices = []
 		reward_room_mode = "done"
 		reward_room_note = "已收下连携件。"
@@ -1231,84 +1448,153 @@ func _all_equipped_link_uids() -> Dictionary:
 	return eq
 
 
-func synthesizable_groups(kind: String) -> Array:
-	# 仅背包内未装在任何武器上的术式允许三合一，遗物与已装备术式禁止合成
-	if kind != "link":
-		return []
-	var by_r := {}
-	var eq_set := _all_equipped_link_uids()
-	for entry in owned_links:
-		var uid := str(entry.uid)
-		if eq_set.has(uid):
+func synthesizable_groups(_kind: String) -> Array:
+	# 背包内直合已取消；升星统一在「血肉熔炉」进行
+	return []
+
+
+func synthesize_upgrade(_kind: String, _rarity: String) -> Dictionary:
+	return {"ok": false, "message": "已取消背包合成，请前往「血肉熔炉」进行同星升阶或重铸。"}
+
+
+# === 血肉熔炉：三合一升星 + 固定铜币同阶重铸 ===
+func _find_equipped_slot(uid: String) -> Dictionary:
+	_sync_active_chain()
+	for w_idx in carried_weapons.size():
+		var ch: Array = carried_weapons[w_idx].get("chain", []) as Array
+		for s_idx in ch.size():
+			if str(ch[s_idx]) == uid:
+				return {"w_idx": w_idx, "slot_idx": s_idx}
+	return {}
+
+
+func forge_upgradable_groups() -> Array:
+	var by_key := {}
+	for raw_e in owned_links:
+		var e: Dictionary = raw_e
+		var uid := str(e.get("uid", ""))
+		var lid := str(e.get("id", ""))
+		var star := clampi(int(e.get("star", 1)), 1, 3)
+		if uid == "" or lid == "" or star >= 3:
 			continue
-		var def := db.link(str(entry.id))
-		var r := str(def.get("rarity", "white"))
-		if next_rarity(r) == "":
-			continue
-		if not by_r.has(r):
-			by_r[r] = []
-		var arr: Array = by_r[r]
-		arr.append(uid)
-		by_r[r] = arr
+		var k := "%s#%d" % [lid, star]
+		if not by_key.has(k):
+			by_key[k] = []
+		(by_key[k] as Array).append(uid)
 	var out: Array = []
-	for r in LootSystem.RARITY_ORDER:
-		if not by_r.has(r):
+	for k in by_key.keys():
+		var uids: Array = by_key[k]
+		if uids.size() < 3:
 			continue
-		var uids: Array = by_r[r]
-		if uids.size() >= 3:
-			out.append({
-				"kind": "link",
-				"rarity": r,
-				"next_rarity": next_rarity(r),
-				"count": uids.size(),
-				"uids": uids,
-			})
+		var parts := str(k).split("#")
+		var lid := parts[0]
+		var star := int(parts[1])
+		var ldef := db.link(lid)
+		out.append({
+			"id": lid,
+			"name": str(ldef.get("name", lid)),
+			"rarity": str(ldef.get("rarity", "white")),
+			"star": star,
+			"next_star": star + 1,
+			"count": uids.size(),
+			"uids": uids,
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra := LootSystem.rarity_index(str(a.get("rarity", "white")))
+		var rb := LootSystem.rarity_index(str(b.get("rarity", "white")))
+		if ra != rb:
+			return ra > rb
+		return int(a.get("star", 1)) > int(b.get("star", 1))
+	)
 	return out
 
 
-func synthesize_upgrade(kind: String, rarity: String) -> Dictionary:
-	if kind != "link":
-		return {"ok": false, "message": "遗物不可三合一，仅背包内的术式可以合成。"}
-	if not can_edit_loadout():
-		return {"ok": false, "message": "已战败不可合成。"}
-	var nxt := next_rarity(rarity)
-	if nxt == "":
-		return {"ok": false, "message": "已达最高阶，无法继续合成。"}
-	var target_group := {}
-	for g in synthesizable_groups("link"):
-		if str(g.get("rarity", "")) == rarity:
-			target_group = g
+func forge_upgrade_star(id: String, star: int) -> Dictionary:
+	if phase != "non_combat" or room_type != "forge":
+		return {"ok": false, "message": "只能在「血肉熔炉」中进行术式升星。"}
+	if star < 1 or star >= 3:
+		return {"ok": false, "message": "已达最高 3★，无法继续升星。"}
+	var matching: Array = []
+	for raw_e in owned_links:
+		var e: Dictionary = raw_e
+		if str(e.get("id", "")) == id and clampi(int(e.get("star", 1)), 1, 3) == star:
+			matching.append(str(e.get("uid", "")))
+	if matching.size() < 3:
+		return {"ok": false, "message": "同名同星术式不足 3 件。"}
+	# 优先保留在当前主武器或副武器槽位中的那一枚，多余 2 枚消耗并释放其槽位
+	var scored: Array = []
+	for u in matching:
+		var loc := _find_equipped_slot(str(u))
+		var prio := 2
+		if not loc.is_empty():
+			prio = 0 if int(loc.get("w_idx", -1)) == active_weapon_index else 1
+		scored.append({"uid": str(u), "prio": prio})
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["prio"]) < int(b["prio"])
+	)
+	var keep_uid := str(scored[0]["uid"])
+	var consume_uids := [str(scored[1]["uid"]), str(scored[2]["uid"])]
+	for cu in consume_uids:
+		_remove_link(cu)
+	for i in owned_links.size():
+		if str(owned_links[i].get("uid", "")) == keep_uid:
+			owned_links[i]["star"] = star + 1
 			break
-	if target_group.is_empty():
-		return {"ok": false, "message": "背包内未装备的同品级术式不足 3 件。"}
-	var uids: Array = target_group.get("uids", [])
-	var consumed_ids := {}
-	for i in 3:
-		var u := str(uids[i])
-		var ldef := _find_link(u)
-		if not ldef.is_empty():
-			consumed_ids[str(ldef.id)] = true
-		_remove_link(u)
-	var owned_set := _owned_id_set("link")
-	var fresh_candidates: Array = []
-	var all_candidates: Array = []
+	_sync_active_chain()
+	var ldef := db.link(id)
+	forge_note = "血肉融合完成：%s 升至 %d★（%s）！" % [str(ldef.get("name", "")), star + 1, star_suffix(star + 1)]
+	return {"ok": true, "uid": keep_uid, "star": star + 1, "message": forge_note}
+
+
+func forge_reforge_price_for(uid: String) -> int:
+	var ldef := db.link(_link_id(uid))
+	var r := str(ldef.get("rarity", "white"))
+	var prices: Dictionary = db.balance.get("forge_reforge_prices", {"white": 10, "green": 16, "blue": 26, "purple": 40, "orange": 60, "red": 90})
+	return int(prices.get(r, 16))
+
+
+func forge_reforge_link(uid: String) -> Dictionary:
+	if phase != "non_combat" or room_type != "forge":
+		return {"ok": false, "message": "只能在「血肉熔炉」中进行重铸。"}
+	if forge_reforges_left <= 0:
+		return {"ok": false, "message": "本座血肉熔炉重铸次数已耗尽（上限 10 次）。"}
+	var entry := _find_link(uid)
+	if entry.is_empty():
+		return {"ok": false, "message": "术式不存在。"}
+	var old_id := str(entry.get("id", ""))
+	var star := clampi(int(entry.get("star", 1)), 1, 3)
+	var old_def := db.link(old_id)
+	var r := str(old_def.get("rarity", "white"))
+	var price := forge_reforge_price_for(uid)
+	if coins < price:
+		return {"ok": false, "message": "旧铜币不足（需要 %d）。" % price}
+	var cands: Array = []
 	for item in db.link_list:
-		if str(item.get("rarity", "")) != nxt:
-			continue
-		var iid := str(item.get("id", ""))
-		all_candidates.append(item)
-		if not owned_set.has(iid) and not consumed_ids.has(iid):
-			fresh_candidates.append(item)
-	var pick_pool: Array = fresh_candidates if not fresh_candidates.is_empty() else all_candidates
-	if pick_pool.is_empty():
-		return {"ok": false, "message": "没有可用的高阶术式池。"}
-	var picked: Dictionary = pick_pool[int(rng.randi_range(0, pick_pool.size() - 1))]
-	_add_link(str(picked.id))
-	return {
-		"ok": true,
-		"item": picked,
-		"message": "三合一晋阶成功：获得 [%s] %s（已存入背包）" % [nxt, str(picked.get("name", ""))],
-	}
+		var d: Dictionary = item
+		if str(d.get("rarity", "")) == r and str(d.get("id", "")) != old_id:
+			cands.append(d)
+	if cands.is_empty():
+		return {"ok": false, "message": "该品阶暂无其他可重铸的术式。"}
+	var picked: Dictionary = cands[int(rng.randi_range(0, cands.size() - 1))]
+	var new_id := str(picked.get("id", ""))
+	coins -= price
+	forge_reforges_left -= 1
+	for i in owned_links.size():
+		if str(owned_links[i].get("uid", "")) == uid:
+			owned_links[i]["id"] = new_id
+			break
+	_record_seen("links", new_id)
+	_sync_active_chain()
+	forge_note = "消耗 %d 铜币将 [%s] %s%s 重铸为 %s%s（余 %d 次）。" % [
+		price,
+		db.rarity_name(r),
+		str(old_def.get("name", "")),
+		star_suffix(star),
+		str(picked.get("name", "")),
+		star_suffix(star),
+		forge_reforges_left,
+	]
+	return {"ok": true, "uid": uid, "new_id": new_id, "star": star, "message": forge_note}
 
 
 # === 异界商店交互 ===
@@ -1334,7 +1620,7 @@ func _generate_shop() -> void:
 			"price": maxi(int(round(float(db.shop_price_for(w, true)) * d_mul)), 8),
 			"sold": false,
 		})
-	var links := LootSystem.roll_item_offer(db.link_list, w_pool, rng, 2)
+	var links := _roll_links_count(2, "")
 	for l in links:
 		shop_items.append({
 			"kind": "link",
@@ -1377,10 +1663,8 @@ func shop_buy(index: int) -> String:
 		return "旧铜币不足（需要 %d）。" % price
 	var kind := str(entry.kind)
 	var item: Dictionary = entry.item
-	if kind == "link" and owned_links.size() >= int(db.balance.link_hold_cap):
-		return "连携背包已满（%d/%d）。" % [owned_links.size(), int(db.balance.link_hold_cap)]
-	if kind == "passive" and owned_passives.size() >= int(db.balance.passive_hold_cap):
-		return "被动背包已满（%d/%d）。" % [owned_passives.size(), int(db.balance.passive_hold_cap)]
+	if kind == "link" and not _has_empty_active_slot() and bag_is_full():
+		return "连携背包已满（%d/%d），请先丢弃或熔合。" % [bag_link_count(), MAX_BAG_LINKS]
 	coins -= price
 	entry.sold = true
 	shop_items[index] = entry
@@ -1389,8 +1673,9 @@ func shop_buy(index: int) -> String:
 			equip_new_weapon(str(item.id))
 			shop_note = "买下并装备了 %s。" % str(item.name)
 		"link":
-			_try_equip_link(_add_link(str(item.id)))
-			shop_note = "买下了连携件 %s。" % str(item.name)
+			var l_star := clampi(int(item.get("star", 1)), 1, 3)
+			_try_equip_link(_add_link(str(item.id), l_star))
+			shop_note = "买下了连携件 %s%s。" % [str(item.name), star_suffix(l_star)]
 		"passive":
 			_try_equip_passive(_add_passive(str(item.id)))
 			shop_note = "买下了被动 %s。" % str(item.name)
@@ -1416,26 +1701,8 @@ func shop_refresh() -> String:
 	return shop_note
 
 
-func shop_sell(kind: String, uid: String) -> String:
-	if phase != "non_combat" or room_type != "shop":
-		return ""
-	var item := {}
-	if kind == "link":
-		item = db.link(_link_id(uid))
-		if item.is_empty():
-			return ""
-		_remove_link(uid)
-	elif kind == "passive":
-		item = db.passive(_passive_id(uid))
-		if item.is_empty():
-			return ""
-		_remove_passive(uid)
-	else:
-		return ""
-	var gain := maxi(int(round(float(db.shop_price_for(item, false)) * 0.5)), 8)
-	coins += gain
-	shop_note = "典当了 %s，换得 +%d 旧铜币。" % [str(item.name), gain]
-	return shop_note
+func shop_sell(_kind: String, _uid: String) -> String:
+	return "异界商店不再提供典当，请直接在背包丢弃或在血肉熔炉重铸。"
 
 
 func room_type_label(kind: String) -> String:
@@ -1450,6 +1717,8 @@ func room_type_label(kind: String) -> String:
 			return "奖励"
 		"shop":
 			return "异界商店"
+		"forge":
+			return "血肉熔炉"
 		"boss":
 			return "Boss"
 	return kind
@@ -1491,8 +1760,11 @@ func _enter_room(kind: String) -> void:
 			reward_has_flesh_altar = true
 			flesh_altar_appeared_this_run = true
 	if kind == "shop":
-		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 15))
+		shop_refresh_cost = int(db.balance.get("shop_prices", {}).get("refresh_base", 20))
 		_generate_shop()
+	if kind == "forge":
+		forge_reforges_left = int(db.balance.get("forge_max_reforges", 10))
+		forge_note = "投入 3 件同名同星术式免费融合成高一星，或花费固定铜币重铸为同阶新术式。"
 
 
 func _roll_room_aberration() -> void:
@@ -1520,20 +1792,22 @@ func _build_route_choices(depth: int) -> Array:
 	for kind in db.allowed_room_types(floor, depth):
 		allowed.append(str(kind))
 	var prev_type := str(path_types[-1]) if not path_types.is_empty() else ""
-	var nc_cnt := path_types.count("reward") + path_types.count("shop") + path_types.count("rest")
+	var nc_cnt := path_types.count("reward") + path_types.count("shop") + path_types.count("rest") + path_types.count("forge")
 	var nc_max := int(rule.get("non_combat_per_floor_max", 3))
 	var no_consec_nc := bool(rule.get("no_consecutive_non_combat", true))
-	var prev_was_nc := prev_type in ["reward", "shop", "rest"]
+	var prev_was_nc := prev_type in ["reward", "shop", "rest", "forge"]
 
 	if (bool(rule.get("no_consecutive_rest", false)) and prev_type == "rest") or (no_consec_nc and prev_was_nc):
 		allowed.erase("rest")
 	if no_consec_nc and prev_was_nc:
 		allowed.erase("reward")
 		allowed.erase("shop")
+		allowed.erase("forge")
 	if nc_cnt >= nc_max:
 		allowed.erase("reward")
 		allowed.erase("shop")
 		allowed.erase("rest")
+		allowed.erase("forge")
 
 	if path_types.count("elite") >= int(rule.get("elite_per_path_max", 2)):
 		allowed.erase("elite")
@@ -1543,6 +1817,8 @@ func _build_route_choices(depth: int) -> Array:
 		allowed.erase("shop")
 	if path_types.count("rest") >= int(rule.get("rest_per_path_max", 2)):
 		allowed.erase("rest")
+	if path_types.count("forge") >= int(rule.get("forge_per_path_max", 1)):
+		allowed.erase("forge")
 
 	if allowed.size() < 2:
 		return []
@@ -1580,61 +1856,106 @@ func _owned_id_set(kind: String) -> Dictionary:
 	return out
 
 
+func _roll_link_star() -> int:
+	var r := rng.randf()
+	if floor >= 3:
+		if room_type in ["elite", "boss"]:
+			if r < 0.14:
+				return 3
+			if r < 0.72:
+				return 2
+			return 1
+		if r < 0.08:
+			return 3
+		if r < 0.60:
+			return 2
+		return 1
+	if floor == 2:
+		var p2 := 0.44 if room_type in ["elite", "boss"] else 0.30
+		return 2 if r < p2 else 1
+	if room_type in ["elite", "boss"] and r < 0.16:
+		return 2
+	return 1
+
+
+func _stamp_link_stars(raw_picks: Array) -> Array:
+	var out: Array = []
+	for p in raw_picks:
+		var d: Dictionary = (p as Dictionary).duplicate()
+		d["star"] = _roll_link_star()
+		out.append(d)
+	return out
+
+
 func _roll_links(min_rarity_override := "") -> Array:
+	return _roll_links_count(3, min_rarity_override)
+
+
+func _roll_links_count(target_count: int, min_rarity_override := "", exclude_ids: Dictionary = {}) -> Array:
 	var min_r := min_rarity_override if min_rarity_override != "" else db.min_rarity_for(floor, room_type)
 	var weights: Dictionary = db.weights_for(floor, stage, room_type, equipped_passive_defs())
 	var owned: Dictionary = _owned_id_set("link")
-	var used: Dictionary = owned.duplicate()
+	var used: Dictionary = exclude_ids.duplicate()
 	var picks: Array = []
+	var dup_w := 3.2
 
-	var mod_pool: Array = []
-	var support_pool: Array = []
-	for item in db.link_list:
-		var d: Dictionary = item
-		var kind := str(d.get("spell_kind", ""))
-		if kind == "modifier":
-			mod_pool.append(d)
-			support_pool.append(d)
-		elif kind == "trigger":
-			support_pool.append(d)
+	if target_count >= 3:
+		var mod_pool: Array = []
+		var support_pool: Array = []
+		for item in db.link_list:
+			var d: Dictionary = item
+			var kind := str(d.get("spell_kind", ""))
+			if kind == "modifier":
+				mod_pool.append(d)
+				support_pool.append(d)
+			elif kind == "trigger":
+				support_pool.append(d)
 
-	var first := LootSystem.roll_item_offer(mod_pool, weights, rng, 1, min_r, used)
-	if first.is_empty() and not mod_pool.is_empty():
-		first = LootSystem.roll_item_offer(mod_pool, weights, rng, 1, min_r, {})
-	for p in first:
-		var pd: Dictionary = p
-		picks.append(pd)
-		used[str(pd.get("id", ""))] = true
-
-	var second := LootSystem.roll_item_offer(support_pool, weights, rng, 1, min_r, used)
-	if second.is_empty() and not support_pool.is_empty():
-		second = LootSystem.roll_item_offer(support_pool, weights, rng, 1, min_r, owned)
-	for p in second:
-		var pd: Dictionary = p
-		var pid := str(pd.get("id", ""))
-		if not _picks_has_id(picks, pid):
+		var mod_avail: Array = []
+		for m in mod_pool:
+			if not used.has(str((m as Dictionary).get("id", ""))):
+				mod_avail.append(m)
+		var first := LootSystem.roll_item_offer(mod_avail if not mod_avail.is_empty() else mod_pool, weights, rng, 1, min_r, owned, dup_w)
+		for p in first:
+			var pd: Dictionary = p
 			picks.append(pd)
-			used[pid] = true
+			used[str(pd.get("id", ""))] = true
 
-	var rem := 3 - picks.size()
+		var sup_avail: Array = []
+		for s in support_pool:
+			if not used.has(str((s as Dictionary).get("id", ""))):
+				sup_avail.append(s)
+		var second := LootSystem.roll_item_offer(sup_avail if not sup_avail.is_empty() else support_pool, weights, rng, 1, min_r, owned, dup_w)
+		for p in second:
+			var pd: Dictionary = p
+			var pid := str(pd.get("id", ""))
+			if not _picks_has_id(picks, pid):
+				picks.append(pd)
+				used[pid] = true
+
+	var rem := target_count - picks.size()
 	if rem > 0:
-		var third := LootSystem.roll_item_offer(db.link_list, weights, rng, rem, min_r, used)
+		var rest_pool: Array = []
+		for item in db.link_list:
+			if not used.has(str((item as Dictionary).get("id", ""))):
+				rest_pool.append(item)
+		var third := LootSystem.roll_item_offer(rest_pool if rest_pool.size() >= rem else db.link_list, weights, rng, rem, min_r, owned, dup_w)
 		for p in third:
 			var pd: Dictionary = p
 			var pid := str(pd.get("id", ""))
 			if not _picks_has_id(picks, pid):
 				picks.append(pd)
 				used[pid] = true
-	if picks.size() < 3:
-		var fill := LootSystem.roll_item_offer(db.link_list, weights, rng, 3 - picks.size(), min_r, {})
+	if picks.size() < target_count:
+		var fill := LootSystem.roll_item_offer(db.link_list, weights, rng, target_count - picks.size(), min_r, owned, 1.0)
 		for p in fill:
 			var pd: Dictionary = p
 			var pid := str(pd.get("id", ""))
 			if not _picks_has_id(picks, pid):
 				picks.append(pd)
-				if picks.size() >= 3:
+				if picks.size() >= target_count:
 					break
-	return picks
+	return _stamp_link_stars(picks)
 
 
 func _picks_has_id(picks: Array, pid: String) -> bool:
@@ -1671,7 +1992,7 @@ func _reset_reward_rerolls() -> void:
 
 
 func can_reroll_reward() -> bool:
-	var in_offer := (phase == "reward_link" or phase == "reward_passive") or (phase == "non_combat" and room_type == "reward" and (reward_room_mode == "link" or reward_room_mode == "passive"))
+	var in_offer := (phase in ["reward_link", "reward_passive", "reward_weapon"]) or (phase == "non_combat" and room_type == "reward" and reward_room_mode in ["link", "passive", "weapon"])
 	return in_offer and reward_rerolls_left > 0 and coins >= reward_reroll_cost()
 
 
@@ -1682,18 +2003,25 @@ func reroll_current_reward() -> Dictionary:
 	coins -= cost
 	reward_rerolls_left -= 1
 	reward_rerolls_used += 1
+	var is_weapon := (phase == "reward_weapon") or (phase == "non_combat" and reward_room_mode == "weapon")
 	var is_passive := (phase == "reward_passive") or (phase == "non_combat" and reward_room_mode == "passive")
 	var min_r := reward_room_min_rarity() if phase == "non_combat" else db.min_rarity_for(floor, room_type)
 	var old_set := {}
-	for it in (passive_choices if is_passive else link_choices):
+	var prev_arr: Array = weapon_choices if is_weapon else (passive_choices if is_passive else link_choices)
+	for it in prev_arr:
 		old_set[str((it as Dictionary).get("id", ""))] = true
-	if is_passive:
+	if is_weapon:
+		var cand_w := _roll_weapons(2, min_r)
+		if not cand_w.is_empty():
+			weapon_choices = cand_w
+		return {"ok": true, "cost": cost, "left": reward_rerolls_left, "message": "花费 %d 铜币更换了一批载匣。" % cost}
+	elif is_passive:
 		var cand := LootSystem.roll_item_offer(_normal_passive_pool(), db.weights_for(floor, stage, room_type, equipped_passive_defs()), rng, 3, min_r, old_set)
 		if cand.size() < 3:
 			cand = _roll_passives(min_r)
 		passive_choices = cand
 	else:
-		var cand_l := LootSystem.roll_item_offer(db.link_list, db.weights_for(floor, stage, room_type, equipped_passive_defs()), rng, 3, min_r, old_set)
+		var cand_l := _roll_links_count(3, min_r, old_set)
 		if cand_l.size() < 3:
 			cand_l = _roll_links(min_r)
 		link_choices = cand_l
@@ -1734,11 +2062,16 @@ func _choice_has(choices: Array, id: String) -> bool:
 	return false
 
 
-func _add_link(id: String) -> String:
+func _add_link(id: String, star := 1) -> String:
 	var uid := _next_uid()
-	owned_links.append({"uid": uid, "id": id})
+	owned_links.append({"uid": uid, "id": id, "star": clampi(star, 1, 3)})
 	_record_seen("links", id)
 	return uid
+
+
+func _has_empty_active_slot() -> bool:
+	_normalize_chain()
+	return chain.has("")
 
 
 func _add_passive(id: String) -> String:
@@ -1755,6 +2088,7 @@ func _try_equip_link(uid: String) -> void:
 	for i in chain.size():
 		if str(chain[i]) == "":
 			chain[i] = uid
+			_sync_active_chain()
 			return
 
 
@@ -1793,6 +2127,7 @@ func _remove_link(uid: String) -> void:
 		for j in ch.size():
 			if str(ch[j]) == uid:
 				ch[j] = ""
+	_sync_active_chain()
 
 
 func prepare_room_clear_doors() -> Array:
@@ -1887,6 +2222,8 @@ func _door_sub_hint(rtype: String) -> String:
 			return "秘宝祭坛"
 		"shop":
 			return "铜币交易"
+		"forge":
+			return "升星与重铸"
 		"boss":
 			return "层主镇守"
 	return "继续深入"
@@ -1904,6 +2241,8 @@ func _door_color_hex(rtype: String) -> String:
 			return "f2d08b"
 		"shop":
 			return "5ea8ff"
+		"forge":
+			return "e86a82"
 		"boss":
 			return "ff4f5e"
 	return "d8d2c5"
@@ -2028,8 +2367,11 @@ func to_save_dict() -> Dictionary:
 			"price": int(sd.get("price", 0)),
 			"sold": bool(sd.get("sold", false)),
 		})
+	var link_choice_stars: Array = []
+	for lc in link_choices:
+		link_choice_stars.append(clampi(int((lc as Dictionary).get("star", 1)), 1, 3))
 	return {
-		"version": 1,
+		"version": 2,
 		"floor": floor,
 		"stage": stage,
 		"room_type": room_type,
@@ -2040,6 +2382,7 @@ func to_save_dict() -> Dictionary:
 		"active_weapon_index": active_weapon_index,
 		"carried_weapons": cw_out,
 		"weapon_bonus_damage_by_id": weapon_bonus_damage_by_id.duplicate(true),
+		"weapon_forge_bonus_by_id": weapon_forge_bonus_by_id.duplicate(true),
 		"weapon_bonus_slots_by_id": weapon_bonus_slots_by_id.duplicate(true),
 		"owned_links": owned_links.duplicate(true),
 		"owned_passives": owned_passives.duplicate(true),
@@ -2049,6 +2392,7 @@ func to_save_dict() -> Dictionary:
 		"path_types": path_types.duplicate(),
 		"reward_queue": reward_queue.duplicate(),
 		"link_choice_ids": _extract_ids(link_choices),
+		"link_choice_stars": link_choice_stars,
 		"passive_choice_ids": _extract_ids(passive_choices),
 		"weapon_choice_ids": _extract_ids(weapon_choices),
 		"reward_rerolls_left": reward_rerolls_left,
@@ -2065,6 +2409,8 @@ func to_save_dict() -> Dictionary:
 		"shop_items": shop_out,
 		"shop_refresh_cost": shop_refresh_cost,
 		"shop_note": shop_note,
+		"forge_reforges_left": forge_reforges_left,
+		"forge_note": forge_note,
 		"elites_defeated": elites_defeated,
 		"outer_god_id": outer_god_id,
 		"outer_god_cleared": outer_god_cleared,
@@ -2096,8 +2442,14 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	if not db.weapons.has(weapon_id):
 		return false
 	weapon_bonus_damage_by_id = (d.get("weapon_bonus_damage_by_id", {}) as Dictionary).duplicate(true)
+	weapon_forge_bonus_by_id = (d.get("weapon_forge_bonus_by_id", {}) as Dictionary).duplicate(true)
 	weapon_bonus_slots_by_id = (d.get("weapon_bonus_slots_by_id", {}) as Dictionary).duplicate(true)
-	owned_links = (d.get("owned_links", []) as Array).duplicate(true)
+	owned_links = []
+	for raw_ol in (d.get("owned_links", []) as Array):
+		var ol: Dictionary = (raw_ol as Dictionary).duplicate(true)
+		if not ol.has("star"):
+			ol["star"] = 1
+		owned_links.append(ol)
 	owned_passives = (d.get("owned_passives", []) as Array).duplicate(true)
 	equipped_passives = []
 	for uid in d.get("equipped_passives", []):
@@ -2122,6 +2474,12 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	path_types = _str_arr(d.get("path_types", []))
 	reward_queue = _str_arr(d.get("reward_queue", []))
 	link_choices = _restore_items("link", d.get("link_choice_ids", []))
+	var saved_stars: Array = d.get("link_choice_stars", [])
+	for lci in link_choices.size():
+		if lci < saved_stars.size():
+			var lc_copy: Dictionary = (link_choices[lci] as Dictionary).duplicate()
+			lc_copy["star"] = clampi(int(saved_stars[lci]), 1, 3)
+			link_choices[lci] = lc_copy
 	passive_choices = _restore_items("passive", d.get("passive_choice_ids", []))
 	weapon_choices = _restore_items("weapon", d.get("weapon_choice_ids", []))
 	reward_rerolls_left = int(d.get("reward_rerolls_left", 1))
@@ -2136,8 +2494,10 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	reward_room_note = str(d.get("reward_room_note", ""))
 	flesh_altar_appeared_this_run = bool(d.get("flesh_altar_appeared_this_run", false))
 	reward_has_flesh_altar = bool(d.get("reward_has_flesh_altar", false))
-	shop_refresh_cost = int(d.get("shop_refresh_cost", 15))
+	shop_refresh_cost = int(d.get("shop_refresh_cost", 20))
 	shop_note = str(d.get("shop_note", ""))
+	forge_reforges_left = int(d.get("forge_reforges_left", 10))
+	forge_note = str(d.get("forge_note", ""))
 	elites_defeated = int(d.get("elites_defeated", 0))
 	outer_god_id = str(d.get("outer_god_id", ""))
 	outer_god_cleared = bool(d.get("outer_god_cleared", false))

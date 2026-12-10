@@ -158,8 +158,9 @@ func _fill_weapons(host: VBoxContainer, db: Content, ms: Node) -> void:
 		t_col.add_child(Kit.label(str(w.get("name", "")), 17, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
-		col.add_child(Kit.label("伤 %d · 间隔 %s · 暴 %s" % [
-			int(w.get("base_damage", 0)),
+		col.add_child(Kit.label("弹+%d · 召+%d · 间隔 %s · 暴 %s" % [
+			int(w.get("extra_projectiles", 0)),
+			int(w.get("extra_summons", 0)),
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
 		], 13, Color("f3ecdf")))

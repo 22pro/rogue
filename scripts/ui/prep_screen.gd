@@ -106,10 +106,10 @@ func _rebuild() -> void:
 	w_title.add_child(Kit.badge("%d 连携槽" % slot_cap, Color("e6c98a")))
 	w_title.add_child(Kit.label(str(weapon.get("name", "")), 19))
 	arm_text.add_child(w_title)
-	var base_dmg_total := int(weapon.get("base_damage", 0)) + flow.bonus_damage()
-	var dmg_note := "%d (+%d)" % [int(weapon.get("base_damage", 0)), flow.bonus_damage()] if flow.bonus_damage() > 0 else "%d" % base_dmg_total
-	arm_text.add_child(Kit.label("伤 %s · 间隔 %s · 暴 %s" % [
-		dmg_note, Kit.seconds(float(weapon.get("attack_interval", 1.0))),
+	arm_text.add_child(Kit.label("弹+%d · 召+%d · 间隔 %s · 暴 %s" % [
+		int(weapon.get("extra_projectiles", 0)),
+		int(weapon.get("extra_summons", 0)),
+		Kit.seconds(float(weapon.get("attack_interval", 1.0))),
 		Kit.percent(float(weapon.get("crit_chance", 0.0)))
 	], 14, Color("e8dfd0")))
 	arm_text.add_child(GlossaryScript.weapon_trait_pills(weapon, Kit.db()))

@@ -136,7 +136,8 @@ static func roll_item_offer(
 	rng,
 	count: int,
 	min_rarity := "",
-	owned_ids: Dictionary = {}
+	owned_ids: Dictionary = {},
+	duplicate_affinity := 0.30
 ) -> Array:
 	var clamped := clamp_weights(weights, min_rarity, "")
 	var min_idx := 0 if min_rarity == "" else maxi(rarity_index(min_rarity), 0)
@@ -149,20 +150,20 @@ static func roll_item_offer(
 			options = _unused_by_nearest_rarity(pool, used, target, 0)
 		if options.is_empty():
 			break
-		var pick: Dictionary = _weighted_pick_item(options, owned_ids, rng)
+		var pick: Dictionary = _weighted_pick_item(options, owned_ids, rng, duplicate_affinity)
 		used[str(pick.id)] = true
 		result.append(pick)
 	return result
 
 
-static func _weighted_pick_item(options: Array, owned_ids: Dictionary, rng) -> Dictionary:
+static func _weighted_pick_item(options: Array, owned_ids: Dictionary, rng, duplicate_affinity := 0.30) -> Dictionary:
 	if owned_ids.is_empty():
 		return options[int(rng.randi_range(0, options.size() - 1))]
 	var scores: Array[float] = []
 	var total := 0.0
 	for item in options:
 		var iid := str(item.get("id", ""))
-		var w := 0.30 if owned_ids.has(iid) else 1.0
+		var w := duplicate_affinity if owned_ids.has(iid) else 1.0
 		scores.append(w)
 		total += w
 	var roll := float(rng.randf()) * total

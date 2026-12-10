@@ -4,11 +4,11 @@ extends RefCounted
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 const APPARATUS_INFO := {
-	"revolver": {"name": "左轮底盘", "color": "f2d08b", "tip": "【左轮转轮载匣】仅能使用投射弹道作为主发（可接命中触发召唤）；第 6 发「热膛尾弹」+40% 伤必暴，高畸变下微泄压 -8%。"},
-	"lantern": {"name": "煤油提灯底盘", "color": "ffe79e", "tip": "【煤油提灯载匣】光锥内存在敌人时自动按节拍脉动施法，光外消散 0 伤害；畸变越高频率越快，但光锥会略微收窄。"},
-	"gramophone": {"name": "留声机底盘", "color": "ff9c42", "tip": "【手摇留声机/风琴】单次激发同时释放 2–3 组法术块并共享修饰；单位时间倾泻多标签，代价是较高畸变增量。"},
-	"specimen_box": {"name": "活体标本箱", "color": "68bfa8", "tip": "【活体标本箱】禁用主角手射弹道，改为每击孵 2 只造物并装填槽内弹道（0.40×伤、1.3s/射）；每只常驻造物垫 +4.5% 畸变底线。"},
-	"prism_box": {"name": "双相棱镜盒", "color": "a8d8ff", "tip": "【双相棱镜盒】角色异化为「双面人」并投射前后双光锥：左区正向朝前、右区逆向朝后（紧邻镜修饰 0.75× 折射），双侧齐发 1.25× 畸变且共鸣 +25% 伤。"},
+	"revolver": {"name": "左轮底盘", "color": "f2d08b", "tip": "【左轮转轮载匣】仅能使用投射弹道作为主发（可接触发召唤）；第 6 发「热膛尾弹」伤害 +40% 且必定暴击，当自身畸变值 ≥ 50% 时额外降低 8% 畸变值。"},
+	"lantern": {"name": "煤油提灯底盘", "color": "ffe79e", "tip": "【煤油提灯载匣】手电光锥内存在敌人时自动按节拍施法，投射物飞出光锥即消散（无伤害）；畸变越高施法越快，但光锥会随畸变略微收窄。"},
+	"gramophone": {"name": "留声机底盘", "color": "ff9c42", "tip": "【手摇留声机/风琴】单次激发同时释放 2–3 组法术块并共享修饰；单位时间倾泻多标签，代价是每次激发积累较高畸变值。"},
+	"specimen_box": {"name": "活体标本箱", "color": "68bfa8", "tip": "【活体标本箱】纯召唤增幅底盘：每次孵化数量 +1、造物上限 +2、生命 +25% 且攻击更快；不主动吞噬槽内投射物（如需让造物改射飞弹需装入专门的改写修饰）。"},
+	"prism_box": {"name": "双相棱镜盒", "color": "a8d8ff", "tip": "【双相棱镜盒】角色异化为「双面人」并投射前后双光锥：左半槽正向朝前、右半槽逆序朝后（紧邻中线修饰按 0.75× 跨镜折射），双侧都有主术式时产生共鸣增伤 +35%。"},
 }
 
 const SPELL_KIND_INFO := {
@@ -32,18 +32,21 @@ const TAG_DEFS := {
 }
 
 const KEYWORD_TIPS := {
-	"split_next": "【折射分裂】令右侧紧邻连携槽额外分裂 +1 连射并微幅增幅其效果（置于强力单体件前效果极佳）。",
-	"charge_next": "【蓄能过载】把强力能量灌入右侧紧邻格，大幅放大该格数值与暴击率。",
-	"amplify_next": "【单格增幅】按比例放大右侧紧邻连携格的全部数值效果（若接在多格连锁后需注意摆放顺序）。",
-	"echo_prev": "【复读上一格】再触发一遍左侧紧邻格的所有词条（先放强力单件、右侧紧跟复读器收益极高）。",
-	"crit_echo_right": "【暴击追击】当本次开火暴击时，额外激发一次基于本次伤害的追踪追击。",
-	"cadence_overclock": "【节拍共振】每第 N 次开火时全链共鸣，显著放大当发总伤害。",
-	"apply_corrupt": "【深渊侵蚀】给目标叠加侵蚀层数；积满 12 层（含 1.4 秒冷却保护）即引爆一记无视护甲的真实伤害。",
-	"dot_detonate": "【引爆腐化】立刻结算并引爆目标身上一定比例的残余持续伤害。",
-	"blood_sacrifice": "【血契献祭】每次开火主动消耗少量自身生命，换取高额乘法伤害加成。",
-	"shred_armor": "【破甲】命中先剥除敌方护甲，搭配无甲追伤类词条爆发极高。",
-	"execute_missing_hp": "【斩杀】目标已损失生命越高，本发伤害加成越恐怖。",
-	"per_fusion_dmg": "【仪式共鸣】链上同时激活的仪式反应种类越多，每触发 1 种都额外抬升总伤。",
+	"split_next": "【折射分裂】令右侧相邻术式额外多发射 1 颗飞弹或附加多重分支。",
+	"charge_next": "【蓄能过载】把强力能量灌入右侧相邻术式，放大其单格效果与暴击率。",
+	"amplify_next": "【单格增幅】按比例放大右侧相邻修饰或触发格的效果（置于强力效果前收益更高）。",
+	"echo_prev": "【复读上一格】再复制一遍左侧相邻格的法术或修饰效果。",
+	"mimic_adj": "【拟态复写】自动复制右侧相邻格（右侧为空则复制左侧），多释放一份相同效果。",
+	"umbilical_tether": "【血脉脐带】在主角与召唤物之间拉出导电血线，穿过连线的敌怪会持续受到电击与减速。",
+	"override_summon_attack": "【召唤普攻改写】不再保留左侧造物原生攻击形态，改为直接按倍率发射右侧插接的投射物。",
+	"crit_echo_right": "【暴击触发】左侧术式（含飞弹与召唤造物）发生暴击时，自动在命中处激发右侧术式。",
+	"cadence_overclock": "【计数共振】每累计施放固定次数后额外触发右侧术式。",
+	"apply_corrupt": "【深渊侵蚀】给目标叠加侵蚀层数；积满 12 层（含 1.4 秒冷却保护）即引爆无视护甲的真实伤害。",
+	"dot_detonate": "【引爆腐化】立刻结算目标身上累计的持续伤害。",
+	"blood_sacrifice": "【血契献祭】每次激发主动消耗少量自身生命，换取高额伤害乘法加成。",
+	"shred_armor": "【破甲】命中先削减敌方护甲，搭配无甲追伤类词条爆发极高。",
+	"execute_missing_hp": "【斩杀】目标已损失生命越高，本次伤害加成越高。",
+	"per_fusion_dmg": "【仪式共鸣】链上同时激活的仪式反应种类越多，伤害倍率越高。",
 }
 
 
@@ -112,12 +115,13 @@ static func weapon_trait_pills(weapon: Dictionary, db: Content = null) -> HFlowC
 	var tname := str(weapon.get("trait_name", "武器特性"))
 	var ttext := str(weapon.get("trait_text", ""))
 	if tname != "":
-		var tip := "【%s】\n%s\n\n基础伤害 %d · 攻击间隔 %s · 暴击率 %s · 暴击倍率 %.2fx" % [
+		var tip := "【%s】\n%s\n\n攻击间隔 %s · 暴击率 %s · 暴击倍率 %.2fx · 额外弹道 +%d · 额外召唤 +%d" % [
 			tname, ttext,
-			int(weapon.get("base_damage", 0)),
 			Kit.seconds(float(weapon.get("attack_interval", 1.0))),
 			Kit.percent(float(weapon.get("crit_chance", 0.0))),
 			float(weapon.get("crit_multiplier", 2.0)),
+			int(weapon.get("extra_projectiles", 0)),
+			int(weapon.get("extra_summons", 0)),
 		]
 		flow_box.add_child(tag_pill("特效·" + tname, tip, Color("68cc7d")))
 
@@ -149,17 +153,71 @@ static func item_tags_row(item: Dictionary, db: Content = null) -> HFlowContaine
 	return flow_box
 
 
-static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictionary = {}) -> String:
+static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictionary = {}, compiled_stat: Dictionary = {}, star_override := 0) -> String:
 	if item.is_empty():
-		return "空连携槽\n从下方背包左键拖入一件连携件，或右键单击下方背包图标直接装配。"
+		return "空连携槽\n从下方背包左键拖入一件术式，或跨载匣拖拽换位；右键可卸回背包。"
 	var rarity := str(item.get("rarity", "white"))
+	var star := star_override if star_override > 0 else clampi(int(item.get("star", int(compiled_stat.get("star", 1)))), 1, 3)
+	var star_txt := ""
+	if star == 2:
+		star_txt = " [2★+]"
+	elif star >= 3:
+		star_txt = " [3★++]"
 	var sk := str(item.get("spell_kind", ""))
 	var sk_txt := str(SPELL_KIND_INFO.get(sk, {}).get("name", ""))
 	var action_desc := str(item.get("action_text", item.get("effect_text", "")))
 	var lines: Array[String] = [
-		"[%s%s] %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", str(item.get("name", ""))],
+		"[%s%s]%s %s" % [Kit.rarity_name(rarity), (" · " + sk_txt) if sk_txt != "" else "", star_txt, str(item.get("name", ""))],
 		action_desc,
 	]
+	if not compiled_stat.is_empty():
+		var ckind := str(compiled_stat.get("kind", ""))
+		var trig := str(compiled_stat.get("triggered_by", "主槽"))
+		var stat_parts: Array[String] = []
+		if ckind == "projectile":
+			stat_parts.append("单发伤害 %d" % int(round(float(compiled_stat.get("damage", 0.0)))))
+			var cnt := int(compiled_stat.get("count", 1))
+			var br := int(compiled_stat.get("burst_repeat", 1))
+			stat_parts.append("弹道 %d发%s" % [cnt, ("×%d连发" % br) if br > 1 else ""])
+			stat_parts.append("暴击 %d%% (%.1f×)" % [int(round(float(compiled_stat.get("crit_chance", 0.0)) * 100.0)), float(compiled_stat.get("crit_mult", 2.0))])
+			var ex_parts: Array[String] = []
+			if int(compiled_stat.get("pierce", 0)) > 0:
+				ex_parts.append("穿透+%d" % int(compiled_stat.get("pierce", 0)))
+			if int(compiled_stat.get("bounce", 0)) > 0:
+				ex_parts.append("弹跳+%d" % int(compiled_stat.get("bounce", 0)))
+			if float(compiled_stat.get("homing", 0.0)) > 0.01:
+				ex_parts.append("追踪%d%%" % int(round(float(compiled_stat.get("homing", 0.0)) * 100.0)))
+			if float(compiled_stat.get("aoe", 0.0)) > 1.0:
+				ex_parts.append("爆破半径%d" % int(round(float(compiled_stat.get("aoe", 0.0)))))
+			if int(compiled_stat.get("chain_lightning", 0)) > 0:
+				ex_parts.append("闪电链%d" % int(compiled_stat.get("chain_lightning", 0)))
+			if float(compiled_stat.get("dot_dps", 0.0)) > 0.5:
+				ex_parts.append("持续%d/s" % int(round(float(compiled_stat.get("dot_dps", 0.0)))))
+			lines.append("")
+			lines.append("【当前槽位修饰后实战面板（%s）】" % trig)
+			lines.append(" · ".join(stat_parts))
+			if not ex_parts.is_empty():
+				lines.append("附带词条：" + " · ".join(ex_parts))
+		elif ckind == "summon":
+			stat_parts.append("单击伤害 %d" % int(round(float(compiled_stat.get("damage", 0.0)))))
+			stat_parts.append("造物血量 %d" % int(round(float(compiled_stat.get("hp", 50.0)))))
+			stat_parts.append("每批+%d · 上限%d · 间隔%.2fs" % [
+				int(compiled_stat.get("spawn_batch", 1)),
+				int(compiled_stat.get("max_cap", 6)),
+				float(compiled_stat.get("attack_interval", 1.1)),
+			])
+			lines.append("")
+			lines.append("【当前槽位修饰后实战面板（%s）】" % trig)
+			lines.append(" · ".join(stat_parts))
+			var s_ex: Array[String] = []
+			if str(compiled_stat.get("override_attack_name", "")) != "":
+				s_ex.append("已改写普攻→" + str(compiled_stat.get("override_attack_name", "")))
+			if bool(compiled_stat.get("umbilical_tether", false)):
+				s_ex.append("血脉脐带电弧 %d/s" % int(round(float(compiled_stat.get("tether_dps", 24.0)))))
+			if int(compiled_stat.get("multicast", 0)) > 0:
+				s_ex.append("多重+%d" % int(compiled_stat.get("multicast", 0)))
+			if not s_ex.is_empty():
+				lines.append("附带词条：" + " · ".join(s_ex))
 	if not step_info.is_empty():
 		var tags_live: Array[String] = []
 		if float(step_info.get("amp", 1.0)) > 1.01:
@@ -189,7 +247,7 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 	return "\n".join(lines)
 
 
-static func passive_tooltip(item: Dictionary) -> String:
+static func passive_tooltip(item: Dictionary, _db: Content = null) -> String:
 	if item.is_empty():
 		return "遗物栏\n拾取遗物后将永久自动激活生效，无数量上限且不可卸除。"
 	var rarity := str(item.get("rarity", "white"))
@@ -212,41 +270,49 @@ static func passive_tooltip(item: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-static func weapon_tooltip(weapon: Dictionary, db: Content = null, bonus_dmg := 0, bonus_slots := 0) -> String:
+static func weapon_tooltip(weapon: Dictionary, db: Content = null, bonus_forge_lvl := 0, bonus_slots := 0) -> String:
 	if weapon.is_empty():
 		return "未装备武器载匣"
 	var rarity := str(weapon.get("rarity", "white"))
 	var atype := str(weapon.get("apparatus_type", "revolver"))
-	var ainfo: Dictionary = APPARATUS_INFO.get(atype, {"name": atype, "desc": ""})
+	var ainfo: Dictionary = APPARATUS_INFO.get(atype, {"name": atype, "tip": ""})
 	var base_slots := int(weapon.get("link_slots", 4))
 	var w_locked := bool(weapon.get("slot_locked", false))
 	var eff_slots := clampi(base_slots + (0 if w_locked else bonus_slots), 4, 10)
-	var base_dmg := int(weapon.get("base_damage", 0))
-	var total_dmg := base_dmg + bonus_dmg
-	var starter_id := str(weapon.get("starter_spell", ""))
-	var starter_name := starter_id
-	if db != null and starter_id != "":
-		var st := db.link(starter_id)
-		if not st.is_empty():
-			starter_name = str(st.get("name", starter_id))
+	var ep := int(weapon.get("extra_projectiles", 0))
+	var es := int(weapon.get("extra_summons", 0))
+	var eff_interval := float(weapon.get("attack_interval", 0.9)) * pow(0.92, float(maxi(bonus_forge_lvl, 0)))
+	var eff_crit := float(weapon.get("crit_chance", 0.0)) + float(maxi(bonus_forge_lvl, 0)) * 0.04
+	var starter_names: Array[String] = []
+	for raw_st in weapon.get("starter_spells", []):
+		var sid := str(raw_st)
+		if sid == "":
+			continue
+		if db != null and not db.link(sid).is_empty():
+			starter_names.append(str(db.link(sid).get("name", sid)))
+		else:
+			starter_names.append(sid)
 	var lines: Array[String] = [
 		"[武器载匣 · %s] %s" % [Kit.rarity_name(rarity), str(weapon.get("name", ""))],
 		"底盘类型：%s" % str(ainfo.get("name", atype)),
-		"底盘机制：%s" % str(ainfo.get("desc", "")),
-		"术式槽位：%d 槽%s | 基础威力：%d%s" % [
+		"底盘机制：%s" % str(ainfo.get("tip", "")),
+		"术式槽位：%d 槽%s | 额外弹道：+%d | 额外召唤：+%d" % [
 			eff_slots,
 			"（禁忌限槽）" if w_locked else (("（含锻槽+%d）" % bonus_slots) if bonus_slots > 0 else ""),
-			total_dmg,
-			("（基础%d + 锻造+%d）" % [base_dmg, bonus_dmg]) if bonus_dmg > 0 else "",
+			ep,
+			es,
 		],
-		"冷却：%s | 暴击：%s | 激发畸变：+%s%%" % [
-			Kit.seconds(float(weapon.get("attack_interval", 0.9))),
-			Kit.percent(float(weapon.get("crit_chance", 0.0))),
-			"%.1f" % float(weapon.get("aberration_cost", 4.0)),
+		"间隔：%s | 暴击：%s (%.2f×) | 激发畸变：+%s%%%s" % [
+			Kit.seconds(eff_interval),
+			Kit.percent(eff_crit),
+			float(weapon.get("crit_multiplier", 2.0)),
+			"%.1f" % float(weapon.get("aberration_per_cast", 4.0)),
+			(" | 机括校调Lv.%d" % bonus_forge_lvl) if bonus_forge_lvl > 0 else "",
 		],
+		"说明：武器本身无基础攻击力，伤害完全由槽内术式与连携链决定。",
 	]
-	if starter_name != "":
-		lines.append("出厂自带术式：%s" % starter_name)
+	if not starter_names.is_empty():
+		lines.append("开局携带时初始自带：%s（局内拾获新载匣默认为空槽）" % "、".join(starter_names))
 	var trait_txt := str(weapon.get("trait_text", ""))
 	if trait_txt != "":
 		lines.append("专属特性：%s" % trait_txt)

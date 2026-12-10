@@ -1,5 +1,5 @@
 {
-  "_note": "36 把秘仪载匣（含5大原型初始底盘：左轮/煤油提灯/留声机/活体标本箱/双相棱镜盒），4~10 槽。",
+  "_note": "36 把秘仪载匣（v0.2.0 零基础攻击力 · 6阶战力预算配点 · 禁忌限槽仅橙红出现）。",
   "items": [
     {
       "id": "weapon_revolver_old",
@@ -11,16 +11,16 @@
       ],
       "flavor": "转轮刻着暗纹。扣下扳机前，弹巢会像心跳般轻微震颤。",
       "trait_name": "热膛尾弹",
-      "trait_text": "弹道载匣：仅装入投射类主发（可接命中触发召唤）；第 6 发必暴且高畸变泄压 -8%",
+      "trait_text": "「左轮转轮」只装投射为主发；第 6 发必暴且 +40% 伤，当畸变值 ≥ 50% 时第 6 发额外降低 8% 畸变值",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
         "mul": 1.35
       },
-      "base_damage": 12,
-      "attack_interval": 0.76,
-      "crit_chance": 0.06,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.72,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.05,
       "link_slots": 4,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -29,7 +29,7 @@
       "icon": "weapon_old_revolver",
       "glyph": "枪",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 2.7,
+      "aberration_per_cast": 2.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -39,7 +39,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "primary"
+      "warehouse_tier": "primary",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_folding_knife",
@@ -51,15 +54,15 @@
       ],
       "flavor": "短管单发燧发铳，枪机缠过盐渍亚麻布，专射极窄微弹。",
       "trait_name": "连刺追击",
-      "trait_text": "暴击后下一发冷却缩短 15%",
+      "trait_text": "「左轮转轮」暴击后使下一发冷却缩短 35%",
       "trait": {
         "type": "on_crit_next_interval_mul",
         "mul": 0.85
       },
-      "base_damage": 9,
-      "attack_interval": 0.72,
-      "crit_chance": 0.1,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.66,
+      "crit_chance": 0.14,
+      "crit_multiplier": 2.05,
       "link_slots": 4,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -68,7 +71,7 @@
       "icon": "weapon_folding_knife",
       "glyph": "刃",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 3.4,
+      "aberration_per_cast": 2.7,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -78,7 +81,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_flashlight_baton",
@@ -90,16 +96,16 @@
       ],
       "flavor": "铜壳焦距灯，光束扫过之处，阴影里的东西会短暂僵直。",
       "trait_name": "强光震慑",
-      "trait_text": "自带强光词条与 5 护甲，击退感更强",
+      "trait_text": "「提灯底盘」光锥大幅拓宽并自动脉动施法，光下目标易遭延缓",
       "trait": {
         "type": "bonus_delay",
         "value": 0.06
       },
-      "base_damage": 10,
-      "attack_interval": 1.0,
-      "crit_chance": 0.04,
-      "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "base_damage": 0,
+      "attack_interval": 0.74,
+      "crit_chance": 0.07,
+      "crit_multiplier": 2.05,
+      "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 5,
@@ -109,7 +115,7 @@
       "icon": "weapon_flashlight_baton",
       "glyph": "棍",
       "apparatus_type": "lantern",
-      "aberration_per_cast": 2.6,
+      "aberration_per_cast": 2.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
       "cone_range": 335.0,
@@ -119,7 +125,10 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_rusty_shotgun",
@@ -131,13 +140,13 @@
       ],
       "flavor": "锯短的双膛猎枪，每次击发都吐出成片滚烫咒砂。",
       "trait_name": "双管齐射",
-      "trait_text": "先天每次连射 2 发散射弹",
+      "trait_text": "「左轮转轮」基础齐射 +1 枚弹道，每 2 发必定双重爆裂齐射",
       "trait": {
         "type": "dual_barrel"
       },
-      "base_damage": 7,
-      "attack_interval": 1.15,
-      "crit_chance": 0.06,
+      "base_damage": 0,
+      "attack_interval": 0.98,
+      "crit_chance": 0.07,
       "crit_multiplier": 2.0,
       "link_slots": 5,
       "base_multicast": 2,
@@ -147,7 +156,7 @@
       "icon": "",
       "glyph": "霰",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -157,7 +166,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_salt_censer",
@@ -169,17 +181,17 @@
       ],
       "flavor": "铜链垂吊的镂空盐炉，每阵青烟都在光锥里析出盐芒。",
       "trait_name": "白霜余烬",
-      "trait_text": "附带粗盐与空瓶词条，攻击自带盐蚀持续伤",
+      "trait_text": "「提灯底盘」自带 6 槽，全弹额外附带盐蚀腐化毒素",
       "trait": {
         "type": "innate_dot",
         "dps": 2.5,
         "duration": 3.0
       },
-      "base_damage": 9,
-      "attack_interval": 1.05,
-      "crit_chance": 0.04,
+      "base_damage": 0,
+      "attack_interval": 0.86,
+      "crit_chance": 0.06,
       "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -190,7 +202,7 @@
       "icon": "",
       "glyph": "炉",
       "apparatus_type": "lantern",
-      "aberration_per_cast": 2.6,
+      "aberration_per_cast": 2.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
       "cone_range": 335.0,
@@ -200,7 +212,10 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_pendulum_club",
@@ -212,17 +227,17 @@
       ],
       "flavor": "从礼拜堂钟楼拆下的共鸣铜管，震波能把人的脉搏拧错拍。",
       "trait_name": "沉重节拍",
-      "trait_text": "每次开火获得 2 点临时护甲",
+      "trait_text": "「留声机底盘」每次齐射两组术式并获 +5 护甲缓冲",
       "trait": {
         "type": "heavy_pendulum",
         "delay": 0.12,
         "armor": 2
       },
-      "base_damage": 17,
-      "attack_interval": 1.32,
-      "crit_chance": 0.05,
-      "crit_multiplier": 2.0,
-      "link_slots": 4,
+      "base_damage": 0,
+      "attack_interval": 0.94,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.05,
+      "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 2,
@@ -230,7 +245,7 @@
       "icon": "",
       "glyph": "锤",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 3.0,
+      "aberration_per_cast": 2.8,
       "multicast_blocks": 2,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -241,7 +256,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_brass_needle_gun",
@@ -254,14 +272,14 @@
       ],
       "flavor": "六联簧片驱动的细针射匣，专为高速穿刺咒弹而生。",
       "trait_name": "针雨倾泻",
-      "trait_text": "5 格连携槽，并发连射上限提升至 4 发",
+      "trait_text": "「左轮转轮」极速连发 + 额外 +1 针弹，适合高频暴击与连锁雷",
       "trait": {
         "type": "needle_barrage"
       },
-      "base_damage": 8,
-      "attack_interval": 0.65,
-      "crit_chance": 0.06,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.56,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.05,
       "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
@@ -270,7 +288,7 @@
       "icon": "",
       "glyph": "针",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 2.9,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -279,7 +297,10 @@
       "icon_motif": "gun_needle",
       "starter_spells": [
         "link_brass_mag"
-      ]
+      ],
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_surgical_saw",
@@ -291,17 +312,17 @@
       ],
       "flavor": "枪身焊着镀银外科锯齿轨，弹丸出膛时自带撕甲旋纹。",
       "trait_name": "裂创撕扯",
-      "trait_text": "每次暴击额外附带 4 点/秒强流血",
+      "trait_text": "「左轮转轮」高暴击 22% / 2.15× 暴伤，暴击触发撕裂流血",
       "trait": {
         "type": "crit_bleed",
         "dps": 4.0,
         "duration": 3.0
       },
-      "base_damage": 13,
-      "attack_interval": 0.92,
-      "crit_chance": 0.18,
-      "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "base_damage": 0,
+      "attack_interval": 0.8,
+      "crit_chance": 0.22,
+      "crit_multiplier": 2.15,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -309,7 +330,7 @@
       "icon": "",
       "glyph": "锯",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 3.4,
+      "aberration_per_cast": 3.0,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -319,7 +340,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_whisper_bell",
@@ -332,17 +356,17 @@
       ],
       "flavor": "一道横裂纹贯穿铃口，摇响时同时震出两段不协和音。",
       "trait_name": "空腔回震",
-      "trait_text": "5 格连携，自带强光；第 2 发总伤 ×1.25",
+      "trait_text": "「留声机底盘」每敲响两轮回声，额外泄压 -4% 畸变",
       "trait": {
         "type": "bell_echo",
         "n": 2,
         "mul": 1.25
       },
-      "base_damage": 11,
-      "attack_interval": 1.0,
-      "crit_chance": 0.05,
-      "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "base_damage": 0,
+      "attack_interval": 0.82,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.05,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -352,7 +376,7 @@
       "icon": "",
       "glyph": "铃",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 3.0,
+      "aberration_per_cast": 2.9,
       "multicast_blocks": 2,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -362,7 +386,10 @@
       "starter_spells": [
         "link_copper_pipe",
         "link_black_tape"
-      ]
+      ],
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_iron_reliquary",
@@ -375,16 +402,16 @@
       ],
       "flavor": "铆死的圣骨盒内传出细碎抓挠声，开盖即放出一群护主畸虫。",
       "trait_name": "铁壳压碾",
-      "trait_text": "开战 +14 护甲；开火把当前 45% 护甲化为附加伤害",
+      "trait_text": "「标本底盘」开场护甲转换增援召唤物攻防与上限 +2",
       "trait": {
         "type": "armor_to_damage",
         "ratio": 0.45
       },
-      "base_damage": 16,
-      "attack_interval": 1.08,
-      "crit_chance": 0.04,
-      "crit_multiplier": 2.0,
-      "link_slots": 5,
+      "base_damage": 0,
+      "attack_interval": 0.88,
+      "crit_chance": 0.06,
+      "crit_multiplier": 2.05,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 14,
@@ -392,7 +419,7 @@
       "icon": "",
       "glyph": "匣",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.2,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -402,7 +429,10 @@
       "starter_spells": [
         "link_dark_tide_core",
         "link_dry_ink_drop"
-      ]
+      ],
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_inverted_hourglass",
@@ -414,16 +444,16 @@
       ],
       "flavor": "两面水银砂漏反扣在一起，正面施术的同时背面悄然逆演。",
       "trait_name": "借时蓄势",
-      "trait_text": "6 格连携；暴击与控场后下发大幅增强",
+      "trait_text": "「双相棱镜」控制与迟滞效果同时反哺下一组术式威能",
       "trait": {
         "type": "delay_empowers_next",
         "crit_bonus": 0.2,
         "dmg_mul": 1.25
       },
-      "base_damage": 15,
-      "attack_interval": 0.95,
-      "crit_chance": 0.12,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.82,
+      "crit_chance": 0.14,
+      "crit_multiplier": 2.1,
       "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -432,7 +462,7 @@
       "icon": "",
       "glyph": "漏",
       "apparatus_type": "prism_box",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.4,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
       "cone_range": 345.0,
@@ -449,7 +479,10 @@
         "",
         "link_salt_needle"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_flesh_spindle",
@@ -461,17 +494,17 @@
       ],
       "flavor": "用浸盐羊肠线缠绕的活体织匣，每一圈旋转都纺出新幼嗣。",
       "trait_name": "腐丝叠织",
-      "trait_text": "6 格连携，自带铜管与受潮；持续伤害叠层加深",
+      "trait_text": "「标本底盘」7 槽高频织巢，造物每次攻击叠加持久腐毒",
       "trait": {
         "type": "stacking_dot",
         "dps_gain": 1.5,
         "base_duration": 3.0
       },
-      "base_damage": 18,
-      "attack_interval": 0.78,
-      "crit_chance": 0.06,
-      "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "base_damage": 0,
+      "attack_interval": 0.76,
+      "crit_chance": 0.08,
+      "crit_multiplier": 2.05,
+      "link_slots": 7,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -482,7 +515,7 @@
       "icon": "",
       "glyph": "梭",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -493,7 +526,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_mirror_lancet",
@@ -505,13 +541,13 @@
       ],
       "flavor": "两片背靠背的手术镀银棱镜，能将术式同时折射到身前与身后。",
       "trait_name": "首槽镜映",
-      "trait_text": "6 格连携，自带裂镜与 2.25× 暴伤；第 1 槽自动复读 2 次",
+      "trait_text": "「双相棱镜」高暴伤 2.25×，前后双面同步触发首格二次施放",
       "trait": {
         "type": "repeat_first_slot"
       },
-      "base_damage": 14,
-      "attack_interval": 0.88,
-      "crit_chance": 0.16,
+      "base_damage": 0,
+      "attack_interval": 0.78,
+      "crit_chance": 0.18,
       "crit_multiplier": 2.25,
       "link_slots": 8,
       "base_multicast": 1,
@@ -523,7 +559,7 @@
       "icon": "",
       "glyph": "镜",
       "apparatus_type": "prism_box",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.5,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
       "cone_range": 345.0,
@@ -540,7 +576,10 @@
         "",
         "link_salt_needle"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_keymaster_lantern",
@@ -552,17 +591,17 @@
       ],
       "flavor": "拎在手里时会多出三道不该存在的影子，光锥内一切无处遁形。",
       "trait_name": "末格终束",
-      "trait_text": "7 格连携，自带强光与粗盐；末位槽位倍率 ×1.5 并每次加 3 甲",
+      "trait_text": "「提灯底盘」8 槽 + 额外弹道 +1，最末一格术式威力 ×1.55",
       "trait": {
         "type": "boost_last_slot",
         "mul": 1.5,
         "armor": 3
       },
-      "base_damage": 16,
-      "attack_interval": 0.92,
-      "crit_chance": 0.08,
-      "crit_multiplier": 2.0,
-      "link_slots": 7,
+      "base_damage": 0,
+      "attack_interval": 0.72,
+      "crit_chance": 0.12,
+      "crit_multiplier": 2.1,
+      "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 10,
@@ -583,7 +622,10 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_starless_carbine",
@@ -595,16 +637,16 @@
       ],
       "flavor": "冷蚀黑铁锻造的长管卡宾，枪机在无星暗夜里泛着深蓝死光。",
       "trait_name": "递进齐射",
-      "trait_text": "7 格连携，天生 2 连发（上限 4），同轮后续弹丸递进 +18% 伤",
+      "trait_text": "「左轮转轮」8 槽高频卡宾，额外弹道 +1 并逐轮叠加连射爆发",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.18
       },
-      "base_damage": 12,
-      "attack_interval": 0.72,
-      "crit_chance": 0.14,
-      "crit_multiplier": 2.0,
-      "link_slots": 7,
+      "base_damage": 0,
+      "attack_interval": 0.64,
+      "crit_chance": 0.18,
+      "crit_multiplier": 2.15,
+      "link_slots": 8,
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
       "start_armor": 0,
@@ -612,7 +654,7 @@
       "icon": "",
       "glyph": "星",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 3.4,
+      "aberration_per_cast": 3.1,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -622,7 +664,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_unspoken_choir",
@@ -634,16 +679,16 @@
       ],
       "flavor": "像是一截干瘪的风琴音管与声带缝合体，能一口气齐唱十格术式。",
       "trait_name": "逆向合唱",
-      "trait_text": "10 格满槽且上限 4 连发；每第 2 次开火爆发 65% 逆向回响连击",
+      "trait_text": "「留声机底盘」10 槽终极合唱，额外弹道 +1 且逆向共鸣整条链",
       "trait": {
         "type": "reverse_echo_chain",
         "n": 2,
         "ratio": 0.65
       },
-      "base_damage": 18,
-      "attack_interval": 0.8,
-      "crit_chance": 0.18,
-      "crit_multiplier": 2.25,
+      "base_damage": 0,
+      "attack_interval": 0.72,
+      "crit_chance": 0.2,
+      "crit_multiplier": 2.3,
       "link_slots": 10,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
@@ -658,7 +703,7 @@
       "icon": "",
       "glyph": "喉",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 4.0,
+      "aberration_per_cast": 3.5,
       "multicast_blocks": 3,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -669,7 +714,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_bone_metronome",
@@ -681,18 +729,18 @@
       ],
       "flavor": "肋骨雕成的节拍簧片，只要律动不停，声浪术式便成片共振。",
       "trait_name": "失拍共振",
-      "trait_text": "6 格连携；每第 2 次开火大幅加快当发冷却 ×0.85",
+      "trait_text": "「留声机底盘」额外弹道 +1，固定节拍打乱敌方攻势节奏",
       "trait": {
         "type": "every_nth_delay",
         "n": 2,
         "delay": 0.28,
         "interval_mul": 0.85
       },
-      "base_damage": 13,
-      "attack_interval": 0.84,
-      "crit_chance": 0.08,
-      "crit_multiplier": 2.0,
-      "link_slots": 6,
+      "base_damage": 0,
+      "attack_interval": 0.76,
+      "crit_chance": 0.12,
+      "crit_multiplier": 2.1,
+      "link_slots": 7,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -700,7 +748,7 @@
       "icon": "",
       "glyph": "拍",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 3.3,
+      "aberration_per_cast": 3.1,
       "multicast_blocks": 2,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -711,7 +759,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_abyssal_prism",
@@ -723,17 +774,17 @@
       ],
       "flavor": "十面切割的深海黑水晶盒，前四面照敌人，后四面照身后的阴影。",
       "trait_name": "棱镜噬创",
-      "trait_text": "8 格连携，2.30× 暴伤并自带裂镜受潮；暴击附加深渊腐化",
+      "trait_text": "「双相棱镜」10 槽完全对称双面人，极高暴伤 2.30×",
       "trait": {
         "type": "crit_bleed",
         "dps": 6.0,
         "duration": 3.5
       },
-      "base_damage": 15,
-      "attack_interval": 0.88,
+      "base_damage": 0,
+      "attack_interval": 0.84,
       "crit_chance": 0.22,
       "crit_multiplier": 2.3,
-      "link_slots": 8,
+      "link_slots": 10,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -744,7 +795,7 @@
       "icon": "",
       "glyph": "棱",
       "apparatus_type": "prism_box",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.6,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
       "cone_range": 345.0,
@@ -761,7 +812,10 @@
         "",
         "link_salt_needle"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_flesh_belltower",
@@ -773,17 +827,17 @@
       ],
       "flavor": "每敲响一次就多一条血红回响波纹，彻底释放所有声律槽位。",
       "trait_name": "钟壳镇压",
-      "trait_text": "8 格连携，开战 +22 护甲，将 60% 护甲化为伤害且开火 +4 甲",
+      "trait_text": "「留声机底盘」每次激发额外齐射 +2 枚弹幕，同时叠甲抗衡畸变",
       "trait": {
         "type": "belltower_armor",
         "ratio": 0.6,
         "delay": 0.15,
         "armor": 4
       },
-      "base_damage": 19,
-      "attack_interval": 0.96,
-      "crit_chance": 0.1,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.74,
+      "crit_chance": 0.16,
+      "crit_multiplier": 2.2,
       "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -795,7 +849,7 @@
       "icon": "",
       "glyph": "钟",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 4.0,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 3,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -806,7 +860,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 2,
+      "extra_summons": 0
     },
     {
       "id": "weapon_void_loom",
@@ -818,13 +875,13 @@
       ],
       "flavor": "空悬于黑框中的半透明纺梭，持续将深廊雾气织成虚空幼嗣。",
       "trait_name": "裂隙织射",
-      "trait_text": "9 格连携，天生 2 发且上限 4 发，同轮后续弹丸递进 +22% 伤",
+      "trait_text": "「标本底盘」9 槽终极巢母，每次额外多孵 2 只造物（上限 +4）并极速运转",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.22
       },
-      "base_damage": 22,
-      "attack_interval": 0.64,
+      "base_damage": 0,
+      "attack_interval": 0.68,
       "crit_chance": 0.16,
       "crit_multiplier": 2.15,
       "link_slots": 9,
@@ -838,7 +895,7 @@
       "icon": "",
       "glyph": "织",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.4,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -849,7 +906,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 2
     },
     {
       "id": "weapon_copper_abacus",
@@ -861,14 +921,14 @@
       ],
       "flavor": "每拨动一颗铜珠，玻璃盒内便钻出一只啮虫，为弹道装填毒酸。",
       "trait_name": "账目清偿",
-      "trait_text": "击杀额外掉 3 旧铜币，每第 3 发伤 ×1.25",
+      "trait_text": "「标本底盘」造物上限 +1；每第 3 轮召唤造物额外强化",
       "trait": {
         "type": "every_nth_dmg_mul",
         "n": 3,
         "mul": 1.25
       },
-      "base_damage": 12,
-      "attack_interval": 0.92,
+      "base_damage": 0,
+      "attack_interval": 0.84,
       "crit_chance": 0.08,
       "crit_multiplier": 2.0,
       "link_slots": 4,
@@ -881,7 +941,7 @@
       "icon": "weapon_copper_abacus",
       "glyph": "算",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.1,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -892,7 +952,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_leach_syringe",
@@ -904,17 +967,17 @@
       ],
       "flavor": "连着虹吸玻璃管的便携标本箱，造物啜饮敌血后反哺主人。",
       "trait_name": "嗜血倒灌",
-      "trait_text": "暴击后引爆额外腐化与持续流血",
+      "trait_text": "「标本底盘」造物上限 +2，造物与主弹暴击时概率汲血",
       "trait": {
         "type": "crit_bleed",
         "dps": 4.5,
         "duration": 3.5
       },
-      "base_damage": 15,
-      "attack_interval": 0.96,
-      "crit_chance": 0.14,
+      "base_damage": 0,
+      "attack_interval": 0.88,
+      "crit_chance": 0.12,
       "crit_multiplier": 2.05,
-      "link_slots": 5,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -924,7 +987,7 @@
       "icon": "weapon_leach_syringe",
       "glyph": "血",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.2,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -935,7 +998,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_chitin_crowbar",
@@ -947,16 +1013,16 @@
       ],
       "flavor": "裹着甲壳残片的重型猎枪，扣扳机时能硬生生敲碎敌人护甲。",
       "trait_name": "重撬入骨",
-      "trait_text": "开战 +6 甲，暴击附 3 点/秒流血伤",
+      "trait_text": "「左轮转轮」自带 6 槽高容错，暴击额外附加撕裂持续伤",
       "trait": {
         "type": "crit_bleed",
         "dps": 3.0,
         "duration": 3.0
       },
-      "base_damage": 14,
-      "attack_interval": 1.05,
-      "crit_chance": 0.1,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.92,
+      "crit_chance": 0.12,
+      "crit_multiplier": 2.05,
       "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -967,7 +1033,7 @@
       "icon": "weapon_chitin_crowbar",
       "glyph": "撬",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 3.4,
+      "aberration_per_cast": 3.0,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -977,7 +1043,10 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_ledger_quill",
@@ -989,14 +1058,14 @@
       ],
       "flavor": "镶在象牙镜架上的折光羽镜，精准结算前后端的每一道秘墨弹幕。",
       "trait_name": "首行批注",
-      "trait_text": "自带秘墨标签，第 1 槽位术式额外触发 1 次",
+      "trait_text": "「双相棱镜」前后镜像同时额外复读第 1 槽术式",
       "trait": {
         "type": "repeat_first_slot"
       },
-      "base_damage": 13,
-      "attack_interval": 0.98,
-      "crit_chance": 0.1,
-      "crit_multiplier": 2.05,
+      "base_damage": 0,
+      "attack_interval": 0.84,
+      "crit_chance": 0.14,
+      "crit_multiplier": 2.1,
       "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
@@ -1008,7 +1077,7 @@
       "icon": "weapon_ledger_quill",
       "glyph": "笔",
       "apparatus_type": "prism_box",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 54.0,
       "cone_range": 345.0,
@@ -1025,7 +1094,10 @@
         "",
         "link_salt_needle"
       ],
-      "warehouse_tier": "mid"
+      "warehouse_tier": "mid",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_abyssal_monolith",
@@ -1037,17 +1109,17 @@
       ],
       "flavor": "刻满异星楔文的黑石号角，低频嘶鸣会让所有槽内术式齐齐震荡。",
       "trait_name": "禁忌倍增契",
-      "trait_text": "【禁忌限槽】锁死 4 槽不可扩，但链上全部 4 格效果强行 ×1.85！",
+      "trait_text": "「留声机底盘」已解除旧限槽桎梏，6 槽连发齐射 +1 并逐轮叠加增幅",
       "trait": {
-        "type": "locked_amplify_all",
-        "amp": 1.85
+        "type": "escalating_salvo",
+        "step": 0.14
       },
-      "slot_locked": true,
-      "base_damage": 17,
-      "attack_interval": 1.28,
-      "crit_chance": 0.1,
+      "slot_locked": false,
+      "base_damage": 0,
+      "attack_interval": 0.84,
+      "crit_chance": 0.12,
       "crit_multiplier": 2.15,
-      "link_slots": 4,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 4,
@@ -1057,7 +1129,7 @@
       "icon": "weapon_abyssal_monolith",
       "glyph": "碑",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 3.0,
+      "aberration_per_cast": 3.1,
       "multicast_blocks": 2,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -1068,7 +1140,9 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_brimstone_organ",
@@ -1080,15 +1154,15 @@
       ],
       "flavor": "管口始终冒着微黄硫烟的便携管风琴，能喷出炽烈震波连射。",
       "trait_name": "逐管叠加",
-      "trait_text": "连射时后续每发伤害递进 +18%（并发上限 +2）",
+      "trait_text": "「留声机底盘」7 槽大风琴，连续倾泻时逐轮加速升温",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.18
       },
-      "base_damage": 12,
-      "attack_interval": 1.08,
-      "crit_chance": 0.08,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.92,
+      "crit_chance": 0.09,
+      "crit_multiplier": 2.05,
       "link_slots": 7,
       "base_multicast": 2,
       "multicast_cap_bonus": 1,
@@ -1111,7 +1185,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_severed_sundial",
@@ -1123,16 +1200,18 @@
       ],
       "flavor": "用断裂日晷铜盘改制的转轮手铳，时间越乱，尾弹爆发越恐怖。",
       "trait_name": "定影必杀",
-      "trait_text": "【禁忌限槽】锁死 4 槽不可扩，普通开火固定 100% 暴击！",
+      "trait_text": "「左轮转轮」已解除紫阶限槽，6 槽自带 36% 超高暴击与第 3/6 发双倍必暴重击",
       "trait": {
-        "type": "always_crit_heavy"
+        "type": "every_nth_dmg_mul",
+        "n": 3,
+        "mul": 1.4
       },
-      "slot_locked": true,
-      "base_damage": 22,
-      "attack_interval": 1.25,
-      "crit_chance": 1.0,
-      "crit_multiplier": 2.25,
-      "link_slots": 4,
+      "slot_locked": false,
+      "base_damage": 0,
+      "attack_interval": 0.88,
+      "crit_chance": 0.36,
+      "crit_multiplier": 2.3,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
       "start_armor": 0,
@@ -1143,7 +1222,7 @@
       "icon": "weapon_severed_sundial",
       "glyph": "晷",
       "apparatus_type": "revolver",
-      "aberration_per_cast": 3.4,
+      "aberration_per_cast": 3.0,
       "multicast_blocks": 1,
       "cone_angle_deg": 56.0,
       "cone_range": 430.0,
@@ -1153,7 +1232,9 @@
       "starter_spells": [
         "link_brass_mag"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_vermin_flute",
@@ -1165,17 +1246,17 @@
       ],
       "flavor": "孔洞渗出腐香的骨笛连着育虫笼，吹响便引来成群啮齿造物。",
       "trait_name": "腐疫叠涌",
-      "trait_text": "攻击自带 12 点/秒猛毒，叠毒极快",
+      "trait_text": "「标本底盘」8 槽虫笛，召唤批次与上限 +2 且持续毒蚀",
       "trait": {
         "type": "stacking_dot",
         "dps": 12.0,
         "duration": 4.0,
         "per_hit_dps": 2.0
       },
-      "base_damage": 18,
-      "attack_interval": 0.85,
-      "crit_chance": 0.08,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.82,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.05,
       "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
@@ -1187,7 +1268,7 @@
       "icon": "weapon_vermin_flute",
       "glyph": "笛",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -1198,7 +1279,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_silver_candelabra",
@@ -1210,17 +1294,17 @@
       ],
       "flavor": "三支永不熄灭的苍白尸油蜡烛，在惨白光锥内自行脉动施法。",
       "trait_name": "圣烛甲御",
-      "trait_text": "将 45% 当前护甲附在弹道里，开火自身 +4 护甲",
+      "trait_text": "「提灯底盘」8 槽大烛台，广域光锥自动施法并每发积蓄护甲",
       "trait": {
         "type": "belltower_armor",
         "armor": 4,
         "delay": 0.08,
         "armor_ratio": 0.45
       },
-      "base_damage": 15,
-      "attack_interval": 1.02,
-      "crit_chance": 0.08,
-      "crit_multiplier": 2.0,
+      "base_damage": 0,
+      "attack_interval": 0.86,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.1,
       "link_slots": 8,
       "base_multicast": 1,
       "multicast_cap_bonus": 0,
@@ -1242,7 +1326,10 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_crimson_rosary",
@@ -1254,16 +1341,16 @@
       ],
       "flavor": "浸血念珠缠绕着温热革囊，每搏动一下便孵化新的畸变造物。",
       "trait_name": "极简血契",
-      "trait_text": "【禁忌限槽】锁死 5 槽不可扩，全格效果 ×1.75 且末格再放大",
+      "trait_text": "【橙阶禁忌 · 限死 5 槽】不可扩槽且基础冷却较慢，但槽内全召唤与全术式最终效用 ×1.85、造物上限 +2",
       "trait": {
         "type": "locked_amplify_all",
-        "amp": 1.75
+        "amp": 1.85
       },
       "slot_locked": true,
-      "base_damage": 24,
-      "attack_interval": 1.05,
-      "crit_chance": 0.16,
-      "crit_multiplier": 2.25,
+      "base_damage": 0,
+      "attack_interval": 1.02,
+      "crit_chance": 0.1,
+      "crit_multiplier": 2.15,
       "link_slots": 5,
       "base_multicast": 1,
       "multicast_cap_bonus": 1,
@@ -1275,7 +1362,7 @@
       "icon": "weapon_crimson_rosary",
       "glyph": "珠",
       "apparatus_type": "specimen_box",
-      "aberration_per_cast": 3.8,
+      "aberration_per_cast": 3.4,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -1286,7 +1373,9 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_nether_harp",
@@ -1298,15 +1387,15 @@
       ],
       "flavor": "羊肠弦在无风时也自行振颤，一拨便牵动三枚槽内术式齐奏。",
       "trait_name": "逆向齐鸣",
-      "trait_text": "9 槽巨链，每第 2 次开火逆序复响一遍全链",
+      "trait_text": "「留声机底盘」9 槽多声道竖琴，额外弹道 +1 并反向回响",
       "trait": {
         "type": "reverse_echo_chain",
         "n": 2,
         "ratio": 0.5
       },
-      "base_damage": 16,
-      "attack_interval": 0.96,
-      "crit_chance": 0.12,
+      "base_damage": 0,
+      "attack_interval": 0.82,
+      "crit_chance": 0.14,
       "crit_multiplier": 2.15,
       "link_slots": 9,
       "base_multicast": 2,
@@ -1319,7 +1408,7 @@
       "icon": "weapon_nether_harp",
       "glyph": "琴",
       "apparatus_type": "gramophone",
-      "aberration_per_cast": 4.0,
+      "aberration_per_cast": 3.4,
       "multicast_blocks": 3,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -1330,7 +1419,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "slot_locked": false,
+      "extra_projectiles": 1,
+      "extra_summons": 0
     },
     {
       "id": "weapon_azath_censer",
@@ -1342,17 +1434,17 @@
       ],
       "flavor": "在黑暗里自主旋转的外域金炉，炽白光柱所及之处寸草不生。",
       "trait_name": "太古终焉契",
-      "trait_text": "【禁忌限槽】锁死 5 槽不可扩，全格效果 ×2.20 且开火 +5 甲！",
+      "trait_text": "【红阶禁忌 · 限死 6 槽】不可扩槽且射速克制，但光锥内全术式最终效用 ×2.15，每 2 发额外引发圣光震荡波",
       "trait": {
         "type": "locked_amplify_all",
-        "amp": 2.2
+        "amp": 2.15
       },
       "slot_locked": true,
-      "base_damage": 28,
-      "attack_interval": 1.02,
-      "crit_chance": 0.18,
-      "crit_multiplier": 2.35,
-      "link_slots": 5,
+      "base_damage": 0,
+      "attack_interval": 0.94,
+      "crit_chance": 0.12,
+      "crit_multiplier": 2.25,
+      "link_slots": 6,
       "base_multicast": 1,
       "multicast_cap_bonus": 2,
       "start_armor": 14,
@@ -1364,7 +1456,7 @@
       "icon": "weapon_azath_censer",
       "glyph": "炉",
       "apparatus_type": "lantern",
-      "aberration_per_cast": 2.6,
+      "aberration_per_cast": 2.8,
       "multicast_blocks": 1,
       "cone_angle_deg": 68.0,
       "cone_range": 335.0,
@@ -1374,7 +1466,9 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "drop_only"
+      "warehouse_tier": "drop_only",
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_kerosene_lamp",
@@ -1387,13 +1481,13 @@
       ],
       "flavor": "灯芯吸满黑油，只照眼前一锥光芒。光锥以外，连法则都会消散。",
       "trait_name": "光域脉动",
-      "trait_text": "【提灯底盘】光锥见怪自动 0.65 秒脉动放法；光外 0 伤，畸变越高射速越快",
+      "trait_text": "「提灯底盘」光锥见敌每 0.70 秒自动脉动施法（光锥外 0 伤，畸变越高射速越快）",
       "trait": {
         "type": "bonus_delay",
         "value": 0.05
       },
-      "base_damage": 13,
-      "attack_interval": 0.65,
+      "base_damage": 0,
+      "attack_interval": 0.7,
       "crit_chance": 0.05,
       "crit_multiplier": 2.0,
       "link_slots": 5,
@@ -1405,7 +1499,7 @@
       ],
       "icon": "weapon_flashlight_baton",
       "glyph": "灯",
-      "aberration_per_cast": 2.6,
+      "aberration_per_cast": 2.4,
       "multicast_blocks": 1,
       "cone_angle_deg": 72.0,
       "cone_range": 390.0,
@@ -1415,7 +1509,10 @@
       "starter_spells": [
         "link_double_fuse"
       ],
-      "warehouse_tier": "primary"
+      "warehouse_tier": "primary",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_brass_gramophone",
@@ -1428,14 +1525,14 @@
       ],
       "flavor": "摇动黄铜曲柄，大喇叭每转一圈就成组倾泻相邻槽内的术式。",
       "trait_name": "双块共振",
-      "trait_text": "【留声机底盘】单次扣动同时放 2 组法术块并共享全修饰，偏高畸变倾泻流",
+      "trait_text": "「留声机底盘」单次激发同时派出 2 组术式并共享全部修饰",
       "trait": {
         "type": "escalating_salvo",
         "step": 0.12
       },
-      "base_damage": 17,
-      "attack_interval": 0.8,
-      "crit_chance": 0.05,
+      "base_damage": 0,
+      "attack_interval": 0.84,
+      "crit_chance": 0.06,
       "crit_multiplier": 2.0,
       "link_slots": 5,
       "base_multicast": 1,
@@ -1446,7 +1543,7 @@
       ],
       "icon": "link_church_copper_button",
       "glyph": "音",
-      "aberration_per_cast": 3.3,
+      "aberration_per_cast": 3.0,
       "multicast_blocks": 2,
       "cone_angle_deg": 64.0,
       "cone_range": 370.0,
@@ -1457,7 +1554,10 @@
         "link_copper_pipe",
         "link_black_tape"
       ],
-      "warehouse_tier": "primary"
+      "warehouse_tier": "primary",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     },
     {
       "id": "weapon_living_specimen_box",
@@ -1470,14 +1570,14 @@
       ],
       "flavor": "禁止使用者手射弹道，箱中培养的每只造物都会替你装填发射。",
       "trait_name": "异体巢母",
-      "trait_text": "【标本箱底盘】禁本体射弹；左键每次孵 2 只造物并装填槽内弹道（0.40×伤、1.3秒/射）",
+      "trait_text": "「标本底盘」专注强化召唤：同批多孵 1 只、造物上限 +2、造物生命 +25%、攻速 +12%",
       "trait": {
         "type": "stacking_dot",
         "dps": 1.5
       },
-      "base_damage": 13,
-      "attack_interval": 1.1,
-      "crit_chance": 0.04,
+      "base_damage": 0,
+      "attack_interval": 0.98,
+      "crit_chance": 0.05,
       "crit_multiplier": 2.0,
       "link_slots": 5,
       "base_multicast": 1,
@@ -1488,7 +1588,7 @@
       ],
       "icon": "link_empty_vial",
       "glyph": "箱",
-      "aberration_per_cast": 4.2,
+      "aberration_per_cast": 3.3,
       "multicast_blocks": 1,
       "cone_angle_deg": 60.0,
       "cone_range": 355.0,
@@ -1499,7 +1599,10 @@
         "link_dark_tide_core",
         "link_dry_ink_drop"
       ],
-      "warehouse_tier": "primary"
+      "warehouse_tier": "primary",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 1
     },
     {
       "id": "weapon_biphase_prism",
@@ -1512,12 +1615,12 @@
       ],
       "flavor": "在体内生出逆向镜像，前后同铸双光锥，镜轴左右对称共鸣。",
       "trait_name": "双面镜像",
-      "trait_text": "【双相底盘】化作前后双面人：左半链朝前、右半链朝后，双侧齐发共鸣 +35% 伤！",
+      "trait_text": "「双相棱镜」开启前后双面人：左半区向前方发射、右半区由背面镜像反向发射",
       "trait": {
         "type": "repeat_first_slot"
       },
-      "base_damage": 14,
-      "attack_interval": 0.76,
+      "base_damage": 0,
+      "attack_interval": 0.82,
       "crit_chance": 0.1,
       "crit_multiplier": 2.0,
       "link_slots": 8,
@@ -1546,7 +1649,10 @@
         "",
         "link_salt_needle"
       ],
-      "warehouse_tier": "primary"
+      "warehouse_tier": "primary",
+      "slot_locked": false,
+      "extra_projectiles": 0,
+      "extra_summons": 0
     }
   ]
 }

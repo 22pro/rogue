@@ -40,7 +40,7 @@ static func build_shot(
 	var interval := float(weapon.get("attack_interval", 1.0))
 	var crit := float(weapon.get("crit_chance", 0.0))
 	var crit_mult := float(weapon.get("crit_multiplier", 2.0))
-	var multicast := maxi(int(weapon.get("base_multicast", 1)), 1)
+	var multicast := maxi(int(weapon.get("base_multicast", 1)) + int(weapon.get("extra_projectiles", 0)), 1)
 	var multicast_cap := 3 + int(weapon.get("multicast_cap_bonus", 0))
 	var dot_dps := 0.0
 	var dot_duration := 0.0

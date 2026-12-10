@@ -327,14 +327,36 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 						arena.sim_move_input = dir
 						arena.sim_fire_held = true
 					else:
-						if arena.aberration.value >= 72.0:
+						if arena.aberration.value >= 74.0:
 							venting = true
-						elif arena.aberration.value <= 35.0:
+						elif arena.aberration.value <= 42.0:
 							venting = false
 						arena.aim_dir = -dir if venting else dir
 						var strafe := Vector2(-dir.y, dir.x)
-						var mv := (-dir + strafe * 0.45) if venting else ((dir + strafe * 0.55) if dist > ideal_far else ((-dir + strafe * 0.65) if dist < ideal_near else strafe))
+						var is_boss_room := flow.room_type == "boss"
+						var eff_far := 92.0 if has_orbit else (315.0 if is_boss_room else ideal_far)
+						var eff_near := 62.0 if has_orbit else (230.0 if is_boss_room else ideal_near)
+						var mv := (-dir + strafe * 0.45) if venting else ((dir + strafe * 0.55) if dist > eff_far else ((-dir + strafe * 0.65) if dist < eff_near else strafe))
+						var wall_push := Vector2.ZERO
+						if arena.player_pos.x < 245.0:
+							wall_push.x += 1.2
+						elif arena.player_pos.x > 1105.0:
+							wall_push.x -= 1.2
+						if arena.player_pos.y < 180.0:
+							wall_push.y += 1.2
+						elif arena.player_pos.y > 550.0:
+							wall_push.y -= 1.2
+						if wall_push.length_squared() > 0.01:
+							mv = (mv * 0.45 + wall_push.normalized()).normalized()
+						var danger := dist < 82.0
+						if not danger:
+							for eb in arena.enemy_bullets:
+								if ((eb as Dictionary).get("pos", Vector2.ZERO) as Vector2).distance_to(arena.player_pos) < 72.0:
+									danger = true
+									break
 						arena.sim_move_input = mv.normalized()
+						if danger and arena.dash_cd <= 0.0:
+							arena._try_dash()
 						arena.sim_fire_held = not venting
 				else:
 					arena.sim_fire_held = false
@@ -379,8 +401,9 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 				flow.rest_heal()
 			elif flow.room_type == "reward":
 				flow.claim_all_reward_drops()
-				if flow.weapon_id != "weapon_kerosene_lamp" and flow.carried_weapons.size() >= 2:
-					flow.swap_active_weapon()
+				# v0.2.0 局内新武为空槽：AI 若捡到新武仅当当前武已有配置时不切到空武
+				if flow.equipped_link_count() == 0 and flow.carried_weapons.size() >= 2:
+					flow.switch_weapon_slot(0)
 			elif flow.room_type == "shop" and flow.shop_items.size() > 1:
 				flow.shop_buy(1)
 			flow.continue_non_combat()
@@ -599,7 +622,7 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 	var s3 := lp._short_slot_summary(db.link("link_mirror_oil"))
 	var s4 := lp._short_slot_summary(db.link("link_counterweight_plate"))
 	lp.free()
-	_check(s1 == "二重+1" and s2 == "三重+2" and s3 == "公转星环" and s4 == "巨化×1.7",
+	_check(s1 == "二重+1" and s2 == "三重+2" and s3 == "公转星环" and s4 == "巨化×1.8",
 		"槽位短标签精准匹配（%s / %s / %s / %s）" % [s1, s2, s3, s4])
 
 	# 7. v4.0 E2E: curved homing laser, summon attack styles, post-clear safe fire, sandbox builder
@@ -679,6 +702,85 @@ func _test_magicraft_spell_mechanics(db: Content) -> void:
 	sbp._apply_preset("five_weapons")
 	_check(pf.carried_weapons.size() == 5, "SandboxBuilderPanel 一键预设成功装配 5 把不同底盘载匣")
 	sbp.free()
+
+	# 9. v0.2.0 专项极限回归（图7 死灵全书+触须防闪退、图8 自爆虫绕柱引爆、血脉脐带、左侧跨拖）
+	_sim_case.call(["link_dark_tide_core", "link_apocalypse_codex"], func(a):
+		a.flow.phase = "prep"
+		a.flow.equip_new_weapon("weapon_living_specimen_box", true)
+		a.flow.clear_chain()
+		a.flow.place_link_in_slot(a.flow._add_link("link_dark_tide_core", 2), 0)
+		a.flow.place_link_in_slot(a.flow._add_link("link_apocalypse_codex"), 1)
+		a.flow.phase = "battle"
+		a._recompile_live_loadout()
+		for ei in range(a.enemies.size()):
+			(a.enemies[ei] as Dictionary)["hp"] = 12.0
+			(a.enemies[ei] as Dictionary)["armor"] = 0.0
+			(a.enemies[ei] as Dictionary)["pos"] = a.player_pos + Vector2(95.0 + float(ei) * 18.0, 0.0)
+	, func(a) -> bool:
+		var spawn0 := Vector2.ZERO
+		for _t in 25:
+			a.step_sim(0.05)
+			if not a.summons.is_empty() and spawn0 == Vector2.ZERO:
+				spawn0 = a.summons[0].pos as Vector2
+		var still_static := true
+		if not a.summons.is_empty() and spawn0 != Vector2.ZERO:
+			still_static = (a.summons[0].pos as Vector2).distance_to(spawn0) < 2.0
+		return is_instance_valid(a) and still_static,
+		"实战：图7 死灵全书+育皿触须连环击杀 0 闪退且触须静止突刺（不乱跑）")
+
+	_sim_case.call(["link_parasite_tick"], func(a):
+		a.flow.phase = "prep"
+		a.flow.equip_new_weapon("weapon_living_specimen_box", true)
+		a.flow.clear_chain()
+		a.flow.place_link_in_slot(a.flow._add_link("link_parasite_tick"), 0)
+		a.flow.phase = "battle"
+		a._recompile_live_loadout()
+		a.pillars = [Rect2(a.player_pos + Vector2(85.0, -32.0), Vector2(54.0, 64.0))]
+		(a.enemies[0] as Dictionary)["pos"] = a.player_pos + Vector2(205.0, 0.0)
+		(a.enemies[0] as Dictionary)["speed"] = 0.0
+	, func(a) -> bool:
+		var saw_boom := false
+		for _t in 55:
+			a.step_sim(0.05)
+			for sa in a.slash_arcs:
+				if float((sa as Dictionary).get("radius", 0.0)) >= 75.0:
+					saw_boom = true
+		return saw_boom,
+		"实战：图8 自爆甲虫遇柱自动绕行脱困并成功冲锋引爆")
+
+	_sim_case.call(["link_dark_tide_core", "link_crimson_pact_heart"], func(a):
+		a.flow.phase = "prep"
+		a.flow.equip_new_weapon("weapon_living_specimen_box", true)
+		a.flow.clear_chain()
+		a.flow.place_link_in_slot(a.flow._add_link("link_dark_tide_core"), 0)
+		a.flow.place_link_in_slot(a.flow._add_link("link_crimson_pact_heart"), 1)
+		a.flow.phase = "battle"
+		a._recompile_live_loadout()
+		a.step_sim(0.05)
+		if not a.summons.is_empty():
+			var mid_e: Vector2 = a.player_pos.lerp(a.summons[0].pos as Vector2, 0.5)
+			(a.enemies[0] as Dictionary)["pos"] = mid_e
+			(a.enemies[0] as Dictionary)["speed"] = 0.0
+	, func(a) -> bool:
+		var hp0_tether := float(a.enemies[0].hp)
+		for _t in 14:
+			a.step_sim(0.05)
+		return float(a.enemies[0].hp) < hp0_tether,
+		"实战：血脉共鸣脐带在主角与造物间连线持续电击穿线敌人")
+
+	var da: ArenaScreen = ArenaScreenScript.new()
+	var df := RunFlow.new()
+	df.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 919)
+	df.equip_new_weapon("weapon_kerosene_lamp", false)
+	df.switch_weapon_slot(0)
+	var uid_dock := str(df.chain[0])
+	df.enter_action_battle()
+	da.setup(df, true, false)
+	root.add_child(da)
+	await process_frame
+	da._handle_dock_drop(1, 0, {"kind": "dock_slot", "w_idx": 0, "slot_idx": 0, "uid": uid_dock})
+	_check(str(df.carried_weapons[1].chain[0]) == uid_dock, "实战：左侧随身载匣栏支持直接跨载匣拖拽换位")
+	da.free()
 
 
 func _find_button_with_text(node: Node, substr: String) -> Button:

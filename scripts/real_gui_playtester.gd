@@ -364,13 +364,16 @@ func _run_full_floor_playthrough() -> bool:
 				if leave_r == null:
 					leave_r = _find_button_with_text(cur, "继续前进")
 				if leave_r == null:
+					leave_r = _find_button_with_text(cur, "离场前进")
+				if leave_r == null:
 					_fail("秘宝祭坛缺少离开按钮")
 					return false
 				await _click_control(leave_r)
 				await _wait_frames(6)
 			elif rt == "shop":
-				visited_shop = true
-				await _save_shot("play_07_shop.png")
+				if not visited_shop:
+					visited_shop = true
+					await _save_shot("play_07_shop.png")
 				await _key_press(KEY_TAB)
 				await _wait_frames(5)
 				_check(bool(cur.get("show_loadout")), "商店房内按 Tab 可打开编排面板")
@@ -387,7 +390,9 @@ func _run_full_floor_playthrough() -> bool:
 					await _click_control(buy_btn)
 					await _wait_frames(6)
 				_optimize_loadout_between_rooms(flow)
-				var leave_s := _find_button_with_text(cur, "离开商店")
+				var leave_s := _find_button_with_text(cur, "离场前进")
+				if leave_s == null:
+					leave_s = _find_button_with_text(cur, "离开商店")
 				if leave_s == null:
 					leave_s = _find_button_with_text(cur, "继续前进")
 				await _click_control(leave_s)
@@ -400,7 +405,7 @@ func _run_full_floor_playthrough() -> bool:
 				if rest_btn == null:
 					rest_btn = _find_first_enabled_button(cur, "扩")
 				if rest_btn == null:
-					rest_btn = _find_first_enabled_button(cur, "磨利校枪")
+					rest_btn = _find_first_enabled_button(cur, "校调机括")
 				if rest_btn == null:
 					rest_btn = _find_first_enabled_button(cur, "擦净棱镜灯罩")
 				if rest_btn == null:
@@ -411,11 +416,27 @@ func _run_full_floor_playthrough() -> bool:
 				_optimize_loadout_between_rooms(flow)
 				var leave_rst := _find_button_with_text(cur, "离开休息室")
 				if leave_rst == null:
+					leave_rst = _find_button_with_text(cur, "离场前进")
+				if leave_rst == null:
 					leave_rst = _find_button_with_text(cur, "继续前进")
 				await _click_control(leave_rst)
 				await _wait_frames(6)
+			elif rt == "forge":
+				await _save_shot("play_07b_forge.png")
+				var upg_btn := _find_first_enabled_button(cur, "免费升至")
+				if upg_btn != null:
+					await _click_control(upg_btn)
+					await _wait_frames(5)
+				var leave_fg := _find_button_with_text(cur, "离场前进")
+				if leave_fg == null:
+					leave_fg = _find_button_with_text(cur, "继续前进")
+				if leave_fg != null:
+					await _click_control(leave_fg)
+					await _wait_frames(6)
 			else:
-				var leave_any := _find_button_with_text(cur, "继续前进")
+				var leave_any := _find_button_with_text(cur, "离场前进")
+				if leave_any == null:
+					leave_any = _find_button_with_text(cur, "继续前进")
 				if leave_any != null:
 					await _click_control(leave_any)
 					await _wait_frames(6)
@@ -743,19 +764,7 @@ func _is_strictly_better_weapon(cand: Dictionary, cur: Dictionary) -> bool:
 func _optimize_loadout_between_rooms(flow: RunFlow) -> void:
 	if flow == null:
 		return
-	for _syn in 4:
-		var groups := flow.synthesizable_groups("link")
-		var did_syn := false
-		for g in groups:
-			var r := str((g as Dictionary).get("rarity", ""))
-			if r in ["white", "green", "blue"]:
-				var res := flow.synthesize_upgrade("link", r)
-				if bool(res.get("ok", false)):
-					did_syn = true
-					break
-		if not did_syn:
-			break
-	# Fill empty slots on active weapon from owned backpack spells
+	# v0.2.0: 升星仅在「血肉熔炉」执行，过图间隙仅顺手将空闲术式填入未满槽位
 	var eq := flow.equipped_link_uids()
 	for entry in flow.owned_links:
 		if flow.equipped_link_count() >= flow.chain_slot_cap():

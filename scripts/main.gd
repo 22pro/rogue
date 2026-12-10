@@ -54,6 +54,10 @@ func _ready() -> void:
 		var tex3 := _load_tex("res://assets/backgrounds/room_%s_floor3.png" % kind)
 		if tex3 != null:
 			non_combat_floor3_tex[kind] = tex3
+	if non_combat_floor2_tex.has("rest"):
+		non_combat_floor2_tex["forge"] = non_combat_floor2_tex["rest"]
+	if non_combat_floor3_tex.has("rest"):
+		non_combat_floor3_tex["forge"] = non_combat_floor3_tex["rest"]
 
 	room_art = TextureRect.new()
 	room_art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -71,7 +75,7 @@ func _ready() -> void:
 	add_child(shade)
 
 	_read_shot()
-	if shot_mode in ["prep", "prep10", "battle", "arena", "arena_prism", "arena_clear", "arena_tab", "reward_weapon", "reward_altar", "route", "shop"]:
+	if shot_mode in ["prep", "prep10", "battle", "arena", "arena_prism", "arena_clear", "arena_tab", "reward_weapon", "reward_altar", "route", "shop", "forge"]:
 		_init_run_flow()
 		if shot_mode == "prep10":
 			flow.phase = "prep"
@@ -168,7 +172,18 @@ func _ready() -> void:
 			flow._enter_room("shop")
 			_use_non_combat_room()
 			var screen := NonCombatScreen.new()
-			screen.show_loadout = true
+			screen.show_loadout = false
+			screen.setup(flow)
+			screen.leave.connect(func(): call_deferred("_leave_non_combat"))
+			_mount(screen)
+		elif shot_mode == "forge":
+			flow.coins = 180
+			for lid in ["link_brass_mag", "link_brass_mag", "link_brass_mag", "link_mirror_shard", "link_salt_packet"]:
+				flow._add_link(lid)
+			flow._enter_room("forge")
+			_use_non_combat_room()
+			var screen := NonCombatScreen.new()
+			screen.show_loadout = false
 			screen.setup(flow)
 			screen.leave.connect(func(): call_deferred("_leave_non_combat"))
 			_mount(screen)

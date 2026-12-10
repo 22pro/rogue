@@ -113,11 +113,12 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 	var cur_panel := Kit.card(false, str(cur_weapon.get("rarity", "white")))
 	var cur_row := Kit.row(10)
 	cur_row.add_child(Kit.weapon_icon(cur_weapon, 44))
-	cur_row.add_child(Kit.label("当前装备：[%s] %s · %d 槽 · 伤 %d · 间隔 %s · 特性：%s" % [
+	cur_row.add_child(Kit.label("当前主载匣：[%s] %s · %d 槽 · 弹+%d · 召+%d · 间隔 %s · 特性：%s" % [
 		Kit.rarity_name(str(cur_weapon.get("rarity", "white"))),
 		str(cur_weapon.get("name", "")),
 		flow.chain_slot_cap(),
-		int(cur_weapon.get("base_damage", 0)) + flow.bonus_damage(),
+		int(cur_weapon.get("extra_projectiles", 0)),
+		int(cur_weapon.get("extra_summons", 0)),
 		Kit.seconds(float(cur_weapon.get("attack_interval", 1.0))),
 		str(cur_weapon.get("trait_text", "")),
 	], 14, Color("e8dfd0")))
@@ -156,8 +157,9 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 		head.add_child(t_col)
 		body.add_child(head)
 
-		body.add_child(Kit.label("基础伤害 %d · 间隔 %s · 暴击 %s" % [
-			int(w.get("base_damage", 0)),
+		body.add_child(Kit.label("额外弹道 +%d · 额外召唤 +%d · 间隔 %s · 暴击 %s" % [
+			int(w.get("extra_projectiles", 0)),
+			int(w.get("extra_summons", 0)),
 			Kit.seconds(float(w.get("attack_interval", 1.0))),
 			Kit.percent(float(w.get("crit_chance", 0.0))),
 		], 15, Color("f3ecdf")))
@@ -171,10 +173,22 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 	box.add_child(w_row)
 
 	var actions := Kit.row(12)
-	var equip_btn := Kit.button("换上选中武器", 44)
+	var equip_btn := Kit.button("收入/换上选中武器", 44)
 	equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	equip_btn.disabled = selected_id == ""
 	equip_btn.pressed.connect(_pick)
+	var rr_left_w := flow.reward_rerolls_left
+	var rr_max_w := flow.max_reward_rerolls()
+	var rr_cost_w := flow.reward_reroll_cost()
+	var rr_w := Kit.button(("刷新载匣（%d 铜币 · %d/%d）" % [rr_cost_w, rr_left_w, rr_max_w]) if rr_left_w > 0 else ("刷新已用完（上限 %d）" % rr_max_w), 44)
+	rr_w.disabled = not flow.can_reroll_reward()
+	rr_w.pressed.connect(func():
+		var res := flow.reroll_current_reward()
+		if bool(res.get("ok", false)):
+			Kit.play_sfx("reward")
+			selected_id = ""
+			call_deferred("_rebuild")
+	)
 	var skip_btn := Kit.button("放弃并折换 +15 旧铜币", 44)
 	skip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	skip_btn.pressed.connect(func():
@@ -183,6 +197,7 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 			advance.emit()
 	)
 	actions.add_child(equip_btn)
+	actions.add_child(rr_w)
 	actions.add_child(skip_btn)
 	box.add_child(actions)
 
@@ -190,9 +205,10 @@ func _build_weapon_offer(box: VBoxContainer, cur_weapon: Dictionary) -> void:
 func _choice(item: Dictionary, is_passive: bool) -> Control:
 	var id := str(item.get("id", ""))
 	var rarity := str(item.get("rarity", "white"))
+	var star := clampi(int(item.get("star", 1)), 1, 3)
 	var panel := Kit.card(id == selected_id, rarity)
 	panel.custom_minimum_size = Vector2(240, 230)
-	panel.tooltip_text = GlossaryScript.passive_tooltip(item) if is_passive else GlossaryScript.link_tooltip(item, Kit.db())
+	panel.tooltip_text = GlossaryScript.passive_tooltip(item) if is_passive else GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, star)
 	var body := Kit.column(8)
 	var line := Kit.row(8)
 	if is_passive:
@@ -207,9 +223,11 @@ func _choice(item: Dictionary, is_passive: bool) -> Control:
 		if GlossaryScript.SPELL_KIND_INFO.has(sk):
 			var skd: Dictionary = GlossaryScript.SPELL_KIND_INFO[sk]
 			tag_col.add_child(Kit.badge(str(skd.name), Color(str(skd.color))))
+		if star > 1:
+			tag_col.add_child(Kit.badge("%d★%s" % [star, flow.star_suffix(star)], Color("ffd369")))
 	line.add_child(tag_col)
 	body.add_child(line)
-	body.add_child(Kit.label(str(item.get("name", "")), 20, Kit.rarity_color(rarity)))
+	body.add_child(Kit.label(str(item.get("name", "")) + (flow.star_suffix(star) if not is_passive else ""), 20, Kit.rarity_color(rarity)))
 	body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
 	var desc_txt := str(item.get("action_text", item.get("effect_text", ""))) if not is_passive else str(item.get("effect_text", ""))
 	body.add_child(Kit.label(desc_txt, 15, Color("f3ecdf")))
@@ -234,14 +252,17 @@ func _route_card(index: int, kind: String) -> Control:
 			desc = "高危精英战。胜利后固定蓝起品质，连携+被动双三选一+独立武器掉落！"
 			border_rarity = "blue"
 		"rest":
-			desc = "安全火盆旁。可回血 35%、锻打武器加伤、凿开新连携槽或拆解旧物。"
+			desc = "安全火盆旁。可回血 35%、校调机括减冷却、凿开新连携槽或拆解旧物。"
 			border_rarity = "green"
 		"reward":
 			desc = "秘宝祭坛。进房直接随机掉落两样物品（载匣/术式/遗物/金币）。"
 			border_rarity = "purple"
 		"shop":
-			desc = "异界商贩。用旧铜币选购武器、连携、被动、药水，或典当多余物件。"
+			desc = "异界商贩。用旧铜币选购武器、连携、遗物与战地药水。"
 			border_rarity = "orange"
+		"forge":
+			desc = "血肉熔炉。投入 3 件同名同星术式免费融升星级，或固定铜币重铸同阶新品。"
+			border_rarity = "red"
 	var panel := Kit.card(false, border_rarity)
 	panel.custom_minimum_size = Vector2(320, 190)
 	var body := Kit.column(10)

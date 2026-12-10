@@ -106,6 +106,7 @@ var show_sandbox_builder := false
 var _sandbox_dmg_events: Array = []
 var _sandbox_total_dmg := 0.0
 var _sandbox_peak_hit := 0.0
+var _frame_proc_budget := 28
 
 # Scene Nodes
 var viewport_container: SubViewportContainer
@@ -159,6 +160,40 @@ var _has_event_mouse := false
 
 var _cone_tex: Texture2D
 var _halo_tex: Texture2D
+
+
+class DockSlotTile:
+	extends PanelContainer
+
+	var w_idx := -1
+	var slot_idx := -1
+	var uid := ""
+	var item_def := {}
+	var star := 1
+	var locked := false
+	var drop_cb := Callable()
+
+	func _get_drag_data(_at_position: Vector2):
+		if uid == "" or locked:
+			return null
+		var sw := Kit.link_swatch(item_def, 22)
+		set_drag_preview(sw)
+		return {
+			"kind": "dock_slot",
+			"w_idx": w_idx,
+			"slot_idx": slot_idx,
+			"uid": uid,
+		}
+
+	func _can_drop_data(_at_position: Vector2, data) -> bool:
+		if locked or not (data is Dictionary):
+			return false
+		var k := str((data as Dictionary).get("kind", ""))
+		return k == "dock_slot" or k == "bag_link"
+
+	func _drop_data(_at_position: Vector2, data) -> void:
+		if drop_cb.is_valid() and data is Dictionary:
+			drop_cb.call(w_idx, slot_idx, data as Dictionary)
 
 
 class AberrationVignette:
@@ -576,6 +611,7 @@ func _process(delta: float) -> void:
 		return
 
 	if room_cleared:
+		_frame_proc_budget = 28
 		screen_shake = 0.0
 		hitstop_timer = 0.0
 		aberration.tick(dt, false, true)
@@ -861,6 +897,7 @@ func _try_dash() -> bool:
 func step_sim(dt: float) -> void:
 	if battle_over or room_cleared:
 		return
+	_frame_proc_budget = 28
 	sim_elapsed += dt
 	if hitstop_timer > 0.0:
 		hitstop_timer = maxf(hitstop_timer - dt, 0.0)
@@ -1473,10 +1510,16 @@ func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO) -> void:
 			"radius": 12.0 * clampf(float(s_def.get("size_mul", 1.0)), 0.7, 1.8),
 			"size_mul": clampf(float(s_def.get("size_mul", 1.0)), 0.7, 1.8),
 			"multicast": maxi(int(s_def.get("multicast", 1)), 1),
+			"umbilical_tether": bool(s_def.get("umbilical_tether", false)),
+			"tether_dps": float(s_def.get("tether_dps", 24.0)),
+			"tether_cd": 0.0,
+			"override_attack_proj": (s_def.get("override_attack_proj", {}) as Dictionary).duplicate(true),
 			"mods": (s_def.get("mods", {}) as Dictionary).duplicate(true),
 			"on_attack_spawn": (s_def.get("on_attack_spawn", {}) as Dictionary).duplicate(true),
+			"on_crit_spawn": (s_def.get("on_crit_spawn", {}) as Dictionary).duplicate(true),
 			"on_death_spawn": (s_def.get("on_death_spawn", {}) as Dictionary).duplicate(true),
 			"on_attack_summon": (s_def.get("on_attack_summon", {}) as Dictionary).duplicate(true),
+			"on_crit_summon": (s_def.get("on_crit_summon", {}) as Dictionary).duplicate(true),
 			"on_death_summon": (s_def.get("on_death_summon", {}) as Dictionary).duplicate(true),
 			"disposable": is_disp,
 			"inherits_payload": bool(s_def.get("inherits_payload", false)),
@@ -1506,7 +1549,7 @@ func _steer_around_pillars(sp: Vector2, goal: Vector2, step_len: float, radius :
 		return _resolve_circle_pillars(cand, radius)
 	var best_pt := sp
 	var best_score := 999999.0
-	for deg_off in [38.0, -38.0, 72.0, -72.0, 108.0, -108.0]:
+	for deg_off in [38.0, -38.0, 72.0, -72.0, 108.0, -108.0, 145.0, -145.0]:
 		var try_dir := d_norm.rotated(deg_to_rad(float(deg_off)))
 		var try_pt := _clamp_to_floor(sp + try_dir * step_len, radius)
 		if _segment_hits_pillar(sp, try_pt, radius + 1.0):
@@ -1515,18 +1558,36 @@ func _steer_around_pillars(sp: Vector2, goal: Vector2, step_len: float, radius :
 		if score < best_score:
 			best_score = score
 			best_pt = try_pt
+	if best_score < 999990.0:
+		return _resolve_circle_pillars(best_pt, radius)
+	# 若被柱角卡住，沿最近阻挡柱体法向+切向绕行脱困
+	for rect in pillars:
+		var r := (rect as Rect2).grow(radius + 4.0)
+		if r.has_point(sp) or r.has_point(cand):
+			var rc := r.get_center()
+			var push := (sp - rc).normalized()
+			if push.length_squared() < 0.01:
+				push = d_norm.rotated(PI * 0.5)
+			var tang1 := Vector2(-push.y, push.x)
+			var tang2 := Vector2(push.y, -push.x)
+			var chosen_tang := tang1 if tang1.dot(d_norm) >= tang2.dot(d_norm) else tang2
+			var esc_dir := (push * 0.45 + chosen_tang * 0.85).normalized()
+			return _resolve_circle_pillars(_clamp_to_floor(sp + esc_dir * step_len, radius), radius)
 	return _resolve_circle_pillars(best_pt, radius)
 
 
 func _resolve_summon_hit(s: Dictionary, e: Dictionary, raw_dmg: float, knock_dir: Vector2) -> void:
 	var mods: Dictionary = s.get("mods", {})
+	var sz_m := clampf(float(s.get("size_mul", 1.0)), 0.7, 2.4)
 	var syn_b := {
 		"pos": e.pos,
 		"dir": knock_dir if knock_dir.length_squared() > 0.001 else Vector2.RIGHT,
+		"style": "bullet",
+		"radius": 6.0 * sz_m,
 		"color": s.get("color", Color("9cc4ff")),
 		"damage": raw_dmg,
 		"crit_chance": clampf(0.05 + float(mods.get("crit_chance", 0.0)), 0.0, 0.85),
-		"crit_mult": maxf(2.0 + float(mods.get("crit_mult", 0.0)) - 2.0 if mods.has("crit_mult") else 2.0, 1.5),
+		"crit_mult": maxf(float(mods.get("crit_mult", 2.0)), 1.5),
 		"vs_exposed_mul": float(mods.get("vs_exposed_mul", 1.0)),
 		"execute_ratio": float(mods.get("execute_ratio", 0.0)),
 		"lifesteal": float(mods.get("lifesteal", 0.0)),
@@ -1535,20 +1596,26 @@ func _resolve_summon_hit(s: Dictionary, e: Dictionary, raw_dmg: float, knock_dir
 		"freeze_dur": float(mods.get("freeze_dur", 0.0)),
 		"dot_dps": float(mods.get("dot_dps", 0.0)),
 		"corrupt": int(mods.get("corrupt", 0)) + int(compiled.get("passive_mechanics", {}).get("passive_corrupt", 0)),
-		"aoe": float(mods.get("aoe_bonus", 0.0)) * 0.45,
+		"aoe": float(mods.get("aoe", mods.get("aoe_bonus", 0.0))) * 0.45,
+		"pierce": int(mods.get("pierce", mods.get("pierce_bonus", 0))),
+		"bounce": int(mods.get("bounce", mods.get("bounce_bonus", 0))),
+		"homing": float(mods.get("homing", mods.get("homing_bonus", 0.0))),
 		"chain_lightning": int(mods.get("chain_lightning", 0)),
 		"poison_pool": bool(mods.get("poison_pool", false)),
 		"fire_pool": bool(mods.get("fire_pool", false)),
 		"split_on_hit": int(mods.get("split_on_hit", 0)),
 		"coins_on_kill": int(mods.get("coins_on_kill", 0)),
 		"kill_burst": int(mods.get("kill_burst", 0)),
-		"size_mul": float(s.get("size_mul", 1.0)),
+		"size_mul": sz_m,
 		"speed": 480.0,
+		"glow": bool(s.get("glow", false)),
+		"light_radius": float(s.get("light_radius", 50.0)),
 		"split_depth": 1,
 		"on_hit_spawn": {},
-		"on_crit_spawn": {},
+		"on_crit_spawn": (s.get("on_crit_spawn", {}) as Dictionary).duplicate(true),
 		"on_kill_spawn": {},
 		"on_hit_summon": {},
+		"on_crit_summon": (s.get("on_crit_summon", {}) as Dictionary).duplicate(true),
 		"on_kill_summon": {},
 	}
 	_resolve_bullet_hit(syn_b, e)
@@ -1615,19 +1682,42 @@ func _step_summons(dt: float) -> void:
 			else:
 				goal = player_pos + Vector2(-36.0, 0.0)
 			var delta := goal - sp
-			var stop_thresh := 6.0 if (role == "kamikaze" or astyle in ["melee_cleave", "melee_spin"]) else 14.0
+			var stop_thresh := 4.0 if (role == "kamikaze" or astyle in ["kamikaze", "melee_cleave", "melee_spin"]) else 14.0
 			if delta.length() > stop_thresh:
-				var step_len := move_spd * dt
+				var eff_spd := move_spd
+				if (role == "kamikaze" or astyle == "kamikaze") and not target.is_empty() and delta.length() <= 260.0:
+					eff_spd *= 1.35
+				var step_len := eff_spd * dt
 				if is_flying:
 					sp = _clamp_to_floor(sp + delta.normalized() * step_len, 12.0)
 				else:
 					sp = _steer_around_pillars(sp, goal, step_len, 12.0 * sz_m)
 				s["pos"] = sp
 
+		# 血脉共鸣脐带：本体与召唤物连线对穿过敌怪电击+微减速
+		if bool(s.get("umbilical_tether", false)):
+			s["tether_cd"] = float(s.get("tether_cd", 0.0)) - dt
+			if float(s.tether_cd) <= 0.0:
+				s["tether_cd"] = 0.35
+				var seg := sp - player_pos
+				var seg_len_sq := maxf(seg.length_squared(), 1.0)
+				var tdmg := maxf(float(s.get("tether_dps", 24.0)) * 0.35 * aberration.damage_mul(), 4.0)
+				for te in enemies:
+					if float(te.hp) <= 0.0:
+						continue
+					var tp := te.pos as Vector2
+					var tproj := clampf((tp - player_pos).dot(seg) / seg_len_sq, 0.0, 1.0)
+					var closest_pt := player_pos + seg * tproj
+					if tp.distance_to(closest_pt) <= float(te.radius) + 18.0:
+						_damage_enemy(te, tdmg, (tp - closest_pt).normalized(), false)
+						te["slow_ratio"] = maxf(float(te.get("slow_ratio", 0.0)), 0.22)
+						te["slow_timer"] = maxf(float(te.get("slow_timer", 0.0)), 0.6)
+
 		# Kamikaze contact detonation
 		if (role == "kamikaze" or astyle == "kamikaze") and not target.is_empty():
-			if sp.distance_to(target.pos as Vector2) <= float(target.radius) + 24.0 * sz_m:
-				var boom_r := (78.0 + float(mods.get("aoe_bonus", 0.0)) * 0.75) * sz_m
+			if sp.distance_to(target.pos as Vector2) <= float(target.radius) + 32.0 * sz_m:
+				var aoe_b := float(mods.get("aoe", mods.get("aoe_bonus", 0.0)))
+				var boom_r := (84.0 + aoe_b * 0.75) * sz_m
 				slash_arcs.append({"pos": sp, "angle": 0.0, "arc": TAU, "radius": boom_r, "color": Color("ff7875"), "timer": 0.24, "max_timer": 0.24})
 				for e in enemies:
 					if (e.pos as Vector2).distance_to(sp) <= boom_r + float(e.radius):
@@ -1638,6 +1728,8 @@ func _step_summons(dt: float) -> void:
 
 		s["cd"] = float(s.cd) - dt
 		if float(s.cd) <= 0.0 and not target.is_empty():
+			if role == "kamikaze" or astyle == "kamikaze":
+				continue
 			var cd_val := float(s.attack_interval)
 			if aberration.tier() >= 2:
 				cd_val *= 0.85
@@ -1658,6 +1750,12 @@ func _step_summons(dt: float) -> void:
 			var on_att_s: Dictionary = s.get("on_attack_summon", {})
 			if not on_att_s.is_empty() and summons.size() < 24:
 				_spawn_summon_from_def(on_att_s, sp)
+
+			# 仅在明确插接了召唤普攻改写修饰时才替换造物原生攻击方式
+			var ov_proj: Dictionary = s.get("override_attack_proj", {})
+			if not ov_proj.is_empty():
+				_spawn_projectile_salvo(sp, fdir, ov_proj, ab_dmg, aberration.wobble_deg(), false, false, {}, fdir, 1)
+				continue
 
 			if astyle == "black_hole" or role == "gravity_totem":
 				var bh_r := (155.0 + float(mods.get("aoe_bonus", 0.0)) * 0.75) * sz_m
@@ -1788,10 +1886,10 @@ func _step_summons(dt: float) -> void:
 					"color": (s.color as Color).to_html(false),
 					"glow": bool(s.glow),
 					"light_radius": float(s.light_radius),
-					"pierce": int(mods.get("pierce_bonus", 0)) + (1 if role == "watcher" else 0),
-					"bounce": int(mods.get("bounce_bonus", 0)),
-					"homing": float(mods.get("homing_bonus", 0.0)) * aberration.homing_mul(),
-					"aoe": (58.0 if is_mortar else 0.0) + float(mods.get("aoe_bonus", 0.0)),
+					"pierce": int(mods.get("pierce", mods.get("pierce_bonus", 0))) + (1 if role == "watcher" else 0),
+					"bounce": int(mods.get("bounce", mods.get("bounce_bonus", 0))),
+					"homing": float(mods.get("homing", mods.get("homing_bonus", 0.0))) * aberration.homing_mul(),
+					"aoe": (58.0 if is_mortar else 0.0) + float(mods.get("aoe", mods.get("aoe_bonus", 0.0))),
 					"dot_dps": (6.0 if is_mortar else 0.0) + float(mods.get("dot_dps", 0.0)),
 					"corrupt": int(mods.get("corrupt", 0)) + int(pm.get("passive_corrupt", 0)),
 					"shred": int(mods.get("shred", 0)),
@@ -1799,7 +1897,7 @@ func _step_summons(dt: float) -> void:
 					"lifesteal": float(mods.get("lifesteal", 0.0)),
 					"coins_on_kill": int(mods.get("coins_on_kill", 0)),
 					"crit_chance": 0.06 + float(mods.get("crit_chance", 0.0)),
-					"crit_mult": 2.0,
+					"crit_mult": maxf(float(mods.get("crit_mult", 2.0)), 1.5),
 					"vs_exposed_mul": float(mods.get("vs_exposed_mul", 1.0)),
 					"execute_ratio": float(mods.get("execute_ratio", 0.0)),
 					"chain_lightning": int(mods.get("chain_lightning", 0)),
@@ -2032,16 +2130,18 @@ func _on_bullet_expired(b: Dictionary) -> void:
 
 
 func _spawn_split_ring(center: Vector2, src_b: Dictionary, count: int, skip_uid := -1, split_depth := 1) -> void:
-	if split_depth >= 3:
+	if split_depth >= 3 or _frame_proc_budget <= 0 or player_bullets.size() >= 280:
 		return
+	_frame_proc_budget -= 1
 	var n := clampi(count, 2, 6)
-	var col_hex := (src_b.color as Color).to_html(false)
+	var raw_col = src_b.get("color", Color("9cc4ff"))
+	var col_hex := (raw_col as Color).to_html(false) if raw_col is Color else str(raw_col)
 	var child_def := {
 		"style": str(src_b.get("style", "bullet")),
-		"damage": maxf(float(src_b.damage) * 0.55, 4.0),
-		"speed": maxf(float(src_b.speed) * 0.92, 420.0),
+		"damage": maxf(float(src_b.get("damage", 8.0)) * 0.55, 4.0),
+		"speed": maxf(float(src_b.get("speed", 480.0)) * 0.92, 420.0),
 		"range": 260.0,
-		"radius": maxf(float(src_b.radius) * 0.72, 4.0),
+		"radius": maxf(float(src_b.get("radius", 6.0)) * 0.72, 4.0),
 		"color": col_hex,
 		"glow": bool(src_b.get("glow", false)),
 		"light_radius": float(src_b.get("light_radius", 50.0)),
@@ -2119,12 +2219,18 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 
 	var depth := int(b.get("split_depth", 0))
 	var on_hit_p: Dictionary = b.get("on_hit_spawn", {})
-	if not on_hit_p.is_empty() and depth < 2:
+	if not on_hit_p.is_empty() and depth < 2 and _frame_proc_budget > 0:
+		_frame_proc_budget -= 1
 		_spawn_projectile_salvo(e.pos as Vector2, b.dir as Vector2, on_hit_p, 0.75, aberration.wobble_deg(), false, false, {}, b.dir as Vector2, depth + 1)
 	if is_crit:
 		var on_crit_p: Dictionary = b.get("on_crit_spawn", {})
-		if not on_crit_p.is_empty() and depth < 2:
+		if not on_crit_p.is_empty() and depth < 2 and _frame_proc_budget > 0:
+			_frame_proc_budget -= 1
 			_spawn_projectile_salvo(e.pos as Vector2, b.dir as Vector2, on_crit_p, 0.85, aberration.wobble_deg(), false, false, {}, b.dir as Vector2, depth + 1)
+		var on_crit_s: Dictionary = b.get("on_crit_summon", {})
+		if not on_crit_s.is_empty() and depth < 2 and summons.size() < 24 and _frame_proc_budget > 0:
+			_frame_proc_budget -= 1
+			_spawn_summon_from_def(on_crit_s, e.pos as Vector2)
 		var cl_cnt := int(pm.get("crit_lightning", 0))
 		if cl_cnt > 0:
 			_trigger_passive_lightning(e.pos as Vector2, cl_cnt, maxf(dmg * 0.45, 10.0), int(e.uid))
@@ -2151,7 +2257,8 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 	if bool(b.get("fire_pool", false)):
 		spawn_poison_pool(e.pos as Vector2, 50.0 * clampf(float(b.get("size_mul", 1.0)), 0.7, 1.8), maxi(int(round(dmg * 0.28)), 5), false, true, "fire")
 	var on_hit_s: Dictionary = b.get("on_hit_summon", {})
-	if not on_hit_s.is_empty() and depth < 2 and summons.size() < 24:
+	if not on_hit_s.is_empty() and depth < 2 and summons.size() < 24 and _frame_proc_budget > 0:
+		_frame_proc_budget -= 1
 		_spawn_summon_from_def(on_hit_s, e.pos as Vector2)
 	if killed:
 		var coins_bonus := int(b.get("coins_on_kill", 0)) + int(pm.get("on_kill_coins", 0))
@@ -2174,10 +2281,12 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 		if ok_haste > 0.0:
 			haste_timer = maxf(haste_timer, ok_haste)
 		var on_kill_p: Dictionary = b.get("on_kill_spawn", {})
-		if not on_kill_p.is_empty() and depth < 2:
+		if not on_kill_p.is_empty() and depth < 2 and _frame_proc_budget > 0:
+			_frame_proc_budget -= 1
 			_spawn_projectile_salvo(e.pos as Vector2, aim_dir, on_kill_p, 0.85, 0.0, false, false, {}, aim_dir, depth + 1)
 		var on_kill_s: Dictionary = b.get("on_kill_summon", {})
-		if not on_kill_s.is_empty() and depth < 2 and summons.size() < 24:
+		if not on_kill_s.is_empty() and depth < 2 and summons.size() < 24 and _frame_proc_budget > 0:
+			_frame_proc_budget -= 1
 			_spawn_summon_from_def(on_kill_s, e.pos as Vector2)
 
 
@@ -3125,8 +3234,15 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(bpos, Vector2(bw, 5.0)), Color(0.08, 0.08, 0.12, 0.88))
 		c.draw_rect(Rect2(bpos, Vector2(bw * ratio, 5.0)), Color("ff5566") if not bool(e.mutated_live) else Color("d475ff"))
 
-	# Summons (5 distinct procedural silhouettes)
+	# Umbilical electric tethers + Summons
 	for s in summons:
+		if bool(s.get("umbilical_tether", false)):
+			var sp_t := s.pos as Vector2
+			var mid_t := player_pos.lerp(sp_t, 0.5) + (sp_t - player_pos).rotated(PI * 0.5).normalized() * sin(sim_elapsed * 22.0 + float(s.uid)) * 9.0
+			c.draw_line(player_pos, mid_t, Color(1.0, 0.38, 0.45, 0.80), 3.0)
+			c.draw_line(mid_t, sp_t, Color(1.0, 0.38, 0.45, 0.80), 3.0)
+			c.draw_line(player_pos, mid_t, Color(0.75, 0.92, 1.0, 0.85), 1.2)
+			c.draw_line(mid_t, sp_t, Color(0.75, 0.92, 1.0, 0.85), 1.2)
 		_draw_summon_shape(c, s)
 
 	# Player bullets with Magicraft style visuals (orbit / black_hole / blade / lasers / lightning)
@@ -3384,7 +3500,7 @@ func _build_hud() -> void:
 	passive_rail.columns = 2
 	passive_rail.add_theme_constant_override("h_separation", 4)
 	passive_rail.add_theme_constant_override("v_separation", 4)
-	passive_rail.position = Vector2(1196, 108)
+	passive_rail.position = Vector2(1196, 136 if sandbox_mode else 108)
 	passive_rail.custom_minimum_size = Vector2(72, 0)
 	passive_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(passive_rail)
@@ -3425,16 +3541,16 @@ func _build_hud() -> void:
 	hud_root.add_child(berserk_banner)
 
 	status_toast = Kit.label("", 18, Color("d475ff"))
-	status_toast.position = Vector2(368, 108 if sandbox_mode else 78)
-	status_toast.custom_minimum_size = Vector2(560, 28)
+	status_toast.position = Vector2(368, 138 if sandbox_mode else 78)
+	status_toast.custom_minimum_size = Vector2(550, 28)
 	status_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_toast.visible = false
 	hud_root.add_child(status_toast)
 
 	if sandbox_mode:
 		sandbox_dps_panel = Kit.card(false, "blue")
-		sandbox_dps_panel.position = Vector2(944, 100)
-		sandbox_dps_panel.custom_minimum_size = Vector2(246, 44)
+		sandbox_dps_panel.position = Vector2(928, 136)
+		sandbox_dps_panel.custom_minimum_size = Vector2(260, 38)
 		sandbox_dps_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sandbox_dps_lbl = Kit.label("秒伤 0 | 峰值 0 | 总伤 0", 13, Color("a8e6ff"))
 		sandbox_dps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3495,8 +3611,9 @@ func _build_hud() -> void:
 
 	if sandbox_mode:
 		sandbox_bar = Kit.card(true, "orange")
-		sandbox_bar.position = Vector2(390, 10)
-		sandbox_bar.custom_minimum_size = Vector2(876, 86)
+		sandbox_bar.position = Vector2(400, 10)
+		sandbox_bar.custom_minimum_size = Vector2(864, 0)
+		sandbox_bar.size = Vector2(864, 0)
 		_build_sandbox_bar()
 		add_child(sandbox_bar)
 
@@ -3619,6 +3736,7 @@ func _rebuild_slot_strip() -> void:
 	var cap := flow.chain_slot_cap()
 	var mid := cap / 2
 	var is_dual := str(w.get("apparatus_type", "")) == "prism_box"
+	var slot_stats: Dictionary = compiled.get("slot_compiled_stats", {})
 	for idx in cap:
 		if is_dual and idx == mid:
 			var sep := Kit.label_fit("镜", 12, Color("a8d8ff"))
@@ -3627,10 +3745,13 @@ func _rebuild_slot_strip() -> void:
 		var uid := str(flow.chain[idx]) if idx < flow.chain.size() else ""
 		var sw: Control
 		if uid != "":
-			sw = Kit.link_swatch(flow.db.link(flow._link_id(uid)), 20)
+			var ld := flow.db.link(flow._link_id(uid))
+			sw = Kit.link_swatch(ld, 20)
+			sw.mouse_filter = Control.MOUSE_FILTER_PASS
+			sw.tooltip_text = GlossaryScript.link_tooltip(ld, flow.db, {}, slot_stats.get(str(idx), {}), flow.link_star(uid))
 		else:
 			sw = Kit.empty_slot_swatch(20)
-		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_strip_row.add_child(sw)
 	if flow.carried_weapons.size() > 1:
 		var q_lbl := Kit.label_fit("1-%d/Q切" % flow.carried_weapons.size(), 11, Color("a8d8ff"))
@@ -3644,7 +3765,12 @@ func _rebuild_weapon_dock() -> void:
 	var sig := "%s|%d|%d|" % [flow.weapon_id, flow.active_weapon_index, flow.carried_weapons.size()]
 	for cw in flow.carried_weapons:
 		var cwd: Dictionary = cw
-		sig += "%s:%s;" % [str(cwd.get("id", "")), ",".join(cwd.get("chain", []))]
+		var wid_s := str(cwd.get("id", ""))
+		var star_sig := ""
+		for u in (cwd.get("chain", []) as Array):
+			var us := str(u)
+			star_sig += "%s@%d," % [us, flow.link_star(us) if us != "" else 0]
+		sig += "%s#%d:%s;" % [wid_s, flow.weapon_forge_bonus_lvl_for(wid_s), star_sig]
 	sig += "F" if aberration.fallen_god else "N"
 	if sig == _weapon_dock_sig:
 		return
@@ -3654,7 +3780,7 @@ func _rebuild_weapon_dock() -> void:
 		ch.queue_free()
 	if flow.carried_weapons.is_empty():
 		return
-	var cap_hdr := Kit.label_fit("随身载匣 (%d/%d · 按1-5快切)" % [flow.carried_weapons.size(), RunFlow.MAX_CARRIED_WEAPONS], 11, Color("b7ad9e"))
+	var cap_hdr := Kit.label_fit("随身载匣 (%d/%d · 1-5切 · 槽可跨拖)" % [flow.carried_weapons.size(), RunFlow.MAX_CARRIED_WEAPONS], 11, Color("b7ad9e"))
 	cap_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weapon_dock.add_child(cap_hdr)
 	for widx in flow.carried_weapons.size():
@@ -3668,7 +3794,7 @@ func _rebuild_weapon_dock() -> void:
 		var card := Kit.card(is_act, "orange" if is_act else rarity)
 		card.custom_minimum_size = Vector2(180, 0)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
-		card.tooltip_text = GlossaryScript.weapon_tooltip(w_def, flow.db, flow.bonus_damage_for(wid), flow.bonus_slots_for(wid)) + "\n\n【操作】点击或按数字键 %d 切换至此载匣。" % (widx + 1)
+		card.tooltip_text = GlossaryScript.weapon_tooltip(w_def, flow.db, flow.weapon_forge_bonus_lvl_for(wid), flow.bonus_slots_for(wid)) + "\n\n【操作】点击或按数字键 %d 切换；下方术式格可直接跨载匣拖拽换位。" % (widx + 1)
 		var st := card.get_theme_stylebox("panel") as StyleBoxFlat
 		if st != null:
 			st.content_margin_left = 5
@@ -3705,6 +3831,15 @@ func _rebuild_weapon_dock() -> void:
 
 		var c_arr: Array = cw.get("chain", []) as Array
 		var w_cap := clampi(int(w_def.get("link_slots", 4)) + (0 if bool(w_def.get("slot_locked", false)) else flow.bonus_slots_for(wid)), 4, 10)
+		var w_slot_stats: Dictionary = compiled.get("slot_compiled_stats", {}) if is_act else SpellCompiler.compile(
+			w_def,
+			flow.weapon_chain_slot_defs(widx),
+			flow.equipped_passive_defs(),
+			flow.bonus_damage(),
+			flow.db.fusions,
+			aberration.fallen_god,
+			{"weapon_forge_bonus_lvl": flow.weapon_forge_bonus_lvl_for(wid)}
+		).get("slot_compiled_stats", {})
 		var grid := GridContainer.new()
 		grid.columns = 5
 		grid.add_theme_constant_override("h_separation", 3)
@@ -3712,19 +3847,59 @@ func _rebuild_weapon_dock() -> void:
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for sidx in w_cap:
 			var uid := str(c_arr[sidx]) if sidx < c_arr.size() else ""
+			var tile := DockSlotTile.new()
+			tile.w_idx = widx
+			tile.slot_idx = sidx
+			tile.uid = uid
+			tile.locked = aberration.fallen_god
+			tile.drop_cb = Callable(self, "_handle_dock_drop")
+			tile.mouse_filter = Control.MOUSE_FILTER_STOP
+			tile.custom_minimum_size = Vector2(20, 20)
+			var t_st := StyleBoxFlat.new()
+			t_st.bg_color = Color("161c28")
+			t_st.set_corner_radius_all(3)
+			t_st.set_border_width_all(1)
+			t_st.border_color = Color("3a4358")
+			t_st.set_content_margin_all(1)
 			var sw: Control
 			if uid != "":
 				var l_def := flow.db.link(flow._link_id(uid))
+				var l_star := flow.link_star(uid)
+				tile.item_def = l_def
+				tile.star = l_star
+				t_st.border_color = Kit.rarity_color(str(l_def.get("rarity", "white")))
+				tile.tooltip_text = GlossaryScript.link_tooltip(l_def, flow.db, {}, w_slot_stats.get(str(sidx), {}), l_star) + "\n\n【跨载匣操作】左键按住可拖至任意载匣的任意槽位。"
 				sw = Kit.link_swatch(l_def, 16)
-				sw.mouse_filter = Control.MOUSE_FILTER_PASS
-				sw.tooltip_text = GlossaryScript.link_tooltip(l_def, flow.db)
+				sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			else:
+				tile.tooltip_text = "空槽 %d：可将其他载匣中的术式直接拖入此格。" % (sidx + 1)
 				sw = Kit.empty_slot_swatch(16)
 				sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			grid.add_child(sw)
+			tile.add_theme_stylebox_override("panel", t_st)
+			tile.add_child(sw)
+			grid.add_child(tile)
 		col.add_child(grid)
 		card.add_child(col)
 		weapon_dock.add_child(card)
+
+
+func _handle_dock_drop(dst_w: int, dst_slot: int, data: Dictionary) -> void:
+	if flow == null or aberration.fallen_god:
+		return
+	var kind := str(data.get("kind", ""))
+	var changed := false
+	if kind == "dock_slot":
+		changed = flow.move_or_swap_link_between_weapons(int(data.get("w_idx", -1)), int(data.get("slot_idx", -1)), dst_w, dst_slot)
+	elif kind == "bag_link":
+		var uid := str(data.get("uid", ""))
+		if uid != "":
+			if dst_w != flow.active_weapon_index:
+				flow.switch_weapon_slot(dst_w)
+			flow.place_link_in_slot(uid, dst_slot)
+			changed = true
+	if changed:
+		_recompile_live_loadout()
+		_show_toast("已调整载匣术式编排", Color("a8d8ff"))
 
 
 func _rebuild_passive_rail() -> void:
@@ -3787,7 +3962,7 @@ func _refresh_reward_modal() -> void:
 	var mode := flow.phase
 	if mode == "reward_link":
 		title = "战利品箱 · 选择 1 个槽内术式"
-		sub = "装入对应载匣即可立即生效，或存入无限背包按 Tab 随时重构"
+		sub = "装入对应载匣即可立即生效，或存入背包（上限 %d 格）按 Tab 随时重构" % RunFlow.MAX_BAG_LINKS
 		choices = flow.link_choices
 	elif mode == "reward_passive":
 		title = "战利品箱 · 选择 1 件遗物被动"
@@ -3795,7 +3970,7 @@ func _refresh_reward_modal() -> void:
 		choices = flow.passive_choices
 	elif mode == "reward_weapon":
 		title = "发现新秘仪载匣 · 选择装备或跳过"
-		sub = "若未满 %d 把将自动收入左侧武器位（按 1-5 或 Q 快切）；自带初始低阶术式" % RunFlow.MAX_CARRIED_WEAPONS
+		sub = "若未满 %d 把将自动收入左侧武器位（按 1-5 或 Q 快切）；新载匣为空槽，可用背包术式装配" % RunFlow.MAX_CARRIED_WEAPONS
 		choices = flow.weapon_choices
 
 	var head := Kit.row(10)
@@ -3804,15 +3979,16 @@ func _refresh_reward_modal() -> void:
 	t_col.add_child(Kit.label(title, 22, Color("f0e2c4")))
 	t_col.add_child(Kit.label(sub, 14, Color("b7ad9e")))
 	head.add_child(t_col)
-	if mode == "reward_link" or mode == "reward_passive":
+	if mode in ["reward_link", "reward_passive", "reward_weapon"]:
 		var rr_left := flow.reward_rerolls_left
 		var rr_max := flow.max_reward_rerolls()
 		var rr_cost := flow.reward_reroll_cost()
-		var rr_txt := "刷新三选一（%d 铜币 · 剩 %d/%d 次）" % [rr_cost, rr_left, rr_max] if rr_left > 0 else "刷新已用完（上限 %d 次）" % rr_max
+		var rr_txt := ("刷新候选（%d 铜币 · 剩 %d/%d 次）" % [rr_cost, rr_left, rr_max]) if rr_left > 0 else ("刷新已用完（上限 %d 次）" % rr_max)
 		var rr_btn := Kit.button(rr_txt, 34)
 		rr_btn.disabled = not flow.can_reroll_reward()
 		rr_btn.pressed.connect(func():
-			if flow.reroll_current_reward():
+			var res := flow.reroll_current_reward()
+			if bool(res.get("ok", false)):
 				Kit.play_sfx("reward")
 				_refresh_reward_modal()
 		)
@@ -3853,8 +4029,11 @@ func _refresh_reward_modal() -> void:
 		var c_kind := "link" if mode == "reward_link" else ("passive" if mode == "reward_passive" else "weapon")
 		badge_r.add_child(GlossaryScript.category_badge(c_kind, it))
 		badge_r.add_child(Kit.badge(Kit.rarity_name(rarity), Kit.rarity_color(rarity)))
+		var it_star := clampi(int(it.get("star", 1)), 1, 3)
+		if mode == "reward_link" and it_star > 1:
+			badge_r.add_child(Kit.badge("%d★%s" % [it_star, flow.star_suffix(it_star)], Color("ffd369")))
 		nm_col.add_child(badge_r)
-		nm_col.add_child(Kit.label(str(it.get("name", "")), 17, Kit.rarity_color(rarity)))
+		nm_col.add_child(Kit.label(str(it.get("name", "")) + (flow.star_suffix(it_star) if mode == "reward_link" else ""), 17, Kit.rarity_color(rarity)))
 		c_head.add_child(nm_col)
 		c_col.add_child(c_head)
 
@@ -3869,7 +4048,12 @@ func _refresh_reward_modal() -> void:
 			c_col.add_child(Kit.label(str(it.get("effect_text", "")), 14, Color("f3ecdf")))
 			c_col.add_child(GlossaryScript.item_tags_row(it, db))
 		else:
-			c_col.add_child(Kit.label("%d 槽 · 伤 %d · 间隔 %s" % [int(it.get("link_slots", 4)), int(it.get("base_damage", 10)), Kit.seconds(float(it.get("attack_interval", 0.9)))], 13, Color("e6c98a")))
+			c_col.add_child(Kit.label("%d 槽 · 弹+%d · 召+%d · 间隔 %s" % [
+				int(it.get("link_slots", 4)),
+				int(it.get("extra_projectiles", 0)),
+				int(it.get("extra_summons", 0)),
+				Kit.seconds(float(it.get("attack_interval", 0.9))),
+			], 13, Color("e6c98a")))
 			c_col.add_child(GlossaryScript.weapon_trait_pills(it, db))
 
 		c_col.add_child(Kit.label(str(it.get("flavor", "")), 12, Color("b7ad9e")))
@@ -4177,14 +4361,14 @@ func _build_pause_overlay() -> void:
 func _build_sandbox_bar() -> void:
 	for ch in sandbox_bar.get_children():
 		ch.free()
-	var col := Kit.column(5)
-	var row1 := Kit.row(6)
+	var col := Kit.column(4)
+	var row1 := Kit.row(5)
 	row1.add_child(Kit.badge("自由试射靶场", Color("f2d08b")))
-	var b_arsenal := Kit.button("自由军械库 (B)", 28)
+	var b_arsenal := Kit.button("自由军械库 (B)", 26)
 	b_arsenal.add_theme_color_override("font_color", Color("ffd369"))
 	b_arsenal.pressed.connect(_toggle_sandbox_builder)
 	row1.add_child(b_arsenal)
-	var b_tab := Kit.button("调配连携槽 (Tab)", 28)
+	var b_tab := Kit.button("调配连携槽 (Tab)", 26)
 	b_tab.pressed.connect(_toggle_loadout_drawer)
 	row1.add_child(b_tab)
 	for entry in [
@@ -4194,37 +4378,46 @@ func _build_sandbox_bar() -> void:
 		["标本箱", "weapon_living_specimen_box"],
 		["棱镜盒", "weapon_biphase_prism"],
 	]:
-		var btn := Kit.button(str(entry[0]), 28)
+		var btn := Kit.button(str(entry[0]), 26)
 		btn.pressed.connect(_sandbox_switch_apparatus.bind(str(entry[1])))
 		row1.add_child(btn)
-	var exit_btn := Kit.button("回旧屋", 28)
+	var exit_btn := Kit.button("回旧屋", 26)
 	exit_btn.pressed.connect(func(): retreat_home.emit())
 	row1.add_child(exit_btn)
 	col.add_child(row1)
 
-	var row2 := Kit.row(6)
-	var b_ab25 := Kit.button("+25%畸变", 28)
+	var row2 := Kit.row(5)
+	var b_ab25 := Kit.button("+25%畸变", 26)
 	b_ab25.pressed.connect(func(): _sandbox_set_ab(25.0, false))
-	var b_ab100 := Kit.button("100%狂战", 28)
+	var b_ab100 := Kit.button("100%狂战", 26)
 	b_ab100.pressed.connect(func(): _sandbox_set_ab(100.0, true))
-	var b_ab0 := Kit.button("清零畸变", 28)
+	var b_ab0 := Kit.button("清零畸变", 26)
 	b_ab0.pressed.connect(func(): _sandbox_set_ab(0.0, true))
-	var b_spawn := Kit.button("标准4怪群", 28)
-	b_spawn.pressed.connect(func(): _sandbox_respawn_targets("group"))
-	var b_elite := Kit.button("高甲精英靶", 28)
-	b_elite.pressed.connect(func(): _sandbox_respawn_targets("elite"))
-	var b_dummy := Kit.button("10万血木桩", 28)
-	b_dummy.pressed.connect(func(): _sandbox_respawn_targets("dummy"))
-	var b_reset_dps := Kit.button("重置DPS", 28)
+	var b_reset_dps := Kit.button("重置DPS", 26)
 	b_reset_dps.pressed.connect(func():
 		_sandbox_dmg_events.clear()
 		_sandbox_total_dmg = 0.0
 		_sandbox_peak_hit = 0.0
 		_sync_visuals()
 	)
-	for b in [b_ab25, b_ab100, b_ab0, b_spawn, b_elite, b_dummy, b_reset_dps]:
+	for b in [b_ab25, b_ab100, b_ab0, b_reset_dps]:
 		row2.add_child(b)
 	col.add_child(row2)
+
+	var row3 := Kit.row(5)
+	var b_spawn := Kit.button("标准4怪群", 26)
+	b_spawn.pressed.connect(func(): _sandbox_respawn_targets("group"))
+	var b_elite := Kit.button("高甲精英靶", 26)
+	b_elite.pressed.connect(func(): _sandbox_respawn_targets("elite"))
+	var b_boss2 := Kit.button("F2长桌主", 26)
+	b_boss2.pressed.connect(func(): _sandbox_respawn_targets("boss_f2"))
+	var b_boss3 := Kit.button("F3最终Boss", 26)
+	b_boss3.pressed.connect(func(): _sandbox_respawn_targets("boss_f3"))
+	var b_dummy := Kit.button("10万血木桩", 26)
+	b_dummy.pressed.connect(func(): _sandbox_respawn_targets("dummy"))
+	for b in [b_spawn, b_elite, b_boss2, b_boss3, b_dummy]:
+		row3.add_child(b)
+	col.add_child(row3)
 	sandbox_bar.add_child(col)
 
 
@@ -4334,6 +4527,16 @@ func _sandbox_respawn_targets(mode := "group") -> void:
 		dum["immortal_dummy"] = true
 		dum["radius"] = 24.0
 		_show_toast("已放置 10万血不死木桩（可长期测算稳定 5s DPS）", Color("a8e6ff"))
+	elif mode == "boss_f2":
+		var ed_b2 := flow.db.enemy("boss_long_table_master")
+		if not ed_b2.is_empty():
+			_spawn_enemy_unit(ed_b2, Vector2(860.0, 385.0), false)
+			_show_toast("已刷新第 2 层层主：长桌尽头的主人", Color("ff9c42"))
+	elif mode == "boss_f3":
+		var ed_b3 := flow.db.enemy("boss_seated_below")
+		if not ed_b3.is_empty():
+			_spawn_enemy_unit(ed_b3, Vector2(860.0, 385.0), false)
+			_show_toast("已刷新第 3 层终极 Boss：坐在底下的那位（高甲 44 / 14500 血）", Color("ff4f5e"))
 	elif mode == "elite":
 		var e_ids := ["enemy_pantry_thing", "enemy_side_aisle"]
 		for idx in e_ids.size():

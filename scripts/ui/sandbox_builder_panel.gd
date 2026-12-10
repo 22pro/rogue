@@ -11,6 +11,7 @@ var flow: RunFlow
 var active_tab := "link" # "weapon" | "link" | "passive"
 var rarity_filter := "all"
 var sub_filter := "all"
+var pick_star := 1
 var status_line := ""
 
 
@@ -113,7 +114,10 @@ func _rebuild() -> void:
 	add_child(tab_row)
 
 	if active_tab == "link":
-		var srow := Kit.row(6)
+		var srow := HFlowContainer.new()
+		srow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		srow.add_theme_constant_override("h_separation", 5)
+		srow.add_theme_constant_override("v_separation", 4)
 		srow.add_child(Kit.label("术式分类：", 13, Color("b7ad9e")))
 		for sk in [["all", "全部"], ["projectile", "投射"], ["summon", "召唤"], ["modifier", "修饰"], ["trigger", "触发"]]:
 			var sk_id := str(sk[0])
@@ -124,6 +128,32 @@ func _rebuild() -> void:
 				call_deferred("_rebuild")
 			)
 			srow.add_child(sb)
+		srow.add_child(Kit.label(" · 放入星级：", 13, Color("ffd369")))
+		for st_lvl in [1, 2, 3]:
+			var st_lbl := "%d★%s" % [st_lvl, flow.star_suffix(st_lvl)]
+			var st_b := Kit.button(st_lbl, 26)
+			st_b.disabled = (pick_star == st_lvl)
+			st_b.pressed.connect(func():
+				pick_star = st_lvl
+				call_deferred("_rebuild")
+			)
+			srow.add_child(st_b)
+		var boost_all := Kit.button("当前载匣全设此星", 26)
+		boost_all.pressed.connect(func():
+			var cnt := 0
+			for raw_u in flow.chain:
+				var u := str(raw_u)
+				if u != "":
+					for oi in flow.owned_links.size():
+						if str(flow.owned_links[oi].get("uid", "")) == u:
+							flow.owned_links[oi]["star"] = pick_star
+							cnt += 1
+							break
+			status_line = "已将当前载匣内 %d 枚术式全部设为 %d★%s！" % [cnt, pick_star, flow.star_suffix(pick_star)]
+			changed.emit()
+			call_deferred("_rebuild")
+		)
+		srow.add_child(boost_all)
 		add_child(srow)
 	elif active_tab == "weapon":
 		var wrow := Kit.row(6)
@@ -206,7 +236,7 @@ func _item_card(item: Dictionary, db: Content) -> Control:
 	var sub := ""
 	if active_tab == "weapon":
 		var aname := str(GlossaryScript.APPARATUS_INFO.get(str(item.get("apparatus_type", "")), {}).get("name", "载匣"))
-		sub = "%s·%d槽·伤%d" % [aname.substr(0, 3), int(item.get("link_slots", 4)), int(item.get("base_damage", 0))]
+		sub = "%s·%d槽·弹+%d·召+%d" % [aname.substr(0, 3), int(item.get("link_slots", 4)), int(item.get("extra_projectiles", 0)), int(item.get("extra_summons", 0))]
 	elif active_tab == "link":
 		sub = str(item.get("action_text", item.get("effect_text", "")))
 	else:
@@ -251,12 +281,12 @@ func _on_pick_item(item: Dictionary) -> void:
 			flow.equip_new_weapon(iid, true)
 			status_line = "已替换当前武器位为：%s" % str(item.get("name", ""))
 	elif active_tab == "link":
-		var uid := flow._add_link(iid)
+		var uid := flow._add_link(iid, pick_star)
 		if flow.equipped_link_count() < flow.chain_slot_cap():
 			flow.equip_link(uid)
-			status_line = "已装入【%s】至当前载匣空槽。" % str(item.get("name", ""))
+			status_line = "已装入【%s%s】(%d★) 至当前载匣空槽。" % [str(item.get("name", "")), flow.star_suffix(pick_star), pick_star]
 		else:
-			status_line = "当前载匣槽已满，【%s】已放入背包（按 Tab 可拖拽调整）。" % str(item.get("name", ""))
+			status_line = "当前载匣槽已满，【%s%s】已放入背包（按 Tab 可拖拽调整）。" % [str(item.get("name", "")), flow.star_suffix(pick_star)]
 	else:
 		var found_uid := ""
 		for uid in flow.equipped_passives:
@@ -264,7 +294,7 @@ func _on_pick_item(item: Dictionary) -> void:
 				found_uid = str(uid)
 				break
 		if found_uid != "":
-			flow.toggle_passive(found_uid)
+			flow._remove_passive(found_uid)
 			status_line = "已卸除测试遗物：%s" % str(item.get("name", ""))
 		else:
 			var puid := flow._add_passive(iid)
@@ -292,9 +322,9 @@ func _apply_preset(preset_id: String) -> void:
 			status_line = "已加载【弯曲追踪激光】流派：左键试射观察多段追踪弯曲射线与连锁雷弧！"
 		"mirror_summon":
 			setups = [
-				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_phase_mirror", "link_parasite_tick", "link_mirror_anchor"]},
+				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_crimson_pact_heart", "link_phase_mirror", "link_parasite_tick"]},
 			]
-			status_line = "已加载【双相神镜召唤链】流派：双触须继承雷弧，神镜触发甲虫与重力碑！"
+			status_line = "已加载【血脉脐带神镜召唤链】流派：静止突刺触手连出导电血线，神镜再触发甲虫！"
 		"blackhole_storm":
 			setups = [
 				{"wid": "weapon_biphase_prism", "links": ["link_astral_ink_codex", "link_thunder_bell_clapper", "link_void_conduit", "link_black_coral_spore", "link_burnt_page", "link_mirror_shard", "link_empty_vial", "link_amber_bell"]},
@@ -302,13 +332,13 @@ func _apply_preset(preset_id: String) -> void:
 			status_line = "已加载【深渊黑洞雷毒雨】流派：正反双向散射黑洞 + 裂变追踪 + 蛾子魂灵！"
 		_:
 			setups = [
-				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_needle", "link_damp_detonator"]},
+				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_spike", "link_damp_detonator"]},
 				{"wid": "weapon_kerosene_lamp", "links": ["link_thunder_bell_clapper", "link_burnt_page", "link_boiling_bile", "link_copper_pipe"]},
 				{"wid": "weapon_brass_gramophone", "links": ["link_guild_coin_die", "link_ash_shard", "link_outer_corrupt_eye", "link_astral_ink_codex"]},
-				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_unspoken_loop", "link_thorn_wire", "link_nameless_sigil"]},
+				{"wid": "weapon_living_specimen_box", "links": ["link_thunder_bell_clapper", "link_dark_tide_core", "link_grafted_barrel", "link_abyss_ink_bottle", "link_crimson_pact_heart"]},
 				{"wid": "weapon_biphase_prism", "links": ["link_abyss_ink_bottle", "link_black_coral_spore", "link_phase_mirror", "link_elder_corrupt_seal", "link_flesh_wax", "link_mirror_anchor", "link_amber_bell", "link_parasite_tick"]},
 			]
-			status_line = "已加载 5 把满编载匣预设！关闭军械库后直接按 1–5 测试五种武器流派与十种造物。"
+			status_line = "已加载 5 把满编载匣预设！含拟态复写/嫁接枪管/血脉脐带，按 1–5 快切实测。"
 
 	for idx in setups.size():
 		var sp: Dictionary = setups[idx]

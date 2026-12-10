@@ -51,7 +51,7 @@ func _rebuild() -> void:
 		call_deferred("_rebuild")
 	)
 	head.add_child(toggle_btn)
-	if flow.room_type in ["rest", "shop"] or (flow.room_type == "reward" and flow.reward_room_mode in ["", "done"]):
+	if flow.room_type in ["rest", "shop", "forge"] or (flow.room_type == "reward" and flow.reward_room_mode in ["", "done"]):
 		var quick_leave := Kit.button("离场前进 →", 36)
 		quick_leave.custom_minimum_size = Vector2(130, 36)
 		quick_leave.pressed.connect(func(): leave.emit())
@@ -76,6 +76,8 @@ func _rebuild() -> void:
 			_build_reward(box)
 		"shop":
 			_build_shop(box)
+		"forge":
+			_build_forge(box)
 		_:
 			box.add_child(_leave_button("继续前进"))
 
@@ -100,9 +102,9 @@ func _build_rest(box: VBoxContainer) -> void:
 
 	var c2 := Kit.card(false, "blue")
 	var b2 := Kit.column(8)
-	b2.add_child(Kit.label("擦拭校枪", 20))
-	b2.add_child(Kit.label("为当前武器永久附加 +2 基础伤害（本局有效）。", 14, Color("d9d0c2")))
-	var btn2 := Kit.button("磨利校枪", 40)
+	b2.add_child(Kit.label("校调机括", 20))
+	b2.add_child(Kit.label("为当前载匣永久附加 攻击冷却 -8% · 暴击 +4%（本局有效）。", 14, Color("d9d0c2")))
+	var btn2 := Kit.button("校调机括", 40)
 	btn2.disabled = flow.rest_used
 	btn2.pressed.connect(func():
 		status_msg = flow.rest_forge_weapon()
@@ -238,20 +240,23 @@ func _reward_drop_card(index: int, entry: Dictionary) -> Control:
 			head.add_child(Kit.passive_swatch(item, 44))
 		var t_col := Kit.column(3)
 		t_col.add_child(GlossaryScript.category_badge(kind, item))
-		t_col.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))], 19, Kit.rarity_color(rarity)))
+		var drop_star := clampi(int(item.get("star", 1)), 1, 3)
+		var drop_sfx := flow.star_suffix(drop_star) if kind == "link" else ""
+		t_col.add_child(Kit.label("[%s] %s%s" % [Kit.rarity_name(rarity), str(item.get("name", "")), drop_sfx], 19, Kit.rarity_color(rarity)))
 		head.add_child(t_col)
 		col.add_child(head)
 		if kind == "weapon":
 			panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
 		elif kind == "link":
-			panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db())
+			panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, drop_star)
 		else:
 			panel.tooltip_text = GlossaryScript.passive_tooltip(item)
 
 		if kind == "weapon":
-			col.add_child(Kit.label("%d 槽 · 伤 %d · 间隔 %s · 暴 %s" % [
+			col.add_child(Kit.label("%d 槽 · 弹+%d · 召+%d · 间隔 %s · 暴 %s" % [
 				int(item.get("link_slots", 4)),
-				int(item.get("base_damage", 0)),
+				int(item.get("extra_projectiles", 0)),
+				int(item.get("extra_summons", 0)),
 				Kit.seconds(float(item.get("attack_interval", 1.0))),
 				Kit.percent(float(item.get("crit_chance", 0.0))),
 			], 14, Color("f3ecdf")))
@@ -340,8 +345,8 @@ func _build_legacy_flesh_altar_reward(box: VBoxContainer) -> void:
 
 func _build_shop(box: VBoxContainer) -> void:
 	var bar := Kit.row(10)
-	bar.add_child(Kit.label("货架按类别分区陈列（悬停任意商品查看完整属性与词条；仅使用旧铜币交易）。", 15, Color("d9d0c2")))
-	var ref_btn := Kit.button("刷新全部货架（%d 旧铜币）" % flow.shop_refresh_cost, 36)
+	bar.add_child(Kit.label("各类别分区陈列于单页（悬停商品看完整词条 · 已取消典当，多余术式请前往血肉熔炉重铸）。", 14, Color("d9d0c2")))
+	var ref_btn := Kit.button("刷新全部货架（%d 旧铜币）" % flow.shop_refresh_cost, 32)
 	ref_btn.disabled = flow.coins < flow.shop_refresh_cost
 	ref_btn.pressed.connect(func():
 		status_msg = flow.shop_refresh()
@@ -362,29 +367,37 @@ func _build_shop(box: VBoxContainer) -> void:
 			k = "potion"
 		(buckets[k] as Array).append(index)
 
-	var shelf_specs := [
-		{"key": "weapon", "title": "【武器载匣区】", "color": Color("ffd369")},
-		{"key": "link", "title": "【槽内术式区】", "color": Color("9cc4ff")},
-		{"key": "passive", "title": "【常驻遗物区】", "color": Color("d475ff")},
-		{"key": "potion", "title": "【战地补给区】", "color": Color("68cc7d")},
-	]
-	for spec in shelf_specs:
-		var idx_list: Array = buckets.get(str(spec.key), [])
-		if idx_list.is_empty():
-			continue
-		box.add_child(Kit.label(str(spec.title), 16, spec.color as Color))
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 10)
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for s_idx in idx_list:
-			grid.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
-		box.add_child(grid)
+	# 1280×720 单页无滚动：三列分区展示（左：武器+药水；中：术式；右：遗物）
+	var cols_row := Kit.row(12)
+	cols_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	box.add_child(Kit.label("典当行囊物件（按半价换回旧铜币）", 17, Color("f0e2c4")))
-	box.add_child(_inventory_salvage(false))
-	box.add_child(_leave_button("离开商店 · 继续前进"))
+	var col_left := Kit.column(6)
+	col_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not (buckets["weapon"] as Array).is_empty():
+		col_left.add_child(Kit.label("【武器载匣区】", 15, Color("ffd369")))
+		for s_idx in buckets["weapon"]:
+			col_left.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
+	if not (buckets["potion"] as Array).is_empty():
+		col_left.add_child(Kit.label("【战地补给区】", 15, Color("68cc7d")))
+		for s_idx in buckets["potion"]:
+			col_left.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
+	cols_row.add_child(col_left)
+
+	var col_mid := Kit.column(6)
+	col_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_mid.add_child(Kit.label("【槽内术式区】", 15, Color("9cc4ff")))
+	for s_idx in buckets["link"]:
+		col_mid.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
+	cols_row.add_child(col_mid)
+
+	var col_right := Kit.column(6)
+	col_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_right.add_child(Kit.label("【常驻遗物区】", 15, Color("d475ff")))
+	for s_idx in buckets["passive"]:
+		col_right.add_child(_shop_card(int(s_idx), flow.shop_items[int(s_idx)]))
+	cols_row.add_child(col_right)
+
+	box.add_child(cols_row)
 
 
 func _shop_card(index: int, entry: Dictionary) -> Control:
@@ -393,40 +406,56 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 	var rarity := str(item.get("rarity", "white"))
 	var price := int(entry.get("price", 0))
 	var sold := bool(entry.get("sold", false))
+	var l_star := clampi(int(item.get("star", 1)), 1, 3)
 	var panel := Kit.card(false, "" if sold else rarity)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var st := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if st != null:
+		st.set_content_margin_all(8)
 	if kind == "weapon":
 		panel.tooltip_text = GlossaryScript.weapon_tooltip(item, Kit.db())
 	elif kind == "link":
-		panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db())
+		panel.tooltip_text = GlossaryScript.link_tooltip(item, Kit.db(), {}, {}, l_star)
 	elif kind == "passive":
 		panel.tooltip_text = GlossaryScript.passive_tooltip(item)
 	else:
 		panel.tooltip_text = str(item.get("effect_text", "战地补给"))
-	var body := Kit.column(5)
+	var body := Kit.column(4)
 	var top := Kit.row(8)
 	if kind == "weapon":
-		top.add_child(Kit.weapon_icon(item, 42))
+		top.add_child(Kit.weapon_icon(item, 38))
 	elif kind == "link":
-		top.add_child(Kit.link_swatch(item, 40))
+		top.add_child(Kit.link_swatch(item, 36))
 	elif kind == "passive":
-		top.add_child(Kit.passive_swatch(item, 40))
+		top.add_child(Kit.passive_swatch(item, 36))
 	else:
 		top.add_child(Kit.badge("药剂", Color("68cc7d")))
 	var t_col := Kit.column(2)
-	t_col.add_child(GlossaryScript.category_badge(kind, item))
-	t_col.add_child(Kit.label("[%s] %s" % [Kit.rarity_name(rarity), str(item.get("name", ""))], 15, Kit.rarity_color(rarity)))
+	var tag_r := Kit.row(4)
+	tag_r.add_child(GlossaryScript.category_badge(kind, item))
+	if kind == "link" and l_star > 1:
+		tag_r.add_child(Kit.badge("%d★%s" % [l_star, flow.star_suffix(l_star)], Color("ffd369")))
+	t_col.add_child(tag_r)
+	var star_txt := flow.star_suffix(l_star) if kind == "link" else ""
+	t_col.add_child(Kit.label("[%s] %s%s" % [Kit.rarity_name(rarity), str(item.get("name", "")), star_txt], 14, Kit.rarity_color(rarity)))
 	var detail := str(item.get("action_text", item.get("effect_text", item.get("trait_text", ""))))
 	if kind == "weapon":
-		detail = "%d槽 · 伤%d · 间隔%s" % [int(item.get("link_slots", 4)), int(item.get("base_damage", 0)), Kit.seconds(float(item.get("attack_interval", 1.0)))]
-	t_col.add_child(Kit.label(detail, 13, Color("e8dfd0")))
+		detail = "%d槽 · 弹+%d · 召+%d · 间隔%s" % [
+			int(item.get("link_slots", 4)),
+			int(item.get("extra_projectiles", 0)),
+			int(item.get("extra_summons", 0)),
+			Kit.seconds(float(item.get("attack_interval", 1.0))),
+		]
+	var d_lbl := Kit.label(detail, 12, Color("e8dfd0"))
+	d_lbl.custom_minimum_size = Vector2(0, 34)
+	t_col.add_child(d_lbl)
 	top.add_child(t_col)
 	body.add_child(top)
 	if kind == "weapon":
 		body.add_child(GlossaryScript.weapon_trait_pills(item, Kit.db()))
 	elif kind == "link" or kind == "passive":
 		body.add_child(GlossaryScript.item_tags_row(item, Kit.db()))
-	var buy := Kit.button("已售出" if sold else "购买（%d 铜币）" % price, 34)
+	var buy := Kit.button("已售出" if sold else "购买（%d 铜币）" % price, 30)
 	buy.disabled = sold or flow.coins < price
 	buy.pressed.connect(func():
 		status_msg = flow.shop_buy(index)
@@ -435,6 +464,111 @@ func _shop_card(index: int, entry: Dictionary) -> Control:
 	body.add_child(buy)
 	panel.add_child(body)
 	return panel
+
+
+func _build_forge(box: VBoxContainer) -> void:
+	var note_txt := flow.forge_note if flow.forge_note != "" else "血肉熔炉：同名同星 3 合 1 免费升星，或耗费固定铜币将术式重铸为同阶同星新品。"
+	box.add_child(Kit.label(note_txt, 14, Color("e6c98a")))
+	var cols := Kit.row(14)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	# Left: Free 3-in-1 Star Fusion (across equipped + backpack)
+	var left_panel := Kit.card(false, "purple")
+	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_stretch_ratio = 0.9
+	var left_col := Kit.column(8)
+	left_col.add_child(Kit.label("【同星三合一升星（免费）】", 18, Color("ffd369")))
+	left_col.add_child(Kit.label("计入背包与全部随身载匣中已装备的术式；优先保留主力载匣槽位，释放出的 2 个槽位可填入新术式。", 12, Color("b7ad9e")))
+	var groups := flow.forge_upgradable_groups()
+	if groups.is_empty():
+		var empty_card := Kit.card(false, "")
+		empty_card.add_child(Kit.label("当前没有凑齐 3 件的同名同星术式（含已装备）。\n继续在战斗房、商店或重铸台凑齐 3 份同名同星即可升至 2★+ 或 3★++。", 14, Color("8d8794")))
+		left_col.add_child(empty_card)
+	else:
+		for g in groups:
+			var gid := str(g.get("id", ""))
+			var gname := str(g.get("name", ""))
+			var gr := str(g.get("rarity", "white"))
+			var gstar := int(g.get("star", 1))
+			var gnxt := int(g.get("next_star", 2))
+			var gdef := Kit.db().link(gid)
+			var g_card := Kit.card(false, gr)
+			g_card.tooltip_text = GlossaryScript.link_tooltip(gdef, Kit.db(), {}, {}, gnxt)
+			var g_row := Kit.row(8)
+			g_row.add_child(Kit.link_swatch(gdef, 36))
+			var gc_col := Kit.column(2)
+			gc_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			gc_col.add_child(Kit.label("[%s] %s（现 %d 件 %d★）" % [Kit.rarity_name(gr), gname, int(g.get("count", 3)), gstar], 15, Kit.rarity_color(gr)))
+			gc_col.add_child(Kit.label("3× %d★%s → 1× %d★%s（威力约 %.2f× / 词条进阶）" % [gstar, flow.star_suffix(gstar), gnxt, flow.star_suffix(gnxt), 1.88 if gnxt == 2 else 3.35], 12, Color("68cc7d")))
+			g_row.add_child(gc_col)
+			var up_btn := Kit.button("免费升至 %d★" % gnxt, 34)
+			up_btn.custom_minimum_size = Vector2(118, 34)
+			up_btn.pressed.connect(func():
+				var res := flow.forge_upgrade_star(gid, gstar)
+				status_msg = str(res.get("message", ""))
+				Kit.play_sfx("reward")
+				call_deferred("_rebuild")
+			)
+			g_row.add_child(up_btn)
+			g_card.add_child(g_row)
+			left_col.add_child(g_card)
+	left_panel.add_child(left_col)
+	cols.add_child(left_panel)
+
+	# Right: Fixed-coin Reforge (max 10/room)
+	var right_panel := Kit.card(false, "orange")
+	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_panel.size_flags_stretch_ratio = 1.15
+	var right_col := Kit.column(8)
+	var max_rf := int(Kit.db().balance.get("forge_max_reforges", 10))
+	right_col.add_child(Kit.label("【同阶固定铜币重铸（余 %d / %d 次）】" % [flow.forge_reforges_left, max_rf], 18, Color("ff9c42")))
+	right_col.add_child(Kit.label("白10 / 绿16 / 蓝26 / 紫40 / 橙60 / 红90 铜币（不随次数涨价）。保持原星级与槽位，随机重铸为同品阶不同术式。", 12, Color("b7ad9e")))
+	var rf_scroll := ScrollContainer.new()
+	rf_scroll.custom_minimum_size = Vector2(0, 430)
+	rf_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var rf_list := Kit.column(5)
+	for entry in flow.owned_links:
+		var uid := str(entry.get("uid", ""))
+		var lid := str(entry.get("id", ""))
+		var lstar := clampi(int(entry.get("star", 1)), 1, 3)
+		var ldef := Kit.db().link(lid)
+		var r := str(ldef.get("rarity", "white"))
+		var price := flow.forge_reforge_price_for(uid)
+		var loc := flow._find_equipped_slot(uid)
+		var loc_txt := "背包"
+		if not loc.is_empty():
+			var wi := int(loc.get("w_idx", 0))
+			loc_txt = ("主载匣 #%d" % (int(loc.get("slot_idx", 0)) + 1)) if wi == flow.active_weapon_index else ("载匣[%d] #%d" % [wi + 1, int(loc.get("slot_idx", 0)) + 1])
+		var row_card := Kit.card(false, r)
+		var rst := row_card.get_theme_stylebox("panel") as StyleBoxFlat
+		if rst != null:
+			rst.set_content_margin_all(6)
+		row_card.tooltip_text = GlossaryScript.link_tooltip(ldef, Kit.db(), {}, {}, lstar)
+		var r_box := Kit.row(8)
+		r_box.add_child(Kit.link_swatch(ldef, 28))
+		var rl_col := Kit.column(1)
+		rl_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rl_col.add_child(Kit.label("[%s · %s] %s%s" % [Kit.rarity_name(r), loc_txt, str(ldef.get("name", "")), flow.star_suffix(lstar)], 13, Kit.rarity_color(r)))
+		rl_col.add_child(Kit.label(str(ldef.get("effect_text", "")), 11, Color("b7ad9e")))
+		r_box.add_child(rl_col)
+		var rf_btn := Kit.button("重铸 (%d币)" % price, 30)
+		rf_btn.custom_minimum_size = Vector2(104, 30)
+		rf_btn.disabled = flow.forge_reforges_left <= 0 or flow.coins < price
+		rf_btn.pressed.connect(func():
+			var res := flow.forge_reforge_link(uid)
+			status_msg = str(res.get("message", ""))
+			Kit.play_sfx("reward")
+			call_deferred("_rebuild")
+		)
+		r_box.add_child(rf_btn)
+		row_card.add_child(r_box)
+		rf_list.add_child(row_card)
+	rf_scroll.add_child(rf_list)
+	right_col.add_child(rf_scroll)
+	right_panel.add_child(right_col)
+	cols.add_child(right_panel)
+
+	box.add_child(cols)
 
 
 func _inventory_salvage(is_rest: bool) -> Control:
@@ -494,7 +628,12 @@ func _weapon_reward_card(w: Dictionary) -> Control:
 	col.add_child(Kit.label("[%s] %s（%d 槽）" % [Kit.rarity_name(r), str(w.get("name", "")), int(w.get("link_slots", 4))], 18, Kit.rarity_color(r)))
 	head.add_child(col)
 	body.add_child(head)
-	body.add_child(Kit.label("伤 %d · 间隔 %s · 暴 %s" % [int(w.base_damage), Kit.seconds(float(w.attack_interval)), Kit.percent(float(w.crit_chance))], 14))
+	body.add_child(Kit.label("弹+%d · 召+%d · 间隔 %s · 暴 %s" % [
+		int(w.get("extra_projectiles", 0)),
+		int(w.get("extra_summons", 0)),
+		Kit.seconds(float(w.attack_interval)),
+		Kit.percent(float(w.crit_chance)),
+	], 14))
 	body.add_child(GlossaryScript.weapon_trait_pills(w, Kit.db()))
 	var mark := Kit.button("已选中" if wid == selected_id else "选中", 36)
 	mark.pressed.connect(func():
