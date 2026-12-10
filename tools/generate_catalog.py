@@ -131,15 +131,27 @@ def format_action_spec(item: dict[str, Any]) -> str:
     if not sp:
         return "-"
     parts: list[str] = []
+    handled: set[str] = {"color", "name", "summon_id"}
+
     style = str(sp.get("style", ""))
     if style:
         parts.append(f"形态:{STYLE_LABELS.get(style, style)}")
-    satk = str(sp.get("summon_attack", ""))
+    handled.add("style")
+
+    satk = str(sp.get("summon_attack", sp.get("attack_style", "")))
     if satk:
         parts.append(f"造物攻击:{STYLE_LABELS.get(satk, satk)}")
+    handled.update({"summon_attack", "attack_style"})
+
+    ai_role = str(sp.get("ai_role", ""))
+    if ai_role:
+        parts.append(f"AI定位:{ai_role}")
+    handled.add("ai_role")
+
     trig = str(sp.get("trigger_kind", ""))
     if trig:
         parts.append(f"触发:{TRIGGER_LABELS.get(trig, trig)}")
+    handled.add("trigger_kind")
 
     if sk in ("projectile", "summon"):
         dmg = float(sp.get("damage", 0))
@@ -147,18 +159,31 @@ def format_action_spec(item: dict[str, Any]) -> str:
             parts.append(
                 f"伤:{fmt_num(dmg)} (2★:{fmt_num(round(dmg * 1.65, 1))} / 3★:{fmt_num(round(dmg * 2.60, 1))})"
             )
-    elif "dmg_mul" in sp and float(sp["dmg_mul"]) != 1.0:
-        parts.append(f"伤×{fmt_num(sp['dmg_mul'])}")
+        handled.add("damage")
+    else:
+        if "damage" in sp and float(sp["damage"] or 0) > 0:
+            parts.append(f"附伤:{fmt_num(sp['damage'])}")
+        handled.add("damage")
+        if "dmg_mul" in sp and float(sp["dmg_mul"]) != 1.0:
+            parts.append(f"伤×{fmt_num(sp['dmg_mul'])}")
+        handled.add("dmg_mul")
+    if "dmg_mul" not in handled:
+        if "dmg_mul" in sp and float(sp["dmg_mul"]) != 1.0:
+            parts.append(f"伤×{fmt_num(sp['dmg_mul'])}")
+        handled.add("dmg_mul")
 
     key_labels = [
         ("speed", "速"),
         ("range", "射程"),
         ("radius", "半径"),
         ("aoe", "爆径"),
+        ("extra_aoe", "附加爆径"),
         ("hp", "造物血"),
+        ("armor", "护甲"),
         ("max_cap", "上限"),
         ("attack_interval", "攻间"),
         ("life", "存续"),
+        ("duration", "持续秒"),
         ("spawn_batch", "单次孵"),
         ("multicast", "并发+"),
         ("burst_repeat", "连发"),
@@ -170,22 +195,46 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("size_mul", "体型×"),
         ("aoe_mul", "爆径×"),
         ("pierce", "穿透+"),
+        ("pierce_dmg_mul", "穿透伤×"),
         ("bounce", "弹射+"),
+        ("bounce_dmg_mul", "弹射伤×"),
         ("homing", "追踪"),
         ("split_on_hit", "命中裂"),
         ("split_on_end", "终末裂"),
+        ("split_next", "下格裂变+"),
+        ("amplify_next", "增幅下格×"),
+        ("charge_next", "蓄能下格"),
         ("chain_lightning", "连雷"),
         ("dot_dps", "持续DPS"),
         ("burn_dps", "灼烧"),
         ("poison_dps", "毒雾DPS"),
         ("poison_pool", "毒池"),
+        ("lifesteal", "吸血"),
+        ("hp_cost", "耗血"),
+        ("shred", "破甲"),
+        ("slow", "减速"),
+        ("exposed_slow", "曝露减速"),
+        ("freeze_dur", "冻结秒"),
+        ("knockback", "击退"),
+        ("corrupt", "腐化"),
+        ("execute_ratio", "处决阈"),
+        ("coins_on_kill", "击杀掉币"),
+        ("crit_chance", "暴击"),
         ("crit_bonus", "暴击+"),
         ("crit_mult_add", "暴伤+"),
+        ("crit_mult_bonus", "暴伤+"),
         ("aberration_mul", "畸变×"),
+        ("aberration_scale", "畸变增伤系数"),
+        ("vent_aberration", "泄畸变"),
+        ("vent_on_kill", "击杀泄畸变"),
+        ("vs_exposed_mul", "对曝露伤×"),
         ("pull_radius", "牵引径"),
+        ("pull_strength", "牵引力"),
         ("light_radius", "照明径"),
+        ("anchor_range", "锚定径"),
         ("timer_sec", "脉动秒"),
         ("every_n", "每N发"),
+        ("every", "每N发"),
         ("kill_burst", "斩裂"),
         ("slot_mana_refund", "返畸变"),
         ("origin_hijack", "原点劫持"),
@@ -195,20 +244,45 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("discharge_max_extra", "倾泻上限波"),
         ("discharge_light_radius", "倾泻光径"),
         ("overload_step", "超载步长%"),
+        ("overload_size_per_step", "超载增体"),
         ("frenzy_stack_dmg", "狂暴层伤+"),
+        ("frenzy_max_stacks", "狂暴叠层上限"),
+        ("frenzy_stack_aoe", "狂暴层爆径"),
         ("mirror_dmg_ratio", "镜像倍率"),
+        ("mirror_trail_dur", "镜迹时长"),
         ("pulse_interval", "脉灯间隔"),
+        ("pulse_dmg_ratio", "脉动伤率"),
+        ("refresh_light_sec", "续光秒"),
+        ("override_dmg_ratio", "改写伤率"),
         ("converge_mul", "聚合乘区"),
+        ("converge_max_absorb", "聚合上限"),
+        ("converge_speed_cap", "聚合速限"),
+        ("orbit_radius", "公转半径"),
+        ("orbit_duration", "公转时长"),
+        ("orbit_mode", "公转模式"),
+        ("echo_dmg_mul", "回响伤×"),
+        ("echo_aberration_mul", "回响畸变×"),
+        ("echo_cd", "回响冷却"),
+        ("tether_dps", "脐带DPS"),
     ]
     for k, label in key_labels:
+        handled.add(k)
         if k in sp and sp[k] not in (None, "", 0, 0.0, False):
-            parts.append(f"{label}:{fmt_num(sp[k])}")
+            entry = f"{label}:{fmt_num(sp[k])}"
+            if entry not in parts:
+                parts.append(entry)
 
     bool_flags = [
         ("orbit", "公转"),
         ("boomerang", "回旋"),
         ("black_hole", "黑洞"),
         ("glow", "发光"),
+        ("is_laser", "射线"),
+        ("ring_360", "360°环射"),
+        ("teleport_strike", "瞬移打击"),
+        ("back_shot", "背射"),
+        ("bridge_mirror", "桥接折镜"),
+        ("flying", "飞行单位"),
         ("mimic_adj", "拟态邻格"),
         ("echo_prev", "复读上格"),
         ("umbilical_tether", "血脉脐带"),
@@ -223,11 +297,19 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("tether_resplit", "穿脐带再裂"),
     ]
     for k, label in bool_flags:
+        handled.add(k)
         if bool(sp.get(k, False)):
             parts.append(label)
 
-    if "tether_dps" in sp and float(sp["tether_dps"]) > 0:
-        parts.append(f"脐带DPS:{fmt_num(sp['tether_dps'])}")
+    # 兜底遍历任何新增但未显式映射的键，避免静默遗漏
+    for k, val in sp.items():
+        if k in handled or val in (None, "", 0, 0.0, False):
+            continue
+        if isinstance(val, bool):
+            parts.append(k)
+        else:
+            parts.append(f"{k}:{fmt_num(val)}")
+
     return " · ".join(parts) if parts else "-"
 
 
@@ -242,19 +324,16 @@ def format_enemy_scripts(scripts: list[dict[str, Any]]) -> str:
     return "；".join(parts)
 
 
-def write_weapons_doc(weapons: list[dict[str, Any]], links_by_id: dict[str, str], version: str) -> None:
-    lines = [
-        f"# 武器载匣台账（v{version}）",
-        "",
-        "> 由 `tools/generate_catalog.py` 从 `data/weapons.json` 自动生成。v0.2.0 起所有载匣 `base_damage = 0`，伤害完全来源于所装配术式；禁忌限槽（`slot_locked`）仅存在于橙/红特殊载匣。",
-        "",
-        f"总计：**{len(weapons)} 把**",
-        "",
-    ]
+def _build_weapons_sections(
+    weapons: list[dict[str, Any]],
+    links_by_id: dict[str, str],
+    heading_prefix: str = "##",
+) -> list[str]:
+    lines: list[str] = []
     for app in APPARATUS_ORDER:
         sub = [w for w in weapons if w.get("apparatus_type") == app]
         sub.sort(key=lambda x: (rarity_rank(str(x.get("rarity", ""))), int(x.get("link_slots", 0)), str(x.get("id", ""))))
-        lines.append(f"## {APPARATUS_LABELS[app]}（{len(sub)} 把）")
+        lines.append(f"{heading_prefix} {APPARATUS_LABELS[app]}（{len(sub)} 把）")
         lines.append("")
         lines.append("| ID | 名称 | 品质 | 槽位 | 间隔 | 暴击 / 暴伤 | 弹+ / 召+ | 畸变/发 | 开局自带 | 底盘与特效 | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :--- |")
@@ -282,22 +361,15 @@ def write_weapons_doc(weapons: list[dict[str, Any]], links_by_id: dict[str, str]
             ]
             lines.append("| " + " | ".join(row) + " |")
         lines.append("")
-    (DOCS_DIR / "武器载匣台账.md").write_text("\n".join(lines), encoding="utf-8")
+    return lines
 
 
-def write_links_doc(links: list[dict[str, Any]], version: str) -> None:
-    lines = [
-        f"# 槽内术式台账（v{version}）",
-        "",
-        "> 由 `tools/generate_catalog.py` 从 `data/links.json` 自动生成。展示 `action_spec` 实际编译生效参数与局内提示文案；**随身同名同星×3自动升星 & 血肉熔炉定向献祭**对投射/召唤伤害倍率为 `1★(1.00×) → 2★+(1.65×) → 3★++(2.60×)`。",
-        "",
-        f"总计：**{len(links)} 个**",
-        "",
-    ]
+def _build_links_sections(links: list[dict[str, Any]], heading_prefix: str = "##") -> list[str]:
+    lines: list[str] = []
     for sk in SPELL_KIND_ORDER:
         sub = [x for x in links if x.get("spell_kind") == sk]
         sub.sort(key=lambda x: (rarity_rank(str(x.get("rarity", ""))), str(x.get("id", ""))))
-        lines.append(f"## {SPELL_KIND_LABELS[sk]}（{len(sub)} 个）")
+        lines.append(f"{heading_prefix} {SPELL_KIND_LABELS[sk]}（{len(sub)} 个）")
         lines.append("")
         lines.append("| ID | 名称 | 品质 | 实际生效参数（含 2★/3★ 伤害参考） | 局内文案（action_text / effect_text） | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
@@ -316,24 +388,17 @@ def write_links_doc(links: list[dict[str, Any]], version: str) -> None:
             ]
             lines.append("| " + " | ".join(row) + " |")
         lines.append("")
-    (DOCS_DIR / "槽内术式台账.md").write_text("\n".join(lines), encoding="utf-8")
+    return lines
 
 
-def write_passives_doc(passives: list[dict[str, Any]], version: str) -> None:
-    lines = [
-        f"# 常驻遗物台账（v{version}）",
-        "",
-        "> 由 `tools/generate_catalog.py` 从 `data/passives.json` 自动生成。v0.2.0 起遗物拾取即永久生效，无数量上限限制，不可卸除。",
-        "",
-        f"总计：**{len(passives)} 件**",
-        "",
-    ]
+def _build_passives_sections(passives: list[dict[str, Any]], heading_prefix: str = "##") -> list[str]:
+    lines: list[str] = []
     for r in RARITY_ORDER:
         sub = [p for p in passives if p.get("rarity") == r]
         if not sub:
             continue
         sub.sort(key=lambda x: str(x.get("id", "")))
-        lines.append(f"## {rarity_label(r)}（{len(sub)} 件）")
+        lines.append(f"{heading_prefix} {rarity_label(r)}（{len(sub)} 件）")
         lines.append("")
         lines.append("| ID | 名称 | 流派倾向 | 底层词条（effects） | 局内文案 | 故事文案 |")
         lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
@@ -353,7 +418,83 @@ def write_passives_doc(passives: list[dict[str, Any]], version: str) -> None:
             ]
             lines.append("| " + " | ".join(row) + " |")
         lines.append("")
+    return lines
+
+
+def write_weapons_doc(weapons: list[dict[str, Any]], links_by_id: dict[str, str], version: str) -> None:
+    lines = [
+        f"# 武器载匣台账（v{version}）",
+        "",
+        "> 由 `tools/generate_catalog.py` 从 `data/weapons.json` 自动生成。v0.2.0 起所有载匣 `base_damage = 0`，伤害完全来源于所装配术式；禁忌限槽（`slot_locked`）仅存在于橙/红特殊载匣。",
+        "",
+        f"总计：**{len(weapons)} 把**",
+        "",
+        *_build_weapons_sections(weapons, links_by_id, "##"),
+    ]
+    (DOCS_DIR / "武器载匣台账.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_links_doc(links: list[dict[str, Any]], version: str) -> None:
+    lines = [
+        f"# 槽内术式台账（v{version}）",
+        "",
+        "> 由 `tools/generate_catalog.py` 从 `data/links.json` 自动生成。展示 `action_spec` 实际编译生效参数与局内提示文案；**随身同名同星×3自动升星 & 血肉熔炉定向献祭**对投射/召唤伤害倍率为 `1★(1.00×) → 2★+(1.65×) → 3★++(2.60×)`。",
+        "",
+        f"总计：**{len(links)} 个**",
+        "",
+        *_build_links_sections(links, "##"),
+    ]
+    (DOCS_DIR / "槽内术式台账.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_passives_doc(passives: list[dict[str, Any]], version: str) -> None:
+    lines = [
+        f"# 常驻遗物台账（v{version}）",
+        "",
+        "> 由 `tools/generate_catalog.py` 从 `data/passives.json` 自动生成。v0.2.0 起遗物拾取即永久生效，无数量上限限制，不可卸除。",
+        "",
+        f"总计：**{len(passives)} 件**",
+        "",
+        *_build_passives_sections(passives, "##"),
+    ]
     (DOCS_DIR / "常驻遗物台账.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_combined_catalog_doc(
+    weapons: list[dict[str, Any]],
+    links: list[dict[str, Any]],
+    passives: list[dict[str, Any]],
+    links_by_id: dict[str, str],
+    version: str,
+) -> None:
+    lines = [
+        f"# 深廊调查 · 全量武器 / 术式 / 遗物台账（v{version}）",
+        "",
+        f"> 由 `tools/generate_catalog.py` 从 `data/*.json` 自动生成的单文件合集：共 **{len(weapons)} 把武器载匣 + {len(links)} 个槽内术式 + {len(passives)} 件常驻遗物**（合计 **{len(weapons) + len(links) + len(passives)} 项**）。可直接在纯文本编辑器中查阅或加批注发回修改。",
+        "",
+        "## 目录导航",
+        "",
+        f"- [一、武器载匣（{len(weapons)}把）](#一武器载匣{len(weapons)}把)",
+        f"- [二、槽内术式（{len(links)}个）](#二槽内术式{len(links)}个)",
+        f"- [三、常驻遗物（{len(passives)}件）](#三常驻遗物{len(passives)}件)",
+        "",
+        f"## 一、武器载匣（{len(weapons)}把）",
+        "",
+        "> 所有载匣 `base_damage = 0`，伤害完全来自所装配术式；`[限槽]` 仅出现在橙/红特殊禁忌载匣。",
+        "",
+        *_build_weapons_sections(weapons, links_by_id, "###"),
+        f"## 二、槽内术式（{len(links)}个）",
+        "",
+        "> 投射/召唤升星伤害倍率为 `1★(1.00×) → 2★+(1.65×) → 3★++(2.60×)`；参数列展示 `action_spec` 实际编译生效字段。",
+        "",
+        *_build_links_sections(links, "###"),
+        f"## 三、常驻遗物（{len(passives)}件）",
+        "",
+        "> 拾取即永久激活，无数量上限限制，不可卸除。",
+        "",
+        *_build_passives_sections(passives, "###"),
+    ]
+    (DOCS_DIR / "深廊调查-全量武器术式遗物台账.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def write_enemies_fusions_doc(
@@ -458,8 +599,11 @@ def write_docs_readme(
         "",
         "## 收录统计",
         "",
+        f"- 👉 **单文件完整合集（推荐直接查看/批注）**：[深廊调查-全量武器术式遗物台账.md](./深廊调查-全量武器术式遗物台账.md)（共 {len(weapons) + len(links) + len(passives)} 项）",
+        "",
         "| 类别 | 数量 | 台账文件 | 数据源文件 |",
         "| :--- | :---: | :--- | :--- |",
+        f"| 全量道具/术式/武器合集 | {len(weapons) + len(links) + len(passives)} | [深廊调查-全量武器术式遗物台账.md](./深廊调查-全量武器术式遗物台账.md) | `data/weapons.json` + `links.json` + `passives.json` |",
         f"| 武器载匣 | {len(weapons)} | [武器载匣台账.md](./武器载匣台账.md) | `data/weapons.json` |",
         f"| 槽内术式 | {len(links)} | [槽内术式台账.md](./槽内术式台账.md) | `data/links.json` |",
         f"| 常驻遗物 | {len(passives)} | [常驻遗物台账.md](./常驻遗物台账.md) | `data/passives.json` |",
@@ -512,6 +656,7 @@ def main() -> None:
     write_weapons_doc(weapons, links_by_id, version)
     write_links_doc(links, version)
     write_passives_doc(passives, version)
+    write_combined_catalog_doc(weapons, links, passives, links_by_id, version)
     write_enemies_fusions_doc(enemies, fusions, links_by_id, version)
 
     print(
