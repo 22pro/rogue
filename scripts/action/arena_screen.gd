@@ -14,6 +14,7 @@ const ARENA_W := 1280.0
 const ARENA_H := 720.0
 const FLOOR_RECT := Rect2(198.0, 154.0, 994.0, 486.0)
 const MAX_PLAYER_BULLETS := 220
+const MAX_BURST_QUEUE := 24
 const BASE_PERSONAL_LIGHT_RADIUS := 125.0
 const MAX_LIGHT_ZONES := 42
 const MAX_LIGHT_SEGMENTS := 24
@@ -49,6 +50,12 @@ var hurt_nova_cd := 0.0
 var haste_timer := 0.0
 var aegis_shield_active := false
 var aegis_cd_timer := 0.0
+var _last_proj_end_pos := Vector2.ZERO
+var _has_last_proj_end := false
+var blood_frenzy_stacks := 0
+var _fanatic_echo_cd := 0.0
+var _auto_pulse_cd := 0.0
+var _rear_mirror_vis_timer := 0.0
 
 # Combat room state
 var pillars: Array = []
@@ -384,6 +391,12 @@ func _init_combat_state() -> void:
 	haste_timer = 0.0
 	burst_queue.clear()
 	dash_bombs.clear()
+	_last_proj_end_pos = Vector2(560.0, 360.0)
+	_has_last_proj_end = false
+	blood_frenzy_stacks = 0
+	_fanatic_echo_cd = 0.0
+	_auto_pulse_cd = 0.0
+	_rear_mirror_vis_timer = 0.0
 	player_pos = Vector2(256.0, 360.0)
 	aim_dir = Vector2.RIGHT
 
@@ -965,6 +978,12 @@ func step_sim(dt: float) -> void:
 		haste_timer = maxf(haste_timer - dt, 0.0)
 	if _weapon_switch_vent_cd > 0.0:
 		_weapon_switch_vent_cd = maxf(_weapon_switch_vent_cd - dt, 0.0)
+	if _fanatic_echo_cd > 0.0:
+		_fanatic_echo_cd = maxf(_fanatic_echo_cd - dt, 0.0)
+	if _auto_pulse_cd > 0.0:
+		_auto_pulse_cd = maxf(_auto_pulse_cd - dt, 0.0)
+	if _rear_mirror_vis_timer > 0.0:
+		_rear_mirror_vis_timer = maxf(_rear_mirror_vis_timer - dt, 0.0)
 	for li in range(light_zones.size() - 1, -1, -1):
 		var lz: Dictionary = light_zones[li]
 		lz["timer"] = float(lz.timer) - dt
@@ -986,7 +1005,8 @@ func step_sim(dt: float) -> void:
 		var bq: Dictionary = burst_queue[bi]
 		bq["timer"] = float(bq.timer) - dt
 		if float(bq.timer) <= 0.0:
-			_spawn_projectile_salvo(player_pos, bq.dir as Vector2, bq.p_def as Dictionary, float(bq.dmg_mul), float(bq.wobble), bool(bq.forced_crit), bool(bq.clip_cone), bq.cone_spec as Dictionary, bq.cone_dir as Vector2, 0, true)
+			var bq_origin: Vector2 = bq.get("origin_pos", player_pos) as Vector2
+			_spawn_projectile_salvo(bq_origin, bq.dir as Vector2, bq.p_def as Dictionary, float(bq.dmg_mul), float(bq.wobble), bool(bq.forced_crit), bool(bq.clip_cone), bq.cone_spec as Dictionary, bq.cone_dir as Vector2, 0, true)
 			burst_queue.remove_at(bi)
 	for di in range(dash_bombs.size() - 1, -1, -1):
 		var db: Dictionary = dash_bombs[di]
@@ -1034,14 +1054,24 @@ func step_sim(dt: float) -> void:
 
 	var drain_ratio := aberration.hp_drain_per_sec()
 	if drain_ratio > 0.0:
+		var bf_active := bool(compiled.get("blood_frenzy_active", false))
+		var bf_spec: Dictionary = compiled.get("blood_frenzy_spec", {})
 		hp_drain_acc += float(max_hp_val) * drain_ratio * dt
 		if hp_drain_acc >= 1.0:
 			var whole := int(floor(hp_drain_acc))
 			hp_drain_acc -= float(whole)
-			hp = maxf(hp - float(whole), 0.0)
-			if hp <= 0.0:
-				_trigger_defeat("躯体在深度畸变反噬中溃败。")
-				return
+			if bf_active:
+				if hp > 1.0:
+					hp = maxf(hp - float(whole), 1.0)
+				var bf_max := int(bf_spec.get("max_stacks", 12))
+				if blood_frenzy_stacks < bf_max:
+					blood_frenzy_stacks = mini(blood_frenzy_stacks + whole, bf_max)
+					_add_float_text(player_pos + Vector2(0, -36), "以血养狂 %d层" % blood_frenzy_stacks, Color("ff5c7c"))
+			else:
+				hp = maxf(hp - float(whole), 0.0)
+				if hp <= 0.0:
+					_trigger_defeat("躯体在深度畸变反噬中溃败。")
+					return
 
 	# Specimen Box aberration floor maintenance
 	if str(compiled.get("apparatus_type", "")) == "specimen_box":
@@ -1062,6 +1092,59 @@ func step_sim(dt: float) -> void:
 		if boss_summon_timer <= 0.0:
 			boss_summon_timer = 11.0
 			spawn_summoned_minion(Vector2(rng.randf_range(700, 1080), rng.randf_range(140, 560)), flow.floor if flow != null else 1)
+
+	# Auto pulse lantern triggers (Phase 2: fire when any enemy enters light zone / aura and refresh timer)
+	var auto_trigs: Array = compiled.get("auto_light_triggers", [])
+	if not auto_trigs.is_empty() and _auto_pulse_cd <= 0.0 and not enemies.is_empty() and not aberration.berserk_active and not aberration.fallen_god and _frame_proc_budget > 0:
+		var trig_target: Dictionary = {}
+		var best_td := 999999.0
+		var r_mul_al := clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5)
+		var personal_r_al := BASE_PERSONAL_LIGHT_RADIUS * minf(r_mul_al, 1.35)
+		for e in enemies:
+			if float(e.hp) <= 0.0:
+				continue
+			var ep_al := e.pos as Vector2
+			var er_al := float(e.radius)
+			var in_light := bool(e.exposed) or ep_al.distance_to(player_pos) <= personal_r_al + er_al
+			if not in_light:
+				for lz in light_zones:
+					if ep_al.distance_to(lz.pos as Vector2) <= float(lz.radius) + er_al:
+						in_light = true
+						break
+			if in_light:
+				var d_al := ep_al.distance_to(player_pos)
+				if d_al < best_td:
+					best_td = d_al
+					trig_target = e
+		if not trig_target.is_empty():
+			var tp_al := trig_target.pos as Vector2
+			var ref_sec := float((auto_trigs[0] as Dictionary).get("refresh_light_sec", 3.5))
+			var refreshed_any := false
+			for li in light_zones.size():
+				var lz: Dictionary = light_zones[li]
+				if tp_al.distance_to(lz.pos as Vector2) <= float(lz.radius) + float(trig_target.radius):
+					lz["timer"] = maxf(float(lz.timer), ref_sec)
+					lz["max_timer"] = maxf(float(lz.max_timer), ref_sec)
+					refreshed_any = true
+			if not refreshed_any:
+				_spawn_light_zone(tp_al, 96.0, ref_sec, Color("ffe79e"))
+			var min_ivl := 1.15
+			for raw_at in auto_trigs:
+				if _frame_proc_budget <= 0:
+					break
+				var at: Dictionary = raw_at
+				min_ivl = minf(min_ivl, float(at.get("interval", 1.15)))
+				var akind := str(at.get("kind", "projectile"))
+				var asp: Dictionary = at.get("spell", {})
+				var pdir_al := (tp_al - player_pos).normalized()
+				if pdir_al.length_squared() < 0.001:
+					pdir_al = aim_dir
+				if akind == "summon":
+					_spawn_summon_from_def(asp, tp_al)
+				else:
+					_spawn_projectile_salvo(player_pos, pdir_al, asp, aberration.damage_mul(), aberration.wobble_deg() * 0.5, false, false, {}, pdir_al, 1)
+				_frame_proc_budget -= 1
+			_auto_pulse_cd = maxf(min_ivl, 0.45)
 
 	# Firing logic
 	if sim_fire_held and fire_cd <= 0.0:
@@ -1302,6 +1385,11 @@ func _perform_attack(practice_mode := false) -> void:
 		for p_def in compiled.get("front_projectiles", []):
 			_spawn_projectile_salvo(player_pos, aim_dir, p_def, ab_dmg_mul * ambush_mul, wobble, sixth_bonus, false, cone_spec, aim_dir, 0, false, sixth_vent_tag)
 
+		if bool(compiled.get("has_rear_mirror", false)):
+			_rear_mirror_vis_timer = 0.45
+			var rear_end := _clamp_to_floor(player_pos - aim_dir * 160.0, 14.0)
+			_spawn_light_segment(player_pos, rear_end, 44.0, float(compiled.get("rear_mirror_trail", 3.0)), Color("a8d8ff"))
+
 		for p_def in compiled.get("back_projectiles", []):
 			_spawn_projectile_salvo(player_pos, -aim_dir, p_def, ab_dmg_mul * ambush_mul, wobble, false, false, cone_spec, -aim_dir, 0, false, sixth_vent_tag)
 
@@ -1351,13 +1439,67 @@ func _spawn_projectile_salvo(
 	skip_burst := false,
 	sixth_vent_id := -1
 ) -> void:
-	if split_depth >= 3:
+	if split_depth >= 3 or _frame_proc_budget <= 0:
 		return
+	var hijack_mode := str(p_def.get("origin_hijack", ""))
+	if hijack_mode == "all_summons" and not bool(p_def.get("_hijack_resolved", false)):
+		var hosts: Array = []
+		for s in summons:
+			if float(s.hp) > 0.0:
+				hosts.append(s)
+				if hosts.size() >= 12:
+					break
+		if not hosts.is_empty():
+			var h_ratio := clampf(float(p_def.get("host_dmg_ratio", 0.60)), 0.25, 1.2)
+			var host_def: Dictionary = p_def.duplicate(true)
+			host_def["_hijack_resolved"] = true
+			host_def["origin_hijack"] = ""
+			for hs in hosts:
+				if _frame_proc_budget <= 0 or player_bullets.size() >= MAX_PLAYER_BULLETS:
+					break
+				var hpos := (hs as Dictionary).pos as Vector2
+				var nt_h := _nearest_enemy(hpos)
+				var hdir := ((nt_h.pos as Vector2) - hpos).normalized() if not nt_h.is_empty() else dir
+				slash_arcs.append({"pos": hpos, "angle": 0.0, "arc": TAU, "radius": 24.0, "color": Color("b784ff"), "timer": 0.16, "max_timer": 0.16})
+				_spawn_projectile_salvo(hpos, hdir, host_def, dmg_mul * h_ratio, wobble_deg, forced_crit, clip_cone, cone_spec, hdir, maxi(split_depth, 1), skip_burst, sixth_vent_id)
+				_frame_proc_budget -= 1
+			return
+
+	var eff_ab_for_cast := aberration.value
+	if bool(p_def.get("sanity_discharge", false)) and split_depth == 0 and not bool(p_def.get("_discharge_consumed", false)) and not aberration.fallen_god:
+		if eff_ab_for_cast >= 1.0:
+			var step_sd := maxf(float(p_def.get("discharge_step", 10.0)), 4.0)
+			var max_ex := clampi(int(p_def.get("discharge_max_extra", 8)), 1, 14)
+			var extra_n := mini(int(floor(eff_ab_for_cast / step_sd)), max_ex)
+			aberration.value = 0.0
+			_add_float_text(player_pos + Vector2(0, -40), "理智倾泻 -%d%% · +%d波" % [int(round(eff_ab_for_cast)), extra_n], Color("ffe79e"))
+			var dis_def: Dictionary = p_def.duplicate(true)
+			dis_def["_discharge_consumed"] = true
+			dis_def["sanity_discharge"] = false
+			for bk in range(1, extra_n + 1):
+				if burst_queue.size() >= MAX_BURST_QUEUE:
+					break
+				burst_queue.append({
+					"timer": 0.06 * float(bk),
+					"origin_pos": origin,
+					"dir": dir.rotated(rng.randf_range(-0.14, 0.14)),
+					"p_def": dis_def,
+					"dmg_mul": dmg_mul,
+					"wobble": wobble_deg,
+					"forced_crit": forced_crit,
+					"clip_cone": clip_cone,
+					"cone_spec": cone_spec,
+					"cone_dir": cone_dir,
+				})
+
 	var burst := maxi(int(p_def.get("burst_repeat", 1)), 1)
 	if burst > 1 and split_depth == 0 and not skip_burst:
 		for bk in range(1, burst):
+			if burst_queue.size() >= MAX_BURST_QUEUE:
+				break
 			burst_queue.append({
 				"timer": 0.09 * float(bk),
+				"origin_pos": origin,
 				"dir": dir,
 				"p_def": p_def,
 				"dmg_mul": dmg_mul,
@@ -1368,17 +1510,73 @@ func _spawn_projectile_salvo(
 				"cone_dir": cone_dir,
 			})
 	var spawn_origin := origin
-	if bool(p_def.get("teleport_strike", false)) and split_depth == 0:
+	var aim_override := dir
+	if hijack_mode == "last_projectile_end":
+		if _has_last_proj_end:
+			spawn_origin = _clamp_to_floor(_last_proj_end_pos, 14.0)
+			var nt_a := _nearest_enemy(spawn_origin)
+			if not nt_a.is_empty():
+				aim_override = ((nt_a.pos as Vector2) - spawn_origin).normalized()
+		else:
+			spawn_origin = _clamp_to_floor(origin + dir * 160.0, 14.0)
+		slash_arcs.append({"pos": spawn_origin, "angle": 0.0, "arc": TAU, "radius": 26.0, "color": Color("7cc4ff"), "timer": 0.18, "max_timer": 0.18})
+	elif hijack_mode == "highest_exposed_enemy":
+		var best_exp: Dictionary = {}
+		var best_hp := -1.0
+		for e in enemies:
+			if float(e.hp) > 0.0 and bool(e.exposed) and float(e.hp) > best_hp:
+				best_hp = float(e.hp)
+				best_exp = e
+		if not best_exp.is_empty():
+			spawn_origin = _clamp_to_floor(best_exp.pos as Vector2, 14.0)
+			dmg_mul *= float(p_def.get("sky_drop_mul", 1.15))
+		else:
+			var safe_floor := FLOOR_RECT.grow(-56.0)
+			spawn_origin = Vector2(
+				rng.randf_range(safe_floor.position.x, safe_floor.end.x),
+				rng.randf_range(safe_floor.position.y, safe_floor.end.y)
+			)
+		_spawn_light_zone(spawn_origin, 110.0, 3.8, Color("ffd369"))
+		slash_arcs.append({"pos": spawn_origin, "angle": 0.0, "arc": TAU, "radius": 44.0, "color": Color("ffd369"), "timer": 0.24, "max_timer": 0.24})
+	elif bool(p_def.get("teleport_strike", false)) and split_depth == 0:
 		var best_e := _nearest_enemy(origin + dir * 160.0)
 		if not best_e.is_empty() and (best_e.pos as Vector2).distance_to(origin) <= 440.0:
 			spawn_origin = (best_e.pos as Vector2) - dir * 18.0
 	var cnt := maxi(int(p_def.get("count", 1)), 1)
-	var ring := bool(p_def.get("ring_360", false))
-	var spread_rad := deg_to_rad(float(p_def.get("spread_deg", 0.0)))
-	var base_a := dir.angle()
 	var is_laser := bool(p_def.get("is_laser", false))
 	var sz_mul := float(p_def.get("size_mul", 1.0))
+	var spread_deg_use := float(p_def.get("spread_deg", 0.0))
+	if bool(p_def.get("aberration_overload", false)):
+		var o_step := maxf(float(p_def.get("overload_step", 20.0)), 10.0)
+		var o_stacks := clampi(int(floor(eff_ab_for_cast / o_step)), 0, 5)
+		if o_stacks > 0:
+			cnt = mini(cnt + o_stacks, 14)
+			sz_mul = clampf(sz_mul * (1.0 + float(p_def.get("overload_size_per_step", 0.20)) * float(o_stacks)), 0.5, 4.0)
+			spread_deg_use = maxf(spread_deg_use, minf(8.0 * float(cnt - 1), 65.0))
+	var ring := bool(p_def.get("ring_360", false))
+	var spread_rad := deg_to_rad(spread_deg_use)
+	var base_a := aim_override.angle()
 	var ab_scale_mul := 1.0 + float(p_def.get("aberration_scale", 0.0)) * float(aberration.tier()) * 0.25
+
+	var absorbed_dmg := 0.0
+	var absorbed_cnt := 0
+	if bool(p_def.get("gravity_converge", false)) and split_depth == 0:
+		var speed_cap := float(p_def.get("converge_speed_cap", 480.0))
+		var max_abs := maxi(int(p_def.get("converge_max_absorb", 24)), 1)
+		for bi in range(player_bullets.size() - 1, -1, -1):
+			var sb: Dictionary = player_bullets[bi]
+			if bool(sb.get("is_orbit_anchor", false)) or bool(sb.get("is_converged_orb", false)):
+				continue
+			if float(sb.get("speed", 999.0)) <= speed_cap:
+				absorbed_dmg += float(sb.get("damage", 0.0))
+				absorbed_cnt += 1
+				lightning_arcs.append({"a": sb.pos as Vector2, "b": spawn_origin, "color": Color("ffe38a"), "timer": 0.18, "max_timer": 0.18})
+				player_bullets.remove_at(bi)
+				if absorbed_cnt >= max_abs:
+					break
+		if absorbed_cnt > 0:
+			_add_float_text(spawn_origin + Vector2(0, -28), "引力聚合 ×%d" % absorbed_cnt, Color("ffe38a"))
+			_spawn_particles(spawn_origin, Color("ffe38a"), 12)
 
 	if bool(p_def.get("shockwave", false)) and split_depth == 0:
 		var sw_rad := maxf(float(p_def.get("aoe", 92.0)), 88.0) * sz_mul
@@ -1386,7 +1584,7 @@ func _spawn_projectile_salvo(
 		for e in enemies:
 			var ep := e.pos as Vector2
 			if ep.distance_to(spawn_origin) <= sw_rad + float(e.radius):
-				var pdir := (ep - spawn_origin).normalized() if ep.distance_to(spawn_origin) > 1.0 else dir
+				var pdir := (ep - spawn_origin).normalized() if ep.distance_to(spawn_origin) > 1.0 else aim_override
 				_damage_enemy(e, float(p_def.get("damage", 16.0)) * dmg_mul * ab_scale_mul, pdir, forced_crit)
 
 	for i in cnt:
@@ -1397,22 +1595,36 @@ func _spawn_projectile_salvo(
 		var perp := Vector2(-fdir.y, fdir.x)
 		var lateral := perp * (frac * 14.0) if (spread_rad < 0.02 and cnt > 1 and not ring) else Vector2.ZERO
 		var dmg := float(p_def.get("damage", 12.0)) * dmg_mul * ab_scale_mul * (1.40 if forced_crit else 1.0)
+		var extra_rad_bonus := 1.0
+		var dis_lr := float(p_def.get("discharge_light_radius", 0.0)) if bool(p_def.get("_discharge_consumed", false)) or bool(p_def.get("sanity_discharge", false)) else 0.0
+		if i == 0 and bool(p_def.get("gravity_converge", false)) and absorbed_cnt > 0:
+			var conv_mul := maxf(float(p_def.get("converge_mul", 1.25)), 1.0)
+			dmg = (dmg + absorbed_dmg) * conv_mul
+			extra_rad_bonus = 1.0 + minf(float(absorbed_cnt) * 0.10, 1.35)
 		var crit_c := 1.0 if forced_crit else float(p_def.get("crit_chance", 0.05))
+		var eff_aoe_b := float(p_def.get("aoe", 0.0)) * clampf(sz_mul / maxf(float(p_def.get("size_mul", 1.0)), 0.01), 1.0, 2.0) * extra_rad_bonus
+		var eff_light_r := maxf(float(p_def.get("light_radius", 65.0)) * extra_rad_bonus, dis_lr)
+		var b_spawn_pos := spawn_origin if hijack_mode in ["last_projectile_end", "highest_exposed_enemy"] else (spawn_origin + fdir * 14.0 + lateral)
 		var b_entry := {
-			"pos": spawn_origin + fdir * 14.0 + lateral,
+			"pos": _clamp_to_floor(b_spawn_pos, 10.0),
 			"dir": fdir,
 			"style": str(p_def.get("style", "bullet")),
 			"speed": float(p_def.get("speed", 560.0)),
 			"range_left": float(p_def.get("range", 500.0)),
-			"radius": float(p_def.get("radius", 6.0)),
-			"size_mul": sz_mul,
+			"radius": clampf(float(p_def.get("radius", 6.0)) * (sz_mul / maxf(float(p_def.get("size_mul", 1.0)), 0.01)) * extra_rad_bonus, 3.0, 36.0),
+			"size_mul": sz_mul * extra_rad_bonus,
 			"color": Color(str(p_def.get("color", "f2d08b"))),
-			"glow": bool(p_def.get("glow", false)),
-			"light_radius": float(p_def.get("light_radius", 65.0)),
+			"glow": bool(p_def.get("glow", false)) or dis_lr > 0.0,
+			"light_radius": eff_light_r,
+			"discharge_light_radius": dis_lr,
+			"is_converged_orb": bool(p_def.get("gravity_converge", false)) and absorbed_cnt > 0,
+			"tether_resplit": bool(p_def.get("tether_resplit", false)),
+			"tether_split_done": false,
+			"fanatic_echo_payload": p_def.get("fanatic_echo_payload", {}),
 			"pierce": int(p_def.get("pierce", 0)),
 			"bounce": int(p_def.get("bounce", 0)),
 			"homing": float(p_def.get("homing", 0.0)) * aberration.homing_mul(),
-			"aoe": float(p_def.get("aoe", 0.0)),
+			"aoe": eff_aoe_b,
 			"dot_dps": float(p_def.get("dot_dps", 0.0)) + float(compiled.get("dot_dps_bonus", 0.0)) * 0.4,
 			"corrupt": int(p_def.get("corrupt", 0)),
 			"shred": int(p_def.get("shred", 0)),
@@ -1469,7 +1681,7 @@ func _spawn_projectile_salvo(
 			"hit_ids": {},
 		}
 		if is_laser and split_depth == 0 and not bool(b_entry.orbit):
-			_fire_player_laser(spawn_origin + fdir * 12.0, fdir, b_entry)
+			_fire_player_laser(b_entry.pos as Vector2, fdir, b_entry)
 		else:
 			if player_bullets.size() >= MAX_PLAYER_BULLETS:
 				break
@@ -1574,6 +1786,13 @@ func _fire_player_laser(origin: Vector2, dir: Vector2, b: Dictionary) -> void:
 func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO, sixth_vent_id := -1, overload_mul := 1.0) -> void:
 	var pm: Dictionary = compiled.get("passive_mechanics", {})
 	var batch := maxi(int(s_def.get("spawn_batch", 1)), 1)
+	var sum_sz := float(s_def.get("size_mul", 1.0))
+	if bool(s_def.get("aberration_overload", false)):
+		var s_step := maxf(float(s_def.get("overload_step", 20.0)), 10.0)
+		var s_stacks := clampi(int(floor(aberration.value / s_step)), 0, 5)
+		if s_stacks > 0:
+			batch = mini(batch + maxi(s_stacks / 2, 1), 6)
+			sum_sz = clampf(sum_sz * (1.0 + float(s_def.get("overload_size_per_step", 0.20)) * float(s_stacks)), 0.7, 2.5)
 	var cap := maxi(int(s_def.get("max_cap", 8)) + int(pm.get("summon_cap_plus", 0)), 1)
 	var is_disp := bool(s_def.get("disposable", false))
 	for _b in batch:
@@ -1616,12 +1835,13 @@ func _spawn_summon_from_def(s_def: Dictionary, at_pos := Vector2.ZERO, sixth_ven
 			"color": Color(str(s_def.get("color", "9cc4ff"))),
 			"speed": float(s_def.get("speed", 105.0)),
 			"range": float(s_def.get("range", 260.0)),
-			"radius": 12.0 * clampf(float(s_def.get("size_mul", 1.0)), 0.7, 1.8),
-			"size_mul": clampf(float(s_def.get("size_mul", 1.0)), 0.7, 1.8),
+			"radius": 12.0 * clampf(sum_sz, 0.7, 2.2),
+			"size_mul": clampf(sum_sz, 0.7, 2.2),
 			"multicast": maxi(int(s_def.get("multicast", 1)), 1),
 			"umbilical_tether": bool(s_def.get("umbilical_tether", false)),
 			"tether_dps": float(s_def.get("tether_dps", 24.0)),
 			"tether_cd": 0.0,
+			"fanatic_echo_payload": (s_def.get("fanatic_echo_payload", {}) as Dictionary).duplicate(true),
 			"override_attack_proj": (s_def.get("override_attack_proj", {}) as Dictionary).duplicate(true),
 			"mods": (s_def.get("mods", {}) as Dictionary).duplicate(true),
 			"on_attack_spawn": (s_def.get("on_attack_spawn", {}) as Dictionary).duplicate(true),
@@ -1687,14 +1907,18 @@ func _steer_around_pillars(sp: Vector2, goal: Vector2, step_len: float, radius :
 
 func _resolve_summon_hit(s: Dictionary, e: Dictionary, raw_dmg: float, knock_dir: Vector2) -> void:
 	var mods: Dictionary = s.get("mods", {})
-	var sz_m := clampf(float(s.get("size_mul", 1.0)), 0.7, 2.4)
+	var sz_m := clampf(float(s.get("size_mul", 1.0)), 0.7, 2.2)
+	var bf_mul := 1.0
+	if blood_frenzy_stacks > 0 and bool(compiled.get("blood_frenzy_active", false)):
+		var bf_sp: Dictionary = compiled.get("blood_frenzy_spec", {})
+		bf_mul = 1.0 + float(blood_frenzy_stacks) * float(bf_sp.get("stack_dmg", 0.14))
 	var syn_b := {
 		"pos": e.pos,
 		"dir": knock_dir if knock_dir.length_squared() > 0.001 else Vector2.RIGHT,
 		"style": "bullet",
 		"radius": 6.0 * sz_m,
 		"color": s.get("color", Color("9cc4ff")),
-		"damage": raw_dmg,
+		"damage": raw_dmg * bf_mul,
 		"crit_chance": 1.0 if bool(s.get("forced_crit", false)) else clampf(0.05 + float(mods.get("crit_chance", 0.0)), 0.0, 0.85),
 		"crit_mult": maxf(float(mods.get("crit_mult", 2.0)), 1.5),
 		"vs_exposed_mul": float(mods.get("vs_exposed_mul", 1.0)),
@@ -1722,6 +1946,7 @@ func _resolve_summon_hit(s: Dictionary, e: Dictionary, raw_dmg: float, knock_dir
 		"glow": bool(s.get("glow", false)),
 		"light_radius": float(s.get("light_radius", 50.0)),
 		"split_depth": 1,
+		"fanatic_echo_payload": (s.get("fanatic_echo_payload", {}) as Dictionary).duplicate(true),
 		"on_hit_spawn": {},
 		"on_crit_spawn": (s.get("on_crit_spawn", {}) as Dictionary).duplicate(true),
 		"on_kill_spawn": {},
@@ -1736,11 +1961,17 @@ func _trigger_summon_death(s: Dictionary, spos: Vector2, flags: Dictionary, pm: 
 	if bool(flags.toxic_aftermath):
 		spawn_poison_pool(spos, 54.0, 9, true)
 	if bool(frenzy.get("death_explode", false)):
-		var fr_r := 92.0 * clampf(float(s.get("size_mul", 1.0)), 0.75, 1.8)
+		var aoe_bf_mul := 1.0
+		var dmg_bf_mul := 1.0
+		if blood_frenzy_stacks > 0 and bool(compiled.get("blood_frenzy_active", false)):
+			var bf_sp2: Dictionary = compiled.get("blood_frenzy_spec", {})
+			aoe_bf_mul = minf(1.0 + float(blood_frenzy_stacks) * float(bf_sp2.get("stack_aoe", 0.12)), 2.4)
+			dmg_bf_mul = 1.0 + float(blood_frenzy_stacks) * float(bf_sp2.get("stack_dmg", 0.14))
+		var fr_r := 92.0 * clampf(float(s.get("size_mul", 1.0)), 0.75, 1.8) * aoe_bf_mul
 		slash_arcs.append({"pos": spos, "angle": 0.0, "arc": TAU, "radius": fr_r, "color": Color("ff4f78"), "timer": 0.24, "max_timer": 0.24})
 		for e in enemies:
 			if (e.pos as Vector2).distance_to(spos) <= fr_r + float(e.radius):
-				_damage_enemy(e, maxf(float(s.damage) * 1.45 * aberration.damage_mul(), 14.0), ((e.pos as Vector2) - spos).normalized(), false)
+				_damage_enemy(e, maxf(float(s.damage) * 1.45 * dmg_bf_mul * aberration.damage_mul(), 14.0), ((e.pos as Vector2) - spos).normalized(), false)
 	var bomb_d := int(pm.get("summon_death_bomb", 0))
 	if bomb_d > 0:
 		slash_arcs.append({"pos": spos, "angle": 0.0, "arc": TAU, "radius": 82.0, "color": Color("ff7875"), "timer": 0.22, "max_timer": 0.22})
@@ -2178,6 +2409,14 @@ func _step_player_bullets(dt: float) -> void:
 				expired = true
 
 		b["pos"] = next_pos
+		if bool(b.get("tether_resplit", false)) and not bool(b.get("tether_split_done", false)) and int(b.get("split_depth", 0)) < 2:
+			for s in summons:
+				if bool((s as Dictionary).get("umbilical_tether", false)):
+					if _point_to_seg_dist(next_pos, player_pos, (s as Dictionary).pos as Vector2) <= float(b.radius) + 18.0:
+						b["tether_split_done"] = true
+						_spawn_split_ring(next_pos, b, 3, -1, int(b.get("split_depth", 0)) + 1)
+						_add_float_text(next_pos + Vector2(0, -18), "脐带裂变!", Color("9cc4ff"))
+						break
 		if bool(b.get("erase_enemy_bullets", false)):
 			var e_rad := float(b.radius) + 14.0
 			for ebi in range(enemy_bullets.size() - 1, -1, -1):
@@ -2185,7 +2424,8 @@ func _step_player_bullets(dt: float) -> void:
 					enemy_bullets.remove_at(ebi)
 		if expired:
 			_on_bullet_expired(b)
-			player_bullets.remove_at(i)
+			if i < player_bullets.size():
+				player_bullets.remove_at(i)
 			continue
 
 		# Crate collision (destructible wooden crates!)
@@ -2198,7 +2438,8 @@ func _step_player_bullets(dt: float) -> void:
 				break
 		if hit_crate and not bool(b.get("orbit", false)):
 			_on_bullet_expired(b)
-			player_bullets.remove_at(i)
+			if i < player_bullets.size():
+				player_bullets.remove_at(i)
 			continue
 
 		# Enemy collision
@@ -2234,12 +2475,18 @@ func _step_player_bullets(dt: float) -> void:
 					break
 		if remove_b:
 			_on_bullet_expired(b)
-			player_bullets.remove_at(i)
+			if i < player_bullets.size():
+				player_bullets.remove_at(i)
 
 
 func _on_bullet_expired(b: Dictionary) -> void:
 	var bpos := b.pos as Vector2
-	if bool(b.get("glow", false)) or float(b.get("light_radius", 0.0)) > 0.0:
+	_last_proj_end_pos = bpos
+	_has_last_proj_end = true
+	var dis_r := float(b.get("discharge_light_radius", 0.0))
+	if dis_r > 0.0:
+		_spawn_light_zone(bpos, dis_r, 5.0, b.color as Color)
+	elif bool(b.get("glow", false)) or float(b.get("light_radius", 0.0)) > 0.0:
 		_spawn_light_zone(bpos, maxf(float(b.get("light_radius", 78.0)), 78.0), 4.5, b.color as Color)
 	var depth := int(b.get("split_depth", 0))
 	var sp_end := int(b.get("split_on_end", 0))
@@ -2256,7 +2503,7 @@ func _on_bullet_expired(b: Dictionary) -> void:
 
 
 func _spawn_split_ring(center: Vector2, src_b: Dictionary, count: int, skip_uid := -1, split_depth := 1) -> void:
-	if split_depth >= 3 or _frame_proc_budget <= 0 or player_bullets.size() >= 280:
+	if split_depth >= 3 or _frame_proc_budget <= 0 or player_bullets.size() >= MAX_PLAYER_BULLETS:
 		return
 	_frame_proc_budget -= 1
 	var n := clampi(count, 2, 6)
@@ -2298,7 +2545,12 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 		_last_sixth_vent_id = sv_id
 		aberration.vent(8.0)
 		_add_float_text(player_pos + Vector2(0, -32), "尾弹泄压 -8%", Color("ffd369"))
-	if bool(b.get("glow", false)) or float(b.get("light_radius", 0.0)) > 0.0:
+	_last_proj_end_pos = e.pos as Vector2
+	_has_last_proj_end = true
+	var dis_hr := float(b.get("discharge_light_radius", 0.0))
+	if dis_hr > 0.0:
+		_spawn_light_zone(e.pos as Vector2, dis_hr, 5.0, b.color as Color)
+	elif bool(b.get("glow", false)) or float(b.get("light_radius", 0.0)) > 0.0:
 		_spawn_light_zone(e.pos as Vector2, maxf(float(b.get("light_radius", 80.0)), 80.0), 4.5, b.color as Color)
 	var pm: Dictionary = compiled.get("passive_mechanics", {})
 	var dmg := float(b.damage)
@@ -2398,6 +2650,29 @@ func _resolve_bullet_hit(b: Dictionary, e: Dictionary) -> void:
 	if not on_hit_s.is_empty() and depth < 2 and summons.size() < 24 and _frame_proc_budget > 0:
 		_frame_proc_budget -= 1
 		_spawn_summon_from_def(on_hit_s, e.pos as Vector2)
+	if (is_crit or killed):
+		var fe_payload: Dictionary = b.get("fanatic_echo_payload", {})
+		if not fe_payload.is_empty() and _fanatic_echo_cd <= 0.0 and depth < 2 and _frame_proc_budget > 0:
+			_fanatic_echo_cd = maxf(float(fe_payload.get("cd", 0.50)), 0.40)
+			_frame_proc_budget -= 1
+			if not room_cleared and not aberration.berserk_active and not aberration.fallen_god:
+				var ab_extra := float(compiled.get("aberration_cost", 4.0)) * float(fe_payload.get("ab_mul", 2.0))
+				var fe_ab_ev := aberration.add_aberration(ab_extra, true)
+				_handle_aberration_events(fe_ab_ev)
+			if not battle_over:
+				_add_float_text(player_pos + Vector2(0, -36), "狂热回响!", Color("ff9c42"))
+				var fe_dir := b.dir as Vector2
+				if fe_dir.length_squared() < 0.001:
+					fe_dir = aim_dir
+				for fe_p in (fe_payload.get("projs", []) as Array):
+					if player_bullets.size() >= MAX_PLAYER_BULLETS:
+						break
+					_spawn_projectile_salvo(player_pos, aim_dir, fe_p as Dictionary, aberration.damage_mul(), aberration.wobble_deg(), false, false, {}, aim_dir, depth + 1, true)
+				for fe_s in (fe_payload.get("sums", []) as Array):
+					if summons.size() >= 24:
+						break
+					_spawn_summon_from_def(fe_s as Dictionary, e.pos as Vector2)
+
 	if killed:
 		var coins_bonus := int(b.get("coins_on_kill", 0)) + int(pm.get("on_kill_coins", 0))
 		if coins_bonus > 0:
@@ -2653,7 +2928,8 @@ func _step_enemy_bullets(dt: float) -> void:
 
 		if next_pos.distance_to(player_pos) <= 13.0 + float(b.radius):
 			_damage_player(int(b.dmg))
-			enemy_bullets.remove_at(i)
+			if i < enemy_bullets.size():
+				enemy_bullets.remove_at(i)
 
 
 func _step_poison_pools(dt: float) -> void:
@@ -2886,6 +3162,8 @@ func _on_all_waves_cleared() -> void:
 	player_lasers.clear()
 	light_zones.clear()
 	light_segments.clear()
+	burst_queue.clear()
+	_rear_mirror_vis_timer = 0.0
 	lightning_arcs.clear()
 	poison_pools.clear()
 	muzzle_flashes.clear()
@@ -3236,7 +3514,10 @@ func _sync_visuals() -> void:
 			player_sprite.scale = Vector2(1.5, 1.5)
 
 	if mirror_sprite != null:
-		mirror_sprite.visible = false
+		mirror_sprite.visible = _rear_mirror_vis_timer > 0.0 and not aberration.berserk_active and not aberration.fallen_god and not room_cleared
+		if mirror_sprite.visible:
+			mirror_sprite.position = player_pos - aim_dir * 16.0
+			mirror_sprite.flip_h = aim_dir.x >= 0.0
 
 	# Bind dynamic PointLight2D pool to spell light zones, segments & glowing summons/projectiles
 	var light_idx := 0

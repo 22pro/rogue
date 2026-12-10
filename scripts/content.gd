@@ -394,8 +394,8 @@ func _read(path: String) -> Dictionary:
 func _validate() -> void:
 	if weapon_list.size() < 32:
 		errors.append("武器数量不足 32（当前 %d）" % weapon_list.size())
-	if link_list.size() < 55 or link_list.size() > 65:
-		errors.append("术式数量不在 55~65 范围（当前 %d）" % link_list.size())
+	if link_list.size() < 65 or link_list.size() > 78:
+		errors.append("术式数量不在 65~78 范围（当前 %d）" % link_list.size())
 	if passive_list.size() < 50 or passive_list.size() > 55:
 		errors.append("遗物数量不在 50~55 范围（当前 %d）" % passive_list.size())
 	if not fusions.is_empty():

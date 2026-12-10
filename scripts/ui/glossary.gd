@@ -34,6 +34,14 @@ const KEYWORD_TIPS := {
 	"shred_armor": "【破甲】命中先削减敌方护甲，搭配无甲追伤类词条爆发极高。",
 	"execute_missing_hp": "【斩杀】目标已损失生命越高，本次伤害加成越高。",
 	"exposed_slow": "【强光致盲】照射处于「曝露」状态的敌人时附带强效减速（同时法术发光将在原地留下持续光区）。",
+	"origin_hijack": "【原点劫持】重定向右侧相邻法术的施法起点（上一发终点 / 全体造物宿体 / 最高血量曝露目标头顶）。",
+	"sanity_discharge": "【理智倾泻】消耗全部当前畸变值，按步长追加多轮齐射并在落点残留大范围强光区。",
+	"aberration_overload": "【畸变超载】根据当前畸变阶梯实时增加右侧法术并发数与弹体判定体积。",
+	"blood_frenzy_aura": "【以血养狂】≥50% 畸变持续反噬掉血保底 1 血不致死，并为友方造物叠加狂暴输出与自爆半径。",
+	"trigger_fanatic_echo": "【狂热回响】左侧暴击或击杀时完整复读左侧法术链（含 0.5 秒防死锁冷却与 2× 畸变代价）。",
+	"rear_mirror": "【背向镜像】施法同时生成背后虚影逆序施放镜像法术，并在身后铺设 3 秒微光尾迹。",
+	"trigger_auto_light_pulse": "【自律脉灯】有敌人踏入我方任意光区或自身微光时自动周期激发右侧法术并续满光区倒计时。",
+	"gravity_converge": "【引力聚合】出膛瞬间吸收场上低速己方弹幕融合为 1.25× 超大高光球；穿过血脉脐带再触发二次分裂。",
 }
 
 
@@ -108,6 +116,17 @@ static func weapon_trait_pills(weapon: Dictionary, db: Content = null) -> HFlowC
 	return flow_box
 
 
+static func _spec_truthy(v) -> bool:
+	match typeof(v):
+		TYPE_BOOL:
+			return bool(v)
+		TYPE_INT, TYPE_FLOAT:
+			return float(v) != 0.0
+		TYPE_STRING:
+			return str(v) != ""
+	return v != null
+
+
 static func item_tags_row(item: Dictionary, db: Content = null) -> HFlowContainer:
 	var flow_box := HFlowContainer.new()
 	flow_box.add_theme_constant_override("h_separation", 5)
@@ -121,6 +140,14 @@ static func item_tags_row(item: Dictionary, db: Content = null) -> HFlowContaine
 			var kw_tip := str(KEYWORD_TIPS[kind])
 			var kw_title := kw_tip.substr(1, kw_tip.find("】") - 1) if kw_tip.find("】") > 1 else kind
 			flow_box.add_child(tag_pill(kw_title, kw_tip, Color("e6c98a")))
+	var asp: Dictionary = item.get("action_spec", {})
+	for k in asp.keys():
+		var kw_key := str(asp[k]) if str(k) == "trigger_kind" else str(k)
+		if KEYWORD_TIPS.has(kw_key) and not seen_kw.has(kw_key) and _spec_truthy(asp[k]):
+			seen_kw[kw_key] = true
+			var kw_tip2 := str(KEYWORD_TIPS[kw_key])
+			var kw_title2 := kw_tip2.substr(1, kw_tip2.find("】") - 1) if kw_tip2.find("】") > 1 else kw_key
+			flow_box.add_child(tag_pill(kw_title2, kw_tip2, Color("a8d8ff")))
 	return flow_box
 
 
@@ -204,6 +231,13 @@ static func link_tooltip(item: Dictionary, db: Content = null, step_info: Dictio
 		var kind := str(eff.get("type", ""))
 		if KEYWORD_TIPS.has(kind):
 			extra_tips.append(str(KEYWORD_TIPS[kind]))
+	var asp_l: Dictionary = item.get("action_spec", {})
+	for k in asp_l.keys():
+		var kw_key_l := str(asp_l[k]) if str(k) == "trigger_kind" else str(k)
+		if KEYWORD_TIPS.has(kw_key_l) and _spec_truthy(asp_l[k]):
+			var tip_l := str(KEYWORD_TIPS[kw_key_l])
+			if not extra_tips.has(tip_l):
+				extra_tips.append(tip_l)
 	if not extra_tips.is_empty():
 		lines.append("")
 		for t in extra_tips:

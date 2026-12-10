@@ -40,7 +40,7 @@ func _run() -> int:
 	for s_i in [101, 202, 303]:
 		var w_res := _sim_boss(db, "weapon_revolver_old", [
 			{"id": "link_brass_mag", "star": 1},
-			{"id": "link_burnt_page", "star": 1},
+			{"id": "link_chapel_clasp", "star": 1},
 			{"id": "link_double_barrel_clamp", "star": 1},
 			{"id": "link_copper_pipe", "star": 1},
 		], [], 3, 10, s_i)
@@ -101,7 +101,7 @@ func _run() -> int:
 	print(" - 全 %d 术式 1★/2★/3★ 编译审计：失效=%d | 攻击/召唤升星曲线达标=%d / 异常=%d" % [
 		db.link_list.size(), broken_spells, star_scale_ok, star_scale_fail
 	])
-	_check(db.link_list.size() >= 55 and db.link_list.size() <= 65 and broken_spells == 0 and star_scale_fail == 0,
+	_check(db.link_list.size() >= 65 and db.link_list.size() <= 78 and broken_spells == 0 and star_scale_fail == 0,
 		"全部 %d 枚术式在 1★/2★/3★ 下均无报错且升星梯度正常" % db.link_list.size())
 
 	# 3. 3层完整掉落与血肉熔炉升星产出仿真（5局平均）

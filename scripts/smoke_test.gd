@@ -370,8 +370,8 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 
 
 func _check_stage_a2_content_and_mechanics(db: Content) -> void:
-	_check(db.weapon_list.size() == 34 and db.link_list.size() >= 55 and db.link_list.size() <= 65 and db.passive_list.size() >= 50 and db.passive_list.size() <= 55 and db.fusions.is_empty(),
-		"v0.3 Phase 1 瘦身池与清仪式就绪（%dW / %dL / %dP / %dF）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.fusions.size()])
+	_check(db.weapon_list.size() == 34 and db.link_list.size() >= 65 and db.link_list.size() <= 78 and db.passive_list.size() >= 50 and db.passive_list.size() <= 55 and db.fusions.is_empty(),
+		"v0.3 完整道具池与清仪式就绪（%dW / %dL / %dP / %dF）" % [db.weapon_list.size(), db.link_list.size(), db.passive_list.size(), db.fusions.size()])
 	_check(LootSystem.ARCHETYPE_KEYS.size() == 16, "已启用 16 大构筑流派")
 	var tag_leak := 0
 	for l in db.link_list:
@@ -1100,6 +1100,246 @@ func _check_v4_overhaul(db: Content) -> void:
 			rf_ok += 1
 	_check(rf_ok == 7 and vf.forge_reforges_left == 0 and vf.link_star(rf_uid) == 2 and vf._link_id(rf_uid) != pre_id,
 		"血肉熔炉固定价格同阶重铸保留星级且单间严格上限 7 次（实测=%d）" % rf_ok)
+
+	_check_v3_phase2_spells(db)
+
+
+func _check_v3_phase2_spells(db: Content) -> void:
+	var p2_ids := [
+		"link_anchor_projection",
+		"link_vessel_possession",
+		"link_heavenly_coordinates",
+		"link_sanity_discharge",
+		"link_aberration_overload",
+		"link_blood_frenzy",
+		"link_fanatic_echo",
+		"link_rear_mirror",
+		"link_auto_pulse_lantern",
+		"link_gravity_convergence",
+	]
+	var all_exist := true
+	for pid in p2_ids:
+		if db.link(pid).is_empty():
+			all_exist = false
+	_check(all_exist and db.link_list.size() == 73, "Phase 2 新增 10 个核心术式均已录入数据表（总术式=%d）" % db.link_list.size())
+
+	# Verify Phase 2 star scaling (1★->2★->3★) & pool availability
+	var s1_host := float(SpellCompiler._scaled_action_spec(db.link("link_vessel_possession")).get("host_dmg_ratio", 0.0))
+	var v2 := db.link("link_vessel_possession").duplicate(); v2["star"] = 2
+	var v3 := db.link("link_vessel_possession").duplicate(); v3["star"] = 3
+	var s2_host := float(SpellCompiler._scaled_action_spec(v2).get("host_dmg_ratio", 0.0))
+	var s3_host := float(SpellCompiler._scaled_action_spec(v3).get("host_dmg_ratio", 0.0))
+	var r2 := db.link("link_rear_mirror").duplicate(); r2["star"] = 2
+	var r3 := db.link("link_rear_mirror").duplicate(); r3["star"] = 3
+	_check(s2_host > s1_host and s3_host > s2_host and float(SpellCompiler._scaled_action_spec(r3).get("mirror_dmg_ratio", 0.0)) > float(SpellCompiler._scaled_action_spec(r2).get("mirror_dmg_ratio", 0.0)),
+		"Phase 2 新术式 1★→2★→3★ 线性进阶倍率准确生效")
+
+	var p2_rng := RandomNumberGenerator.new()
+	p2_rng.seed = 2030
+	var p2_seen := {}
+	var w_p2 := db.weights_for(3, 8, "elite", [])
+	for _i in 200:
+		for c in LootSystem.roll_item_offer(db.link_list, w_p2, p2_rng, 3, "blue"):
+			var cid := str((c as Dictionary).get("id", ""))
+			if p2_ids.has(cid):
+				p2_seen[cid] = true
+	_check(p2_seen.size() == 10, "全部 10 个 Phase 2 术式均可正常进入随机掉落/抽选池（覆盖=%d/10）" % p2_seen.size())
+
+	var rev := db.weapon("weapon_revolver_old")
+	var helper_fn := func(links_in: Array, setup_fn: Callable, verify_fn: Callable, msg: String) -> void:
+		var rf := RunFlow.new()
+		rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 9001)
+		rf.clear_chain()
+		for li in links_in.size():
+			rf.place_link_in_slot(rf._add_link(str(links_in[li])), li)
+		rf.enter_action_battle()
+		var ar: ArenaScreen = ArenaScreenScript.new()
+		ar.setup(rf, true)
+		ar._init_combat_state()
+		setup_fn.call(ar)
+		_check(bool(verify_fn.call(ar)), msg)
+		ar.free()
+
+	# 1. 锚点投影
+	helper_fn.call(["link_anchor_projection", "link_brass_mag"], func(a: ArenaScreen):
+		a._last_proj_end_pos = Vector2(560.0, 380.0)
+		a._has_last_proj_end = true
+		a.player_bullets.clear()
+		a._perform_attack()
+	, func(a: ArenaScreen) -> bool:
+		return not a.player_bullets.is_empty() and (a.player_bullets[0].pos as Vector2).distance_to(Vector2(560.0, 380.0)) <= 40.0
+	, "Phase 2【锚点投影】成功将发射原点劫持至上一发终点坐标")
+
+	# 2. 宿体借壳
+	helper_fn.call(["link_dark_tide_core", "link_vessel_possession", "link_brass_mag"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		a.summons.clear()
+		a._spawn_summon_from_def(a.compiled.summon_spawns[0] as Dictionary, Vector2(620.0, 300.0))
+		a._spawn_summon_from_def(a.compiled.summon_spawns[0] as Dictionary, Vector2(680.0, 440.0))
+		a._perform_attack()
+	, func(a: ArenaScreen) -> bool:
+		return a.player_bullets.size() >= 2 and (a.player_bullets[0].pos as Vector2).distance_to(a.player_pos) > 100.0
+	, "Phase 2【宿体借壳】成功令多头存活友方造物同步释放右侧法术")
+
+	# 3. 天罚坐标
+	helper_fn.call(["link_heavenly_coordinates", "link_burnt_page"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		for e in a.enemies:
+			e["exposed"] = false
+			e["hp"] = 500.0
+		(a.enemies[0] as Dictionary)["pos"] = Vector2(890.0, 310.0)
+		(a.enemies[0] as Dictionary)["exposed"] = true
+		(a.enemies[0] as Dictionary)["hp"] = 900.0
+		a._perform_attack()
+	, func(a: ArenaScreen) -> bool:
+		return not a.player_bullets.is_empty() and (a.player_bullets[0].pos as Vector2).distance_to(Vector2(890.0, 310.0)) <= 36.0
+	, "Phase 2【天罚坐标】无视地形直接锁定血量最高曝露敌头顶施法")
+
+	# 4. 理智倾泻
+	helper_fn.call(["link_sanity_discharge", "link_brass_mag"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		(a.enemies[0] as Dictionary)["pos"] = a.player_pos + Vector2(160.0, 0.0)
+		(a.enemies[0] as Dictionary)["hp"] = 5000.0
+		(a.enemies[0] as Dictionary)["max_hp"] = 5000.0
+		a.aberration.value = 50.0
+		a._perform_attack()
+	, func(a: ArenaScreen) -> bool:
+		var emptied := a.aberration.value < 5.0 and a.burst_queue.size() >= 4
+		for _t in 10:
+			a.step_sim(0.05)
+		var has_big_lz := false
+		for lz in a.light_zones:
+			if float((lz as Dictionary).get("radius", 0.0)) >= 175.0:
+				has_big_lz = true
+		return emptied and has_big_lz
+	, "Phase 2【理智倾泻】瞬间清空畸变、按10%%追加齐射并铺设185径大光区")
+
+	# 5. 畸变超载
+	helper_fn.call(["link_aberration_overload", "link_brass_mag"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		a.aberration.value = 0.0
+		a._perform_attack()
+		var cnt0 := a.player_bullets.size()
+		var rad0 := float(a.player_bullets[0].radius)
+		a.player_bullets.clear()
+		a.aberration.value = 80.0
+		a._perform_attack()
+		var ok_up := a.player_bullets.size() >= cnt0 + 4 and float(a.player_bullets[0].radius) > rad0 * 1.4
+		a.enemies[0]["_overload_ok"] = ok_up
+	, func(a: ArenaScreen) -> bool:
+		return bool((a.enemies[0] as Dictionary).get("_overload_ok", false))
+	, "Phase 2【畸变超载】高畸变下实时叠加额外并发数与弹体判定半径")
+
+	# 6. 以血养狂
+	helper_fn.call(["link_blood_frenzy", "link_dark_tide_core"], func(a: ArenaScreen):
+		a.hp = 2.0
+		a.aberration.value = 82.0
+		for _t in 50:
+			a.step_sim(0.05)
+	, func(a: ArenaScreen) -> bool:
+		return not a.battle_over and a.hp >= 1.0 and a.blood_frenzy_stacks >= 1
+	, "Phase 2【以血养狂】≥50%%畸变掉血保底1血不死并叠加造物狂暴层数")
+
+	# 7. 狂热回响
+	helper_fn.call(["link_brass_mag", "link_fanatic_echo"], func(a: ArenaScreen):
+		a.aberration.value = 10.0
+		(a.enemies[0] as Dictionary)["hp"] = 1.0
+		(a.enemies[0] as Dictionary)["armor"] = 0.0
+		(a.enemies[0] as Dictionary)["pos"] = a.player_pos + Vector2(60.0, 0.0)
+		a._perform_attack()
+		for _t in 4:
+			a.step_sim(0.05)
+	, func(a: ArenaScreen) -> bool:
+		return a._fanatic_echo_cd > 0.0 and a.aberration.value > 15.0
+	, "Phase 2【狂热回响】左侧击杀触发整链复读、追加双倍畸变且受0.5秒CD保护")
+
+	# 8. 背向镜像
+	helper_fn.call(["link_rear_mirror", "link_brass_mag"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		a.light_segments.clear()
+		a.aim_dir = Vector2.RIGHT
+		a._perform_attack()
+	, func(a: ArenaScreen) -> bool:
+		var has_back := false
+		for b in a.player_bullets:
+			if (b.dir as Vector2).x < -0.5:
+				has_back = true
+		return has_back and a.light_segments.size() >= 1 and a._rear_mirror_vis_timer > 0.0
+	, "Phase 2【背向镜像】逆序发射背向镜像弹道并铺设3秒微光尾迹")
+
+	# 9. 自律脉灯
+	helper_fn.call(["link_auto_pulse_lantern", "link_brass_mag"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		a.sim_fire_held = false
+		(a.enemies[0] as Dictionary)["pos"] = a.player_pos + Vector2(95.0, 0.0)
+		(a.enemies[0] as Dictionary)["hp"] = 5000.0
+		(a.enemies[0] as Dictionary)["max_hp"] = 5000.0
+		for _t in 8:
+			a.step_sim(0.05)
+	, func(a: ArenaScreen) -> bool:
+		return float((a.enemies[0] as Dictionary).hp) < 5000.0 and a._auto_pulse_cd > 0.0 and not a.light_zones.is_empty()
+	, "Phase 2【自律脉灯】敌入光区时自动周期发射右侧法术并续光")
+
+	# 10. 引力聚合 + 穿脐带二次分裂
+	helper_fn.call(["link_crimson_pact_heart", "link_dark_tide_core", "link_gravity_convergence"], func(a: ArenaScreen):
+		a.player_bullets.clear()
+		a.summons.clear()
+		for ei in a.enemies.size():
+			(a.enemies[ei] as Dictionary)["pos"] = Vector2(1050.0, 220.0 + float(ei) * 80.0)
+		a._spawn_summon_from_def(a.compiled.summon_spawns[0] as Dictionary, a.player_pos + Vector2(220.0, 0.0))
+		for _k in 3:
+			a.player_bullets.append({
+				"pos": a.player_pos + Vector2(40.0 + float(_k) * 12.0, 0.0),
+				"dir": Vector2.RIGHT, "style": "bullet", "speed": 180.0, "range_left": 300.0,
+				"radius": 6.0, "size_mul": 1.0, "color": Color.WHITE, "glow": false, "light_radius": 0.0,
+				"pierce": 0, "bounce": 0, "homing": 0.0, "aoe": 0.0, "dot_dps": 0.0, "corrupt": 0,
+				"shred": 0, "slow": 0.0, "exposed_slow": 0.0, "lifesteal": 0.0, "coins_on_kill": 0,
+				"damage": 20.0, "crit_chance": 0.0, "crit_mult": 2.0, "vs_exposed_mul": 1.0, "execute_ratio": 0.0,
+				"orbit": false, "boomerang": false, "wave_amp": 0.0, "age": 0.0,
+				"split_on_hit": 0, "split_on_end": 0, "split_depth": 0, "chain_lightning": 0,
+				"pull_radius": 0.0, "pull_strength": 0.0, "poison_pool": false, "fire_pool": false,
+				"erase_enemy_bullets": false, "bounce_dmg_mul": 1.0, "pierce_dmg_mul": 1.0,
+				"freeze_dur": 0.0, "teleport_strike": false, "mine_hover": false, "kill_burst": 0,
+				"on_hit_spawn": {}, "on_end_spawn": {}, "on_kill_spawn": {}, "on_timer_spawn": {},
+				"on_crit_spawn": {}, "on_bounce_spawn": {}, "on_hit_summon": {}, "on_kill_summon": {},
+				"hit_ids": {},
+			})
+		a.aim_dir = Vector2.RIGHT
+		a._spawn_projectile_salvo(a.player_pos, Vector2.RIGHT, a.compiled.front_projectiles[0] as Dictionary, 1.0, 0.0, false, false, {}, Vector2.RIGHT, 0)
+		var orb_ok := a.player_bullets.size() == 1 and float(a.player_bullets[0].damage) >= 95.0
+		a.player_bullets[0]["pos"] = a.player_pos + Vector2(110.0, -4.0)
+		a.step_sim(0.05)
+		a.enemies[0]["_conv_ok"] = orb_ok and a.player_bullets.size() >= 2
+	, func(a: ArenaScreen) -> bool:
+		return bool((a.enemies[0] as Dictionary).get("_conv_ok", false))
+	, "Phase 2【引力聚合】吸合全场低速弹 1.25× 成超大光球且穿脐带触发二次分裂")
+
+	# Monsterless high-frequency circuit-breaker stress test
+	var stress_rf := RunFlow.new()
+	stress_rf.setup(db, {"scrap": 0, "weapon_id": "weapon_brass_gramophone", "stash_links": [], "stash_passives": [], "upgrades": {}}, 9999)
+	stress_rf.clear_chain()
+	var s_chain := ["link_anchor_projection", "link_heavenly_coordinates", "link_sanity_discharge", "link_aberration_overload", "link_gravity_convergence", "link_fanatic_echo", "link_rear_mirror"]
+	for si in s_chain.size():
+		stress_rf.place_link_in_slot(stress_rf._add_link(s_chain[si]), si)
+	stress_rf.enter_action_battle()
+	var sa: ArenaScreen = ArenaScreenScript.new()
+	sa.setup(stress_rf, true, true)
+	sa._init_combat_state()
+	sa.enemies.clear()
+	sa.pending_spawns.clear()
+	sa.aberration.value = 90.0
+	var max_pb := 0
+	var max_bq := 0
+	sa.sim_fire_held = true
+	for _step in 60:
+		sa.aberration.value = 85.0
+		sa.fire_cd = 0.0
+		sa.step_sim(0.05)
+		max_pb = maxi(max_pb, sa.player_bullets.size())
+		max_bq = maxi(max_bq, sa.burst_queue.size())
+	_check(max_pb > 0 and max_pb <= ArenaScreen.MAX_PLAYER_BULLETS and max_bq <= ArenaScreen.MAX_BURST_QUEUE,
+		"无怪物高频试射熔断压测通过（峰值弹幕=%d/%d, 队列=%d/%d, 0死锁）" % [max_pb, ArenaScreen.MAX_PLAYER_BULLETS, max_bq, ArenaScreen.MAX_BURST_QUEUE])
+	sa.free()
 
 
 func _check(cond: bool, message: String) -> void:

@@ -66,6 +66,8 @@ TRIGGER_LABELS = {
     "trigger_on_kill": "击杀触发右侧",
     "trigger_on_dash": "翻滚触发右侧",
     "trigger_on_hurt": "受击触发右侧",
+    "trigger_fanatic_echo": "暴击/击杀复读左侧整链",
+    "trigger_auto_light_pulse": "敌入光区自动释放右侧并续光",
 }
 
 
@@ -186,6 +188,17 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("every_n", "每N发"),
         ("kill_burst", "斩裂"),
         ("slot_mana_refund", "返畸变"),
+        ("origin_hijack", "原点劫持"),
+        ("host_dmg_ratio", "宿体倍率"),
+        ("sky_drop_mul", "天罚倍率"),
+        ("discharge_step", "倾泻步长%"),
+        ("discharge_max_extra", "倾泻上限波"),
+        ("discharge_light_radius", "倾泻光径"),
+        ("overload_step", "超载步长%"),
+        ("frenzy_stack_dmg", "狂暴层伤+"),
+        ("mirror_dmg_ratio", "镜像倍率"),
+        ("pulse_interval", "脉灯间隔"),
+        ("converge_mul", "聚合乘区"),
     ]
     for k, label in key_labels:
         if k in sp and sp[k] not in (None, "", 0, 0.0, False):
@@ -202,6 +215,12 @@ def format_action_spec(item: dict[str, Any]) -> str:
         ("override_summon_attack", "改写造物普攻"),
         ("broad_scope", "跨修饰触发"),
         ("ignore_walls", "穿墙"),
+        ("sanity_discharge", "理智倾泻"),
+        ("aberration_overload", "畸变超载"),
+        ("blood_frenzy_aura", "以血养狂"),
+        ("rear_mirror", "背向镜像"),
+        ("gravity_converge", "引力聚合"),
+        ("tether_resplit", "穿脐带再裂"),
     ]
     for k, label in bool_flags:
         if bool(sp.get(k, False)):

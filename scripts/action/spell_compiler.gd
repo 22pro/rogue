@@ -55,6 +55,12 @@ static func compile(
 			"passive_mechanics": {},
 			"summon_floor_per_unit": 0.0,
 			"sixth_shot_bonus": false,
+			"blood_frenzy_active": false,
+			"blood_frenzy_spec": {},
+			"has_rear_mirror": false,
+			"rear_mirror_ratio": 0.85,
+			"rear_mirror_trail": 3.0,
+			"auto_light_triggers": [],
 		}
 
 	var non_empty_slots := 0
@@ -158,6 +164,12 @@ static func compile(
 		"passive_mechanics": pas_stats,
 		"summon_floor_per_unit": 4.0 if atype == "specimen_box" else 0.0,
 		"sixth_shot_bonus": atype == "revolver",
+		"blood_frenzy_active": false,
+		"blood_frenzy_spec": {},
+		"has_rear_mirror": false,
+		"rear_mirror_ratio": 0.85,
+		"rear_mirror_trail": 3.0,
+		"auto_light_triggers": [],
 	}
 
 	var tagged_chain: Array = []
@@ -176,6 +188,9 @@ static func compile(
 		_compile_gramophone(plan, tagged_chain, multicast_blocks, global_ctx)
 	else:
 		_compile_revolver(plan, tagged_chain, global_ctx)
+
+	if bool(plan.get("has_rear_mirror", false)):
+		_compile_rear_mirror(plan, tagged_chain, global_ctx)
 
 	if extra_proj > 0:
 		for raw_fp in (plan.get("front_projectiles", []) as Array):
@@ -204,6 +219,7 @@ static func compile(
 		not (plan.get("front_projectiles", []) as Array).is_empty()
 		or not (plan.get("back_projectiles", []) as Array).is_empty()
 		or not (plan.get("summon_spawns", []) as Array).is_empty()
+		or not (plan.get("auto_light_triggers", []) as Array).is_empty()
 	)
 	plan["slot_links"] = _build_slot_links(atype, slot_cap, tagged_chain)
 	plan["slot_compiled_stats"] = _build_slot_compiled_stats(plan, tagged_chain)
@@ -274,6 +290,43 @@ static func _compile_specimen(plan: Dictionary, chain_defs: Array, gctx: Diction
 	plan["summon_payload_projectiles"] = []
 	plan["disposable_proc_summons"] = linear.proc_summons
 	_merge_stream_globals(plan, linear)
+
+
+static func _compile_rear_mirror(plan: Dictionary, chain_defs: Array, gctx: Dictionary) -> void:
+	var rev_mods: Array = []
+	var projs: Array = []
+	for raw_c in chain_defs:
+		if not (raw_c is Dictionary) or (raw_c as Dictionary).is_empty():
+			continue
+		var c: Dictionary = raw_c
+		var sp: Dictionary = c.get("action_spec", {})
+		if bool(sp.get("rear_mirror", false)) or bool(sp.get("sanity_discharge", false)):
+			continue
+		var sk := str(c.get("spell_kind", ""))
+		if sk == "modifier":
+			rev_mods.push_front(c)
+		elif sk == "projectile":
+			projs.append(c)
+	if projs.is_empty():
+		return
+	var mirror_chain: Array = []
+	for m in rev_mods:
+		mirror_chain.append(m)
+	for p in projs:
+		mirror_chain.append(p)
+	var m_stream := _parse_stream(mirror_chain, gctx, {}, false)
+	var ratio := float(plan.get("rear_mirror_ratio", 0.85))
+	var trail_dur := float(plan.get("rear_mirror_trail", 3.0))
+	var bp_arr: Array = plan.get("back_projectiles", [])
+	for mp_raw in m_stream.projectiles:
+		var mp: Dictionary = (mp_raw as Dictionary).duplicate(true)
+		mp["damage"] = maxf(float(mp.get("damage", 10.0)) * ratio, 3.0)
+		mp["glow"] = true
+		mp["light_radius"] = maxf(float(mp.get("light_radius", 0.0)), 82.0)
+		mp["mirror_trail_dur"] = trail_dur
+		mp["sanity_discharge"] = false
+		bp_arr.append(mp)
+	plan["back_projectiles"] = bp_arr
 
 
 static func _compile_prism(plan: Dictionary, chain_defs: Array, slot_cap: int, gctx: Dictionary) -> void:
@@ -396,6 +449,8 @@ static func _scaled_action_spec(item: Dictionary) -> Dictionary:
 			sp["aoe"] = float(sp.aoe) * (1.15 if star == 2 else 1.32)
 		if sp.has("pull_radius") and float(sp.pull_radius) > 0.0:
 			sp["pull_radius"] = float(sp.pull_radius) * (1.15 if star == 2 else 1.30)
+		if bool(sp.get("gravity_converge", false)):
+			sp["converge_mul"] = 1.35 if star == 2 else 1.48
 		return sp
 
 	var tier_bonus := star - 1
@@ -450,6 +505,32 @@ static func _scaled_action_spec(item: Dictionary) -> Dictionary:
 	for ek in ["every", "every_n"]:
 		if sp.has(ek) and star >= 3:
 			sp[ek] = maxi(int(sp[ek]) - 1, 2)
+	# Phase 2 linear 1->2->3 star scaling
+	if str(sp.get("origin_hijack", "")) == "last_projectile_end":
+		sp["dmg_mul"] = 1.15 if star == 2 else 1.32
+	if sp.has("host_dmg_ratio"):
+		sp["host_dmg_ratio"] = 0.72 if star == 2 else 0.85
+	if sp.has("sky_drop_mul"):
+		sp["sky_drop_mul"] = 1.32 if star == 2 else 1.52
+	if bool(sp.get("sanity_discharge", false)):
+		sp["discharge_step"] = 9.0 if star == 2 else 8.0
+		sp["discharge_max_extra"] = 10 if star == 2 else 12
+		sp["dmg_mul"] = 1.15 if star == 2 else 1.32
+	if bool(sp.get("aberration_overload", false)):
+		sp["overload_step"] = 18.0 if star == 2 else 15.0
+		sp["overload_size_per_step"] = 0.25 if star == 2 else 0.32
+	if bool(sp.get("blood_frenzy_aura", false)):
+		sp["frenzy_stack_dmg"] = 0.18 if star == 2 else 0.24
+		sp["frenzy_stack_aoe"] = 0.16 if star == 2 else 0.20
+		sp["frenzy_max_stacks"] = 15 if star == 2 else 18
+	if str(sp.get("trigger_kind", "")) == "trigger_fanatic_echo":
+		sp["echo_dmg_mul"] = 1.05 if star == 2 else 1.25
+		sp["echo_cd"] = 0.45 if star == 2 else 0.40
+	if bool(sp.get("rear_mirror", false)):
+		sp["mirror_dmg_ratio"] = 1.00 if star == 2 else 1.18
+	if str(sp.get("trigger_kind", "")) == "trigger_auto_light_pulse":
+		sp["pulse_interval"] = 0.95 if star == 2 else 0.78
+		sp["pulse_dmg_ratio"] = 0.95 if star == 2 else 1.15
 	return sp
 
 
@@ -513,6 +594,22 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var shockwave := false
 	var umbilical_tether := false
 	var tether_dps := 0.0
+	var origin_hijack := ""
+	var host_dmg_ratio := 0.60
+	var sky_drop_mul := 1.0
+	var sanity_discharge := false
+	var discharge_step := 10.0
+	var discharge_max_extra := 8
+	var discharge_light_radius := 185.0
+	var aberration_overload := false
+	var overload_step := 20.0
+	var overload_size_per_step := 0.20
+
+	var blood_frenzy_active := false
+	var blood_frenzy_spec := {}
+	var has_rear_mirror := false
+	var rear_mirror_ratio := 0.85
+	var rear_mirror_trail := 3.0
 
 	var projectiles: Array = []
 	var summons: Array = []
@@ -520,6 +617,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var dash_triggers: Array = []
 	var hurt_triggers: Array = []
 	var every_n_triggers: Array = []
+	var auto_light_triggers: Array = []
 
 	var amp_next := 1.0
 	var split_next := 0
@@ -531,6 +629,8 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 	var waiting_bounce_trigger := false
 	var waiting_hurt_trigger := false
 	var waiting_dash_trigger := false
+	var waiting_auto_light_pulse := false
+	var auto_light_spec := {}
 	var waiting_every_n := 0
 	var pending_orbit_anchor := false
 	var waiting_override_summon_attack := false
@@ -595,6 +695,16 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		shockwave = false
 		umbilical_tether = false
 		tether_dps = 0.0
+		origin_hijack = ""
+		host_dmg_ratio = 0.60
+		sky_drop_mul = 1.0
+		sanity_discharge = false
+		discharge_step = 10.0
+		discharge_max_extra = 8
+		discharge_light_radius = 185.0
+		aberration_overload = false
+		overload_step = 20.0
+		overload_size_per_step = 0.20
 
 	# Pass 1: expand echo_prev and mimic_adj
 	for raw_idx in items.size():
@@ -667,7 +777,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				extra_split += split_next
 				split_next = 0
 				continue
-			if (not projectiles.is_empty() or not summons.is_empty()) and not waiting_hit_trigger and not waiting_end_trigger and not waiting_kill_trigger and not waiting_timer_trigger and not waiting_crit_trigger and not waiting_bounce_trigger and not waiting_hurt_trigger and not waiting_dash_trigger and waiting_every_n <= 0 and not waiting_override_summon_attack:
+			if (not projectiles.is_empty() or not summons.is_empty()) and not waiting_hit_trigger and not waiting_end_trigger and not waiting_kill_trigger and not waiting_timer_trigger and not waiting_crit_trigger and not waiting_bounce_trigger and not waiting_hurt_trigger and not waiting_dash_trigger and not waiting_auto_light_pulse and waiting_every_n <= 0 and not waiting_override_summon_attack:
 				tail_mods.append({"sp": sp, "amp": a})
 			extra_split += split_next
 			split_next = 0
@@ -750,6 +860,32 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 			if bool(sp.get("umbilical_tether", false)):
 				umbilical_tether = true
 				tether_dps = maxf(tether_dps, float(sp.get("tether_dps", 24.0)))
+			if sp.has("origin_hijack"):
+				origin_hijack = str(sp.get("origin_hijack", ""))
+				if sp.has("host_dmg_ratio"):
+					host_dmg_ratio = float(sp.host_dmg_ratio)
+				if sp.has("sky_drop_mul"):
+					sky_drop_mul = float(sp.sky_drop_mul)
+			if bool(sp.get("sanity_discharge", false)):
+				sanity_discharge = true
+				discharge_step = float(sp.get("discharge_step", 10.0))
+				discharge_max_extra = int(sp.get("discharge_max_extra", 8))
+				discharge_light_radius = float(sp.get("discharge_light_radius", 185.0))
+			if bool(sp.get("aberration_overload", false)):
+				aberration_overload = true
+				overload_step = float(sp.get("overload_step", 20.0))
+				overload_size_per_step = float(sp.get("overload_size_per_step", 0.20))
+			if bool(sp.get("blood_frenzy_aura", false)):
+				blood_frenzy_active = true
+				blood_frenzy_spec = {
+					"stack_dmg": float(sp.get("frenzy_stack_dmg", 0.14)),
+					"stack_aoe": float(sp.get("frenzy_stack_aoe", 0.12)),
+					"max_stacks": int(sp.get("frenzy_max_stacks", 12)),
+				}
+			if bool(sp.get("rear_mirror", false)):
+				has_rear_mirror = true
+				rear_mirror_ratio = maxf(rear_mirror_ratio, float(sp.get("mirror_dmg_ratio", 0.85)))
+				rear_mirror_trail = maxf(rear_mirror_trail, float(sp.get("mirror_trail_dur", 3.0)))
 
 			if bool(sp.get("glow", false)):
 				extra_glow = true
@@ -836,6 +972,40 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_hurt_trigger = true
 			elif tk == "trigger_every_n":
 				waiting_every_n = maxi(int(sp.get("every", sp.get("every_n", 3))), 2)
+			elif tk == "trigger_auto_light_pulse":
+				waiting_auto_light_pulse = true
+				auto_light_spec = sp.duplicate(true)
+			elif tk == "trigger_fanatic_echo":
+				if has_left_spell:
+					var snap_projs: Array = []
+					var snap_sums: Array = []
+					var fe_dmg_mul := float(sp.get("echo_dmg_mul", 0.90))
+					for raw_lp in projectiles:
+						var lpc: Dictionary = (raw_lp as Dictionary).duplicate(true)
+						lpc["fanatic_echo_payload"] = {}
+						lpc["sanity_discharge"] = false
+						lpc["damage"] = maxf(float(lpc.get("damage", 10.0)) * fe_dmg_mul, 3.0)
+						snap_projs.append(lpc)
+					for raw_ls in summons:
+						var lsc: Dictionary = (raw_ls as Dictionary).duplicate(true)
+						lsc["fanatic_echo_payload"] = {}
+						lsc["disposable"] = true
+						lsc["duration"] = 5.5
+						lsc["damage"] = maxf(float(lsc.get("damage", 10.0)) * fe_dmg_mul, 3.0)
+						snap_sums.append(lsc)
+					var fe_payload := {
+						"projs": snap_projs,
+						"sums": snap_sums,
+						"cd": float(sp.get("echo_cd", 0.50)),
+						"ab_mul": float(sp.get("echo_aberration_mul", 2.0)),
+					}
+					for raw_lp2 in projectiles:
+						(raw_lp2 as Dictionary)["fanatic_echo_payload"] = fe_payload
+					for raw_ls2 in summons:
+						(raw_ls2 as Dictionary)["fanatic_echo_payload"] = fe_payload
+					var fed := (last_bound_proj if not last_bound_proj.is_empty() else Dictionary())
+					if not fed.is_empty():
+						fed["fanatic_echo_payload"] = fe_payload
 			elif tk == "trigger_execute":
 				if not projectiles.is_empty() and execute_ratio > 0.0:
 					var lp: Dictionary = projectiles[-1]
@@ -915,6 +1085,22 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"kill_burst": mini(kill_burst + int(sp.get("kill_burst", 0)), 6),
 				"aberration_scale": aberration_scale or bool(sp.get("aberration_scale", false)),
 				"shockwave": shockwave or bool(sp.get("shockwave", false)),
+				"origin_hijack": origin_hijack,
+				"host_dmg_ratio": host_dmg_ratio,
+				"sky_drop_mul": sky_drop_mul,
+				"sanity_discharge": sanity_discharge,
+				"discharge_step": discharge_step,
+				"discharge_max_extra": discharge_max_extra,
+				"discharge_light_radius": discharge_light_radius,
+				"aberration_overload": aberration_overload,
+				"overload_step": overload_step,
+				"overload_size_per_step": overload_size_per_step,
+				"gravity_converge": bool(sp.get("gravity_converge", false)),
+				"converge_mul": float(sp.get("converge_mul", 1.25)),
+				"converge_speed_cap": float(sp.get("converge_speed_cap", 480.0)),
+				"converge_max_absorb": int(sp.get("converge_max_absorb", 24)),
+				"tether_resplit": bool(sp.get("tether_resplit", false)),
+				"fanatic_echo_payload": {},
 				"on_hit_spawn": {},
 				"on_end_spawn": {},
 				"on_kill_spawn": {},
@@ -937,6 +1123,18 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_dash_trigger = false
 				dash_triggers[-1]["spawn_spell"] = proj_entry
 				last_emitted_proj = proj_entry
+				last_emitted_sum = {}
+			elif waiting_auto_light_pulse:
+				waiting_auto_light_pulse = false
+				var pulse_p: Dictionary = proj_entry.duplicate(true)
+				pulse_p["damage"] = maxf(float(pulse_p.get("damage", 10.0)) * float(auto_light_spec.get("pulse_dmg_ratio", 0.80)), 3.0)
+				auto_light_triggers.append({
+					"kind": "projectile",
+					"interval": float(auto_light_spec.get("pulse_interval", 1.15)),
+					"refresh_light_sec": float(auto_light_spec.get("refresh_light_sec", 3.5)),
+					"spell": pulse_p,
+				})
+				last_emitted_proj = pulse_p
 				last_emitted_sum = {}
 			elif waiting_every_n > 0:
 				var n_req := waiting_every_n
@@ -1088,6 +1286,7 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				waiting_bounce_trigger = false
 				waiting_hurt_trigger = false
 				waiting_dash_trigger = false
+				waiting_auto_light_pulse = false
 				waiting_every_n = 0
 				pending_orbit_anchor = false
 				projectiles.append(proj_entry)
@@ -1145,6 +1344,9 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"execute_ratio": execute_ratio,
 				"coins_on_kill": coins_on_kill,
 				"speed_mul": speed_mul,
+				"aberration_overload": aberration_overload,
+				"overload_step": overload_step,
+				"overload_size_per_step": overload_size_per_step,
 			}
 			var sum_entry := {
 				"summon_id": str(sp.get("summon_id", "tentacle")),
@@ -1170,6 +1372,10 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"orbit_mode": orbit or str(sp.get("ai_role", "")) == "watcher",
 				"umbilical_tether": umbilical_tether,
 				"tether_dps": tether_dps,
+				"aberration_overload": aberration_overload,
+				"overload_step": overload_step,
+				"overload_size_per_step": overload_size_per_step,
+				"fanatic_echo_payload": {},
 				"override_attack_proj": {},
 				"mods": s_mods,
 				"on_attack_spawn": {},
@@ -1179,7 +1385,22 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 				"on_crit_summon": {},
 				"on_death_summon": {},
 			}
-			if waiting_hit_trigger or waiting_kill_trigger or waiting_end_trigger or waiting_crit_trigger:
+			if waiting_auto_light_pulse:
+				waiting_auto_light_pulse = false
+				var pulse_s: Dictionary = sum_entry.duplicate(true)
+				pulse_s["disposable"] = true
+				pulse_s["duration"] = 7.0
+				pulse_s["max_cap"] = 4 + cap_bonus
+				pulse_s["damage"] = maxf(float(pulse_s.get("damage", 10.0)) * float(auto_light_spec.get("pulse_dmg_ratio", 0.80)), 3.0)
+				auto_light_triggers.append({
+					"kind": "summon",
+					"interval": float(auto_light_spec.get("pulse_interval", 1.15)),
+					"refresh_light_sec": float(auto_light_spec.get("refresh_light_sec", 3.5)),
+					"spell": pulse_s,
+				})
+				last_emitted_sum = pulse_s
+				last_emitted_proj = {}
+			elif waiting_hit_trigger or waiting_kill_trigger or waiting_end_trigger or waiting_crit_trigger:
 				var proc := sum_entry.duplicate(true)
 				proc["duration"] = 5.0
 				proc["max_cap"] = 4 + cap_bonus
@@ -1234,6 +1455,12 @@ static func _parse_stream(items: Array, gctx: Dictionary, refracted_mod: Diction
 		"dash_triggers": dash_triggers,
 		"hurt_triggers": hurt_triggers,
 		"every_n_triggers": every_n_triggers,
+		"auto_light_triggers": auto_light_triggers,
+		"blood_frenzy_active": blood_frenzy_active,
+		"blood_frenzy_spec": blood_frenzy_spec,
+		"has_rear_mirror": has_rear_mirror,
+		"rear_mirror_ratio": rear_mirror_ratio,
+		"rear_mirror_trail": rear_mirror_trail,
 		"mods": {
 			"dmg_add": dmg_add,
 			"dmg_mul": dmg_mul,
@@ -1323,6 +1550,16 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 	var t_shockwave := false
 	var t_umbilical_tether := false
 	var t_tether_dps := 0.0
+	var t_origin_hijack := ""
+	var t_host_dmg_ratio := 0.60
+	var t_sky_drop_mul := 1.0
+	var t_sanity_discharge := false
+	var t_discharge_step := 10.0
+	var t_discharge_max_extra := 8
+	var t_discharge_light_radius := 185.0
+	var t_aberration_overload := false
+	var t_overload_step := 20.0
+	var t_overload_size_per_step := 0.20
 
 	for raw_tm in tail_mods:
 		var tm: Dictionary = raw_tm
@@ -1397,6 +1634,21 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 		if bool(sp.get("umbilical_tether", false)):
 			t_umbilical_tether = true
 			t_tether_dps = maxf(t_tether_dps, float(sp.get("tether_dps", 24.0)))
+		if sp.has("origin_hijack"):
+			t_origin_hijack = str(sp.get("origin_hijack", ""))
+			if sp.has("host_dmg_ratio"):
+				t_host_dmg_ratio = float(sp.host_dmg_ratio)
+			if sp.has("sky_drop_mul"):
+				t_sky_drop_mul = float(sp.sky_drop_mul)
+		if bool(sp.get("sanity_discharge", false)):
+			t_sanity_discharge = true
+			t_discharge_step = float(sp.get("discharge_step", 10.0))
+			t_discharge_max_extra = int(sp.get("discharge_max_extra", 8))
+			t_discharge_light_radius = float(sp.get("discharge_light_radius", 185.0))
+		if bool(sp.get("aberration_overload", false)):
+			t_aberration_overload = true
+			t_overload_step = float(sp.get("overload_step", 20.0))
+			t_overload_size_per_step = float(sp.get("overload_size_per_step", 0.20))
 		if bool(sp.get("glow", false)):
 			t_glow = true
 			t_light_radius = maxf(t_light_radius, float(sp.get("light_radius", 70.0)))
@@ -1475,6 +1727,19 @@ static func _apply_tail_modifiers(projectiles: Array, summons: Array, tail_mods:
 		if t_glow:
 			p["glow"] = true
 			p["light_radius"] = maxf(float(p.get("light_radius", 0.0)), t_light_radius)
+		if t_origin_hijack != "":
+			p["origin_hijack"] = t_origin_hijack
+			p["host_dmg_ratio"] = t_host_dmg_ratio
+			p["sky_drop_mul"] = t_sky_drop_mul
+		if t_sanity_discharge:
+			p["sanity_discharge"] = true
+			p["discharge_step"] = t_discharge_step
+			p["discharge_max_extra"] = t_discharge_max_extra
+			p["discharge_light_radius"] = t_discharge_light_radius
+		if t_aberration_overload:
+			p["aberration_overload"] = true
+			p["overload_step"] = t_overload_step
+			p["overload_size_per_step"] = t_overload_size_per_step
 
 	for raw_s in summons:
 		var s: Dictionary = raw_s
@@ -1552,6 +1817,16 @@ static func _merge_stream_globals(plan: Dictionary, stream: Dictionary, secondar
 	var en_arr: Array = plan.every_n_triggers
 	for en in stream.get("every_n_triggers", []):
 		en_arr.append(en)
+	var al_arr: Array = plan.auto_light_triggers
+	for al in stream.get("auto_light_triggers", []):
+		al_arr.append(al)
+	if bool(stream.get("blood_frenzy_active", false)):
+		plan["blood_frenzy_active"] = true
+		plan["blood_frenzy_spec"] = (stream.get("blood_frenzy_spec", {}) as Dictionary).duplicate(true)
+	if bool(stream.get("has_rear_mirror", false)):
+		plan["has_rear_mirror"] = true
+		plan["rear_mirror_ratio"] = maxf(float(plan.get("rear_mirror_ratio", 0.85)), float(stream.get("rear_mirror_ratio", 0.85)))
+		plan["rear_mirror_trail"] = maxf(float(plan.get("rear_mirror_trail", 3.0)), float(stream.get("rear_mirror_trail", 3.0)))
 	if not bool(plan.get("is_dual_face", false)):
 		var bp_arr: Array = plan.back_projectiles
 		for fp in stream.get("projectiles", []):
@@ -1859,6 +2134,9 @@ static func _build_slot_compiled_stats(plan: Dictionary, _chain_defs: Array) -> 
 	for et in (plan.get("every_n_triggers", []) as Array):
 		if et is Dictionary and (et as Dictionary).has("spell") and et["spell"] is Dictionary:
 			_collect_slot_stat(stats, et["spell"] as Dictionary, "计数触发")
+	for at in (plan.get("auto_light_triggers", []) as Array):
+		if at is Dictionary and (at as Dictionary).has("spell") and at["spell"] is Dictionary:
+			_collect_slot_stat(stats, at["spell"] as Dictionary, "自律脉灯")
 	return stats
 
 

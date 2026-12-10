@@ -62,6 +62,8 @@ func _rebuild() -> void:
 		{"id": "curved_laser", "label": "弯曲追踪激光"},
 		{"id": "mirror_summon", "label": "双相神镜召唤链"},
 		{"id": "blackhole_storm", "label": "黑洞雷毒齐射"},
+		{"id": "p2_hijack_nuke", "label": "锚点天罚倾泻"},
+		{"id": "p2_spirit_bomb", "label": "脐带聚合脉灯"},
 		{"id": "five_weapons", "label": "全底盘5把满装(1-5切)"},
 	]:
 		var pid := str(preset.id)
@@ -330,6 +332,16 @@ func _apply_preset(preset_id: String) -> void:
 				{"wid": "weapon_brass_gramophone", "links": ["link_dark_inkstone", "link_thunder_bell_clapper", "link_void_conduit", "link_black_coral_spore", "link_burnt_page", "link_mirror_shard", "link_empty_vial", "link_amber_bell"]},
 			]
 			status_line = "已加载【深渊黑洞雷毒雨】流派：黑洞聚怪脉冲 + 裂变追踪 + 蛾子魂灵！"
+		"p2_hijack_nuke":
+			setups = [
+				{"wid": "weapon_revolver_old", "links": ["link_anchor_projection", "link_burnt_page", "link_fanatic_echo", "link_heavenly_coordinates", "link_sanity_discharge", "link_aberration_overload", "link_dark_inkstone"]},
+			]
+			status_line = "已加载 Phase 2【锚点天罚倾泻】：原点劫持 + 暴击复读 + 清空畸变多轮大光区轰炸！"
+		"p2_spirit_bomb":
+			setups = [
+				{"wid": "weapon_living_specimen_box", "links": ["link_dark_tide_core", "link_crimson_pact_heart", "link_blood_frenzy", "link_vessel_possession", "link_gravity_convergence", "link_auto_pulse_lantern", "link_burnt_page", "link_rear_mirror"]},
+			]
+			status_line = "已加载 Phase 2【脐带聚合脉灯】：血肉造物借壳 + 引力聚爆穿脐带二次分裂 + 自律脉灯与背向镜像！"
 		_:
 			setups = [
 				{"wid": "weapon_revolver_old", "links": ["link_mirror_shard", "link_burnt_page", "link_salt_spike", "link_formula_scrap"]},

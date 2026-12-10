@@ -2127,6 +2127,246 @@
       },
       "action_text": "【修饰 · 召唤改写】明确改写左侧召唤物的普通攻击方式：不再使用原生形态，改为发射紧邻右侧投射弹道（按 0.60× 威力并继承左侧修饰）。",
       "icon_motif": "mod_rail"
+    },
+    {
+      "id": "link_anchor_projection",
+      "name": "锚点投影",
+      "rarity": "blue",
+      "archetypes": [
+        "chain_echo",
+        "control"
+      ],
+      "icon": "",
+      "glyph": "锚",
+      "flavor": "将银质定位针钉进上一枚法术燃尽的余烬坐标，下一道咒法便直接从彼端凭空涌出。",
+      "effect_text": "原点劫持至上发命中或消散终点",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "origin_hijack": "last_projectile_end",
+        "anchor_range": 680.0,
+        "dmg_mul": 1.0
+      },
+      "action_text": "【修饰 · 原点劫持】将右侧相邻法术的施法原点重定向至上一发命中目标或自然消散的投射物终点（2★/3★ 额外增幅 1.15×/1.32×）。",
+      "icon_motif": "mod_lens"
+    },
+    {
+      "id": "link_vessel_possession",
+      "name": "宿体借壳",
+      "rarity": "purple",
+      "archetypes": [
+        "salvo",
+        "chain_echo"
+      ],
+      "icon": "",
+      "glyph": "宿",
+      "flavor": "每一尊由血肉或魂灵凝成的造物，喉间都在替你同步嘶鸣下一段咒文。",
+      "effect_text": "全体友方造物同步释放右侧法术（0.60×）",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "origin_hijack": "all_summons",
+        "host_dmg_ratio": 0.60
+      },
+      "action_text": "【修饰 · 宿体借壳】施法原点强制劫持至场上所有存活的友方造物坐标（上限12宿体），同步释放右侧法术，单体倍率 60%（2★/3★ 升至 72%/85%）。",
+      "icon_motif": "mod_coil"
+    },
+    {
+      "id": "link_heavenly_coordinates",
+      "name": "天罚坐标",
+      "rarity": "orange",
+      "archetypes": [
+        "burst",
+        "crit"
+      ],
+      "icon": "",
+      "glyph": "罚",
+      "flavor": "当黑暗被火光撕开的一瞬，来自深空穹顶的视线便立刻压碎那具最显眼的躯壳。",
+      "effect_text": "无视地形直降血量最高曝露敌头顶（1.15×）",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "origin_hijack": "highest_exposed_enemy",
+        "sky_drop_mul": 1.15,
+        "glow": true,
+        "light_radius": 95
+      },
+      "action_text": "【修饰 · 天罚坐标】无视墙壁阻挡与物理射程，将施法原点直接索敌至处于「光区曝露」中血量最高的敌方单位头顶（1.15×；无曝露目标则随机落点；2★/3★ 升至 1.32×/1.52×）。",
+      "icon_motif": "mod_prism"
+    },
+    {
+      "id": "link_sanity_discharge",
+      "name": "理智倾泻",
+      "rarity": "purple",
+      "archetypes": [
+        "burst",
+        "detonate"
+      ],
+      "icon": "",
+      "glyph": "倾",
+      "flavor": "不再压抑颅内翻涌的耳鸣——将积攒的整槽疯狂一次性灌入枪膛轰穿走廊！",
+      "effect_text": "清空全部畸变 · 每10%追加1次齐射并留185径大光区",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "sanity_discharge": true,
+        "discharge_step": 10.0,
+        "discharge_max_extra": 8,
+        "discharge_light_radius": 185.0,
+        "glow": true,
+        "light_radius": 145
+      },
+      "action_text": "【修饰 · 爆发泄压】激发右侧法术时一次性清空角色全部畸变值；每消耗 10% 畸变额外追加 1 次齐射（最多+8），着弹点残留 185 半径大范围强光区（升星降低步长并增伤）。",
+      "icon_motif": "mod_rune_haste"
+    },
+    {
+      "id": "link_aberration_overload",
+      "name": "畸变超载",
+      "rarity": "blue",
+      "archetypes": [
+        "salvo",
+        "corrupt"
+      ],
+      "icon": "",
+      "glyph": "超",
+      "flavor": "理智滑向红线越深，枪管便愈发烫手膨胀，连弹幕本身都会随之发狂增殖。",
+      "effect_text": "每20%畸变：额外+1并发且弹体与判定半径+20%",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "aberration_overload": true,
+        "overload_step": 20.0,
+        "overload_size_per_step": 0.20
+      },
+      "action_text": "【修饰 · 高危超载】实时读取当前畸变值：每持有 20% 畸变，右侧法术额外 +1 分裂并发，且弹体与判定半径扩大 20%（最多5层；升星降至每18%/15%触发）。",
+      "icon_motif": "mod_rail"
+    },
+    {
+      "id": "link_blood_frenzy",
+      "name": "以血养狂",
+      "rarity": "purple",
+      "archetypes": [
+        "blood",
+        "corrupt"
+      ],
+      "icon": "",
+      "glyph": "狂",
+      "flavor": "心脏即便只剩最后一口搏动，滚烫的血雾依然足以把每一头造物喂成自走爆弹。",
+      "effect_text": "≥50%畸变掉血保底1血不死 · 每次掉血叠全造物狂暴",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "blood_frenzy_aura": true,
+        "frenzy_stack_dmg": 0.14,
+        "frenzy_stack_aoe": 0.12,
+        "frenzy_max_stacks": 12
+      },
+      "action_text": "【修饰 · 以血养狂】挂载于手持载匣时生效：≥50% 畸变持续反噬掉血保底留 1 血不致死，每次掉血为全场造物叠加 1 层狂暴（每层伤害 +14%、爆炸半径 +12%，上限12层）。",
+      "icon_motif": "mod_seal_wax"
+    },
+    {
+      "id": "link_fanatic_echo",
+      "name": "狂热回响",
+      "rarity": "orange",
+      "archetypes": [
+        "crit",
+        "chain_echo",
+        "rapid"
+      ],
+      "icon": "",
+      "glyph": "狂",
+      "flavor": "血脉里回荡着永不餍足的钟摆余音，只要撕开一道致命创口，整段仪式就会自动再演一遍。",
+      "effect_text": "左侧暴击/击杀复读左侧整链（0.5s冷却 · 2×畸变）",
+      "effects": [],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "trigger_fanatic_echo",
+        "echo_cd": 0.50,
+        "echo_aberration_mul": 2.0,
+        "echo_dmg_mul": 0.90
+      },
+      "action_text": "【触发 · 狂热回响】左侧法术发生暴击或击杀时，完整复读执行本触发器左侧链路法术（内置 0.50 秒冷却防死锁），追加释放产生 2× 畸变值（2★/3★ 升至 105%/125% 倍率）。",
+      "icon_motif": "trig_valve"
+    },
+    {
+      "id": "link_rear_mirror",
+      "name": "背向镜像",
+      "rarity": "blue",
+      "archetypes": [
+        "salvo",
+        "chain_echo"
+      ],
+      "icon": "",
+      "glyph": "镜",
+      "flavor": "从双相棱镜残片中剥离出的幻影技法：只要背后还有影子，就有第二张脸替你开枪。",
+      "effect_text": "身后生成虚影逆序施法并留3秒微光尾迹",
+      "effects": [],
+      "spell_kind": "modifier",
+      "action_spec": {
+        "rear_mirror": true,
+        "mirror_dmg_ratio": 0.85,
+        "mirror_trail_dur": 3.0
+      },
+      "action_text": "【修饰 · 背向镜像】施法时在角色身后生成镜像虚影，向背向反角释放一次逆序应用本链修饰的镜像法术（85%倍率，2★/3★ 升至 100%/118%），并在身后留下 3 秒微光尾迹。",
+      "icon_motif": "mod_mirror_dual"
+    },
+    {
+      "id": "link_auto_pulse_lantern",
+      "name": "自律脉灯",
+      "rarity": "blue",
+      "archetypes": [
+        "control",
+        "rapid"
+      ],
+      "icon": "",
+      "glyph": "脉",
+      "flavor": "将旧煤油提灯的机括改成半自主守卫信标：谁踏入光芒，谁就先挨上一发。",
+      "effect_text": "敌入友方光区自动周期发射右侧法术并续光",
+      "effects": [],
+      "spell_kind": "trigger",
+      "action_spec": {
+        "trigger_kind": "trigger_auto_light_pulse",
+        "pulse_interval": 1.15,
+        "pulse_dmg_ratio": 0.80,
+        "refresh_light_sec": 3.5
+      },
+      "action_text": "【触发 · 自律脉灯】挂载后，每当敌方单位踏入自身或任意友方光区，自动向其周期释放右侧法术（间隔 1.15 秒，2★/3★ 缩至 0.95/0.78 秒）并重置该光区倒计时至 3.5 秒。",
+      "icon_motif": "trig_pendulum"
+    },
+    {
+      "id": "link_gravity_convergence",
+      "name": "引力聚合",
+      "rarity": "orange",
+      "archetypes": [
+        "burst",
+        "detonate",
+        "control"
+      ],
+      "icon": "",
+      "glyph": "聚",
+      "flavor": "在手电暗影与低鸣弹幕之间拉出坍缩核心，将满屏流散微光揉成一轮坠地烈阳。",
+      "effect_text": "吸合全场低速友弹成1.25×超大光球 · 穿脐带再裂",
+      "effects": [],
+      "spell_kind": "projectile",
+      "action_spec": {
+        "style": "orb",
+        "damage": 26,
+        "speed": 260,
+        "range": 560,
+        "radius": 14,
+        "color": "ffe38a",
+        "glow": true,
+        "light_radius": 145,
+        "pierce": 2,
+        "aoe": 75,
+        "gravity_converge": true,
+        "converge_mul": 1.25,
+        "converge_speed_cap": 480.0,
+        "converge_max_absorb": 24,
+        "tether_resplit": true
+      },
+      "action_text": "【投射 · 引力聚合】发射并在出膛时强行吸附场上全部未消亡的己方低速弹道（上限24发），融合总伤并赋予 1.25× 乘区形成超大高光法球（基础伤害 26）；穿过血脉脐带连线时触发二次分裂。",
+      "icon_motif": "proj_fireball"
     }
   ]
 }
