@@ -82,7 +82,7 @@ func _ready() -> void:
 			flow.equip_new_weapon("weapon_unspoken_choir", true)
 			flow.clear_chain()
 			for lid in [
-				"link_brass_mag", "link_chapel_clasp", "link_abyss_ink_bottle", "link_corrupt_nucleus", "link_blood_altar_chalice",
+				"link_brass_mag", "link_chapel_clasp", "link_double_fuse", "link_corrupt_nucleus", "link_blood_altar_chalice",
 				"link_mirror_shard", "link_silver_rail", "link_echo_prism", "link_reverse_needle", "link_wax_seal",
 			]:
 				flow.equip_link(flow._add_link(lid))
@@ -93,7 +93,7 @@ func _ready() -> void:
 			flow.clear_chain()
 			for lid in ["link_double_barrel_clamp", "link_mirror_shard", "link_counterweight_plate", "link_burnt_page"]:
 				flow.equip_link(flow._add_link(lid))
-			for pid in ["pas_silver_ring", "pas_missing_notes", "pas_lead_seal_valve"]:
+			for pid in ["pas_salt_crystal", "pas_missing_notes", "pas_lead_seal_valve"]:
 				flow._try_equip_passive(flow._add_passive(pid))
 			flow.enter_action_battle()
 			_show_battle()
@@ -337,7 +337,7 @@ func _show_sandbox() -> void:
 	flow = RunFlow.new()
 	var isolated_meta: Dictionary = MetaState.data.duplicate(true)
 	flow.setup(GameData.db, isolated_meta, 2026, {})
-	for lid in ["link_mirror_shard", "link_burnt_page", "link_damp_detonator", "link_amber_bell"]:
+	for lid in ["link_mirror_shard", "link_burnt_page", "link_anchor_projection", "link_amber_bell"]:
 		flow.equip_link(flow._add_link(lid))
 	flow.enter_action_battle()
 	_use_battle_room(true)

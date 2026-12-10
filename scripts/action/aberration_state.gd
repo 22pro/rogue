@@ -155,7 +155,7 @@ func vent(amount: float) -> void:
 		return
 	if amount <= 0.0:
 		return
-	value = maxf(min_floor, value - amount)
+	value = maxf(min_floor, value - amount * vent_speed_mul)
 
 
 func tick(dt: float, in_combat: bool, room_cleared: bool) -> Dictionary:
@@ -178,7 +178,7 @@ func tick(dt: float, in_combat: bool, room_cleared: bool) -> Dictionary:
 
 	idle_timer += dt
 	if room_cleared and not fallen_god:
-		value = maxf(min_floor, value - 24.0 * dt)
+		value = maxf(min_floor, value - 24.0 * vent_speed_mul * dt)
 		return ev
 	# v0.3 Phase 1: 废弃战斗中停火自然泄压，强制走击杀异形体 / 完美翻滚 / 切枪主动泄压闭环
 	return ev

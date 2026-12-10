@@ -120,10 +120,9 @@ func _build_rest(box: VBoxContainer) -> void:
 	var b3 := Kit.column(8)
 	b3.add_child(Kit.label("凿开卡口", 20))
 	var w_locked := bool(flow.current_weapon().get("slot_locked", false))
-	var is_prism := str(flow.current_weapon().get("apparatus_type", "")) == "prism_box"
-	var expand_note := "当前载匣因禁忌特性封死了卡口。" if w_locked else ("对称扩充左右各 1 槽（上限 10 格）。" if is_prism else "当前载匣术式槽 +1（上限 10 格）。")
+	var expand_note := "当前载匣因禁忌特性封死了卡口。" if w_locked else "当前载匣术式槽 +1（上限 10 格）。"
 	b3.add_child(Kit.label(expand_note, 14, Color("d9d0c2")))
-	var btn_txt := "禁忌限槽" if w_locked else (("对称扩 +2 槽" if is_prism and flow.chain_slot_cap() <= 8 else "扩充 1 槽") if flow.chain_slot_cap() < 10 else "已达 10 槽上限")
+	var btn_txt := "禁忌限槽" if w_locked else ("扩充 1 槽" if flow.chain_slot_cap() < 10 else "已达 10 槽上限")
 	var btn3 := Kit.button(btn_txt, 40)
 	btn3.disabled = flow.rest_used or w_locked or flow.chain_slot_cap() >= 10
 	btn3.pressed.connect(func():

@@ -73,7 +73,6 @@ const EFFECT_TYPES := {
 	"shred_bonus_dmg": true,
 	"first_shot_bonus": true,
 	"coins_on_kill": true,
-	"per_fusion_dmg": true,
 	"split_next": true,
 	"charge_next": true,
 	"crit_echo_right": true,

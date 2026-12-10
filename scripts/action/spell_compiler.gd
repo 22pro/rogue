@@ -19,7 +19,6 @@ static func compile(
 			"fallen_god": true,
 			"has_playable_spell": true,
 			"direct_fire_blocked": false,
-			"auto_fire_in_cone": false,
 			"clip_to_cone": false,
 			"is_dual_face": false,
 			"dual_resonance": false,
@@ -125,7 +124,6 @@ static func compile(
 		"weapon_name": str(weapon.get("name", "")),
 		"fallen_god": false,
 		"direct_fire_blocked": false,
-		"auto_fire_in_cone": false,
 		"clip_to_cone": false,
 		"is_dual_face": false,
 		"dual_resonance": false,
@@ -491,7 +489,7 @@ static func _scaled_action_spec(item: Dictionary) -> Dictionary:
 		sp["vent_aberration"] = float(sp.vent_aberration) * (1.40 if star == 2 else 1.90)
 	if sp.has("vent_on_kill"):
 		sp["vent_on_kill"] = float(sp.vent_on_kill) * (1.40 if star == 2 else 1.90)
-	for scale_k in ["dot_dps", "tether_dps", "freeze_dur", "corrupt", "armor", "on_fire_armor", "coins_on_kill", "scale_left_dmg", "per_fusion_dmg"]:
+	for scale_k in ["dot_dps", "tether_dps", "freeze_dur", "corrupt", "armor", "on_fire_armor", "coins_on_kill", "scale_left_dmg"]:
 		if sp.has(scale_k):
 			sp[scale_k] = float(sp[scale_k]) * (1.45 if star == 2 else 2.00)
 	if sp.has("slow"):

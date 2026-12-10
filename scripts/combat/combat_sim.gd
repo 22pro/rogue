@@ -234,9 +234,6 @@ static func build_shot(
 							crit += float(effect.get("add_crit", 0.0)) * slot_amp
 					"coins_on_kill":
 						coins_on_kill += int(round(float(effect.get("value", 5)) * slot_amp))
-					"per_fusion_dmg":
-						# 在标签合成后再乘，先记录比率
-						pass
 		slot_steps.append({
 			"index": i,
 			"id": str(link.get("id", "")),
@@ -418,15 +415,7 @@ static func build_shot(
 					lifesteal_ratio += float(effect.get("ratio", 0.05))
 				"coins_on_kill":
 					coins_on_kill += int(effect.get("value", 5))
-				"per_fusion_dmg":
-					per_fusion_bonus += float(effect.get("bonus", 0.12))
 
-	for link in links:
-		for effect in link.get("effects", []):
-			if str(effect.get("type", "")) == "per_fusion_dmg":
-				per_fusion_bonus += float(effect.get("bonus", 0.12))
-	if per_fusion_bonus > 0.0 and not triggered_fusions.is_empty():
-		passive_damage_mul *= (1.0 + per_fusion_bonus * float(triggered_fusions.size()))
 	damage += passive_damage_add
 	damage *= passive_damage_mul
 	if blood_hp_cost > 0 and bool(context.get("blood_ready", false)):

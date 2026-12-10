@@ -721,8 +721,6 @@ func _short_slot_summary(item: Dictionary) -> String:
 				return "命中→右"
 			if float(sp.get("dmg_mul", 1.0)) > 1.0:
 				return "伤×%.2f" % float(sp.get("dmg_mul", 1.0))
-			if float(sp.get("per_fusion_dmg", 0.0)) > 0.0:
-				return "仪式增伤"
 			if float(sp.get("aoe_mul", 1.0)) > 1.05:
 				return "爆域×%.1f" % float(sp.get("aoe_mul", 1.0))
 			if float(sp.get("speed_mul", 1.0)) > 1.1:

@@ -420,7 +420,7 @@ func _check_stage_a2_content_and_mechanics(db: Content) -> void:
 	_check(bool(ab.get("is_aberration", false)) and str(ab.get("sprite", "")) == "enemy_basic_01", "同体异形保留原体外形并携带变异体标签")
 	var ab_res := CombatSim.resolve(
 		db.weapon("weapon_azath_censer"),
-		[db.link("link_outer_corrupt_eye"), db.link("link_eternal_blood_grail"), db.link("link_apocalypse_codex")],
+		[db.link("link_outer_corrupt_eye"), db.link("link_blood_altar_chalice"), db.link("link_apocalypse_codex")],
 		[db.passive("pas_outer_truth_shard")],
 		0, ab, 120, 120, rng, db.fusions
 	)
@@ -648,7 +648,7 @@ func _check_ui_screens(db: Content) -> void:
 		"scrap": 10,
 		"weapon_id": "weapon_revolver_old",
 		"stash_links": ["link_brass_mag"],
-		"stash_passives": ["pas_silver_ring"],
+		"stash_passives": ["pas_salt_crystal"],
 		"upgrades": {"meta_hp_1": true, "meta_warehouse_mid": true},
 		"altar_level": 3,
 	}

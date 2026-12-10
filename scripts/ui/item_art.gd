@@ -66,14 +66,10 @@ static func _infer_motif(item: Dictionary, kind: String, subkind: String) -> Str
 		match subkind:
 			"revolver":
 				return "gun_revolver"
-			"lantern":
-				return "lamp_kerosene"
 			"gramophone":
 				return "audio_gramophone"
 			"specimen_box":
 				return "box_specimen"
-			"prism_box":
-				return "prism_mirror"
 		return "gun_revolver"
 	if kind == "link":
 		match subkind:
@@ -99,18 +95,12 @@ static func _palette_for(iid: String, kind: String, subkind: String, rarity: Str
 			"revolver":
 				base = Color("b69d7e")
 				accent = Color("f2d08b")
-			"lantern":
-				base = Color("8c7653")
-				accent = Color("ffe082")
 			"gramophone":
 				base = Color("d19a52")
 				accent = Color("ff9e5e")
 			"specimen_box":
 				base = Color("4f9482")
 				accent = Color("8df0c8")
-			"prism_box":
-				base = Color("7ba6db")
-				accent = Color("d5ecff")
 	elif kind == "link":
 		var col_hex := str(item.get("action_spec", {}).get("color", ""))
 		if col_hex != "" and Color.html_is_valid(col_hex):

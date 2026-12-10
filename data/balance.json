@@ -366,7 +366,7 @@
       "cost": 32,
       "requires": "meta_ab_resist_1",
       "name": "浊息吐纳 II",
-      "text": "停火泄压与退散速率 +16%",
+      "text": "主动泄压与战后退散速率 +16%",
       "effect": {
         "type": "vent_speed_mul",
         "value": 1.16

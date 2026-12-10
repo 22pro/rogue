@@ -1594,7 +1594,7 @@ func _spawn_projectile_salvo(
 		var fdir := Vector2.RIGHT.rotated(angle)
 		var perp := Vector2(-fdir.y, fdir.x)
 		var lateral := perp * (frac * 14.0) if (spread_rad < 0.02 and cnt > 1 and not ring) else Vector2.ZERO
-		var dmg := float(p_def.get("damage", 12.0)) * dmg_mul * ab_scale_mul * (1.40 if forced_crit else 1.0)
+		var dmg := float(p_def.get("damage", 12.0)) * dmg_mul * ab_scale_mul
 		var extra_rad_bonus := 1.0
 		var dis_lr := float(p_def.get("discharge_light_radius", 0.0)) if bool(p_def.get("_discharge_consumed", false)) or bool(p_def.get("sanity_discharge", false)) else 0.0
 		if i == 0 and bool(p_def.get("gravity_converge", false)) and absorbed_cnt > 0:
