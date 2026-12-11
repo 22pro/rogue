@@ -1492,8 +1492,8 @@ func _check_v032_overhaul(db: Content) -> void:
 		cfg_txt.find("config/version=\"0.3.2\"") >= 0
 		and cfg_txt.find("textures/canvas_textures/default_texture_filter=1") >= 0
 		and cfg_txt.find("2d/snap/snap_2d_transforms_to_pixel=false") >= 0
-		and cfg_txt.find("anti_aliasing/quality/msaa_2d=2") >= 0,
-		"v0.3.2 project.godot 切换清晰 2D 渲染配置（0.3.2 / Linear / 禁用像素吸附 / 4x MSAA）"
+		and cfg_txt.find("anti_aliasing/quality/msaa_2d=0") >= 0,
+		"v0.3.2 project.godot 切换清晰 2D 渲染配置（0.3.2 / Linear / 禁用像素吸附 / GLES3 MSAA=0）"
 	)
 
 	var twin := db.link("link_twin_echo_lens")
@@ -1629,6 +1629,64 @@ func _check_v032_overhaul(db: Content) -> void:
 		clamped.x >= 0.0 and clamped.y >= 0.0 and clamped.x + 360.0 <= 1280.0 and clamped.y + 280.0 <= 720.0 and est_dps > 0.0,
 		"v0.3.2 RichTooltip 边缘钳制（%s）与 Tab 面板 DPS 实时估算（%.1f）正常" % [str(clamped), est_dps]
 	)
+
+	# 6. 热修回归断言：P0-1 清怪 _process、P0-2 死灵残页 A 进战、P1-1 异形体分层过滤、P1-3 提灯 B 抽照明、P2-1 DPS 暴击/上限口径、P2-3 副槽不切空枪
+	var clr_flow := RunFlow.new()
+	clr_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 880)
+	clr_flow.enter_action_battle()
+	var clr_arena: ArenaScreen = ArenaScreenScript.new()
+	clr_arena.setup(clr_flow, true, true)
+	clr_arena._init_combat_state()
+	clr_arena.room_cleared = true
+	clr_arena._process(0.05)
+	_check(clr_arena.room_cleared, "v0.3.2 热修 P0-1：清怪后 _process() 零报错通过")
+
+	var ab_f1: Array = clr_arena._pick_aberration_defs(1, 20)
+	var f1_leak := 0
+	for ae_raw in ab_f1:
+		var aed: Dictionary = ae_raw
+		if int(aed.get("floor", 1)) != 1 or (aed.get("tags", []) as Array).has("elite"):
+			f1_leak += 1
+	_check(ab_f1.size() == 20 and f1_leak == 0, "v0.3.2 热修 P1-1：_pick_aberration_defs(1) 严格仅刷第 1 层非精英异形体（漏网=%d）" % f1_leak)
+	clr_arena.free()
+
+	var necro_rf := RunFlow.new()
+	necro_rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 881)
+	necro_rf._enter_room("event")
+	necro_rf.current_event_id = "evt_soaked_necronomicon"
+	necro_rf.choose_event_option("a")
+	necro_rf.phase = "prep"
+	necro_rf.enter_action_battle()
+	var necro_arena: ArenaScreen = ArenaScreenScript.new()
+	necro_arena.setup(necro_rf, true, true)
+	necro_arena._init_combat_state()
+	_check(
+		necro_arena.aberration.value >= 34.0 and not necro_arena.compiled.is_empty() and necro_arena.enemies.size() > 0,
+		"v0.3.2 热修 P0-2：浸水《死灵之书》选 A 后进战正常初始化畸变与波次（ab=%.1f, enemies=%d）" % [necro_arena.aberration.value, necro_arena.enemies.size()]
+	)
+	necro_arena.free()
+
+	var light_rf := RunFlow.new()
+	light_rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 882)
+	var light_pick: Dictionary = light_rf._pick_light_link()
+	_check(not light_pick.is_empty(), "v0.3.2 热修 P1-3：_pick_light_link() 可真实抽中照明属性术式（%s）" % str(light_pick.get("name", "")))
+
+	var base_w_id := light_rf.weapon_id
+	var added_sec := light_rf.equip_new_weapon("weapon_crimson_rosary", false, false, false)
+	_check(added_sec and light_rf.carried_weapons.size() == 2 and light_rf.weapon_id == base_w_id and light_rf.active_weapon_index == 0,
+		"v0.3.2 热修 P2-3：走私铁箱副槽入库不强切空槽武器（主=%s, 携枪=%d）" % [light_rf.weapon_id, light_rf.carried_weapons.size()])
+
+	var dps_low: float = lp_script.estimate_compiled_dps({
+		"interval": 1.0,
+		"front_projectiles": [{"damage": 20.0, "count": 1, "crit_chance": 0.0, "crit_mult": 2.0}],
+		"summon_spawns": [{"damage": 20.0, "attack_interval": 1.0, "max_cap": 1}],
+	})
+	var dps_high: float = lp_script.estimate_compiled_dps({
+		"interval": 1.0,
+		"front_projectiles": [{"damage": 20.0, "count": 1, "crit_chance": 1.0, "crit_mult": 2.0}],
+		"summon_spawns": [{"damage": 20.0, "attack_interval": 1.0, "max_cap": 3}],
+	})
+	_check(dps_high > dps_low + 25.0, "v0.3.2 热修 P2-1：Tab 面板估算 DPS 正确响应 crit_chance 与 max_cap（low=%.1f < high=%.1f）" % [dps_low, dps_high])
 
 
 func _check(cond: bool, message: String) -> void:

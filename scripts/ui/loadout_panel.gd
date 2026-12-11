@@ -401,24 +401,23 @@ static func estimate_compiled_dps(plan: Dictionary) -> float:
 	var burst := 0.0
 	for fp_raw in plan.get("front_projectiles", []):
 		var fp: Dictionary = fp_raw
-		var crit_c := clampf(float(fp.get("crit", 0.05)), 0.0, 1.0)
+		var crit_c := clampf(float(fp.get("crit_chance", 0.05)), 0.0, 1.0)
 		var crit_m := maxf(float(fp.get("crit_mult", 2.0)), 1.0)
 		var avg_crit := 1.0 + crit_c * (crit_m - 1.0)
 		var cnt := maxf(float(fp.get("count", 1)), 1.0)
 		burst += float(fp.get("damage", 0.0)) * cnt * avg_crit + float(fp.get("dot_dps", 0.0)) * 2.5
 	if bool(plan.get("has_rear_mirror", false)):
-		var ratio := float(plan.get("rear_mirror_ratio", 0.85))
 		for bp_raw in plan.get("back_projectiles", []):
 			var bp: Dictionary = bp_raw
-			var crit_c2 := clampf(float(bp.get("crit", 0.05)), 0.0, 1.0)
+			var crit_c2 := clampf(float(bp.get("crit_chance", 0.05)), 0.0, 1.0)
 			var crit_m2 := maxf(float(bp.get("crit_mult", 2.0)), 1.0)
 			var cnt2 := maxf(float(bp.get("count", 1)), 1.0)
-			burst += float(bp.get("damage", 0.0)) * cnt2 * (1.0 + crit_c2 * (crit_m2 - 1.0)) * ratio
+			burst += float(bp.get("damage", 0.0)) * cnt2 * (1.0 + crit_c2 * (crit_m2 - 1.0))
 	var summon_dps := 0.0
 	for sp_raw in plan.get("summon_spawns", []):
 		var sp: Dictionary = sp_raw
 		var s_cd := maxf(float(sp.get("attack_interval", 1.1)), 0.18)
-		var s_cap := clampf(float(sp.get("max_count", 2)), 1.0, 8.0)
+		var s_cap := clampf(float(sp.get("max_cap", 2)), 1.0, 8.0)
 		var s_dmg := float(sp.get("damage", 0.0))
 		summon_dps += (s_dmg / s_cd) * minf(s_cap, 3.0) * 0.65
 	return (burst / interval) + summon_dps

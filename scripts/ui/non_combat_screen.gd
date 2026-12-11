@@ -54,7 +54,7 @@ func _rebuild() -> void:
 		call_deferred("_rebuild")
 	)
 	head.add_child(toggle_btn)
-	if flow.room_type in ["rest", "shop", "forge"] or (flow.room_type == "reward" and flow.reward_room_mode in ["", "done"]):
+	if flow.room_type in ["rest", "shop", "forge"] or (flow.room_type == "reward" and flow.reward_room_mode in ["", "done"]) or (flow.room_type == "event" and flow.event_resolved and not flow.pending_event_ambush):
 		var quick_leave := Kit.button("离场前进 →", 36)
 		quick_leave.custom_minimum_size = Vector2(130, 36)
 		quick_leave.pressed.connect(func(): leave.emit())
@@ -69,8 +69,11 @@ func _rebuild() -> void:
 		l_panel.add_child(loadout)
 		box.add_child(l_panel)
 
-	if status_msg != "":
-		box.add_child(Kit.label(status_msg, 15, Color("f2d08b")))
+	var shown_msg := status_msg
+	if shown_msg == "" and flow.room_type == "event" and flow.event_note != "":
+		shown_msg = flow.event_note
+	if shown_msg != "":
+		box.add_child(Kit.label(shown_msg, 15, Color("f2d08b")))
 
 	match flow.room_type:
 		"rest":

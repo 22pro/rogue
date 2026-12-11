@@ -100,7 +100,8 @@ func _rebuild() -> void:
 	var rr_btn := Kit.button(rr_txt, 46)
 	rr_btn.disabled = not flow.can_reroll_reward()
 	rr_btn.pressed.connect(func():
-		if flow.reroll_current_reward():
+		var rr_res := flow.reroll_current_reward()
+		if bool(rr_res.get("ok", false)):
 			Kit.play_sfx("reward")
 			selected_id = ""
 			call_deferred("_rebuild")
@@ -260,6 +261,9 @@ func _route_card(index: int, kind: String) -> Control:
 		"forge":
 			desc = "血肉熔炉。投入 3 件同名同星术式免费融升星级，或固定铜币重铸同阶新品。"
 			border_rarity = "red"
+		"event":
+			desc = "深廊奇遇。高风险非对称抉择事件，可能获得高阶秘宝或触发异形伏击。"
+			border_rarity = "purple"
 	var panel := Kit.card(false, border_rarity)
 	panel.custom_minimum_size = Vector2(320, 190)
 	var body := Kit.column(10)

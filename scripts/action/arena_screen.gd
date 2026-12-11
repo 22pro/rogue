@@ -134,7 +134,6 @@ var viewport_container: SubViewportContainer
 var world_vp: SubViewport
 var world_root: Node2D
 var floor_sprite: Sprite2D
-var canvas_mod: CanvasModulate
 var front_light: PointLight2D
 var back_light: PointLight2D
 var halo_light: PointLight2D
@@ -183,9 +182,6 @@ var status_toast: Label
 var toast_timer := 0.0
 var _event_mouse_pos := Vector2(640.0, 360.0)
 var _has_event_mouse := false
-
-var _cone_tex: Texture2D
-var _halo_tex: Texture2D
 
 
 class DockSlotTile:
@@ -333,8 +329,6 @@ func _ready() -> void:
 	headless_mode = headless_mode or DisplayServer.get_name() == "headless"
 	if not headless_mode:
 		rng.randomize()
-	_cone_tex = _make_cone_light_tex()
-	_halo_tex = _make_circle_light_tex()
 
 	_init_combat_state()
 	if not headless_mode:
@@ -411,7 +405,7 @@ func _init_combat_state() -> void:
 		var ab_off := flow.next_combat_aberration_offset
 		flow.next_combat_aberration_offset = 0.0
 		if ab_off > 0.0:
-			aberration.add(ab_off)
+			aberration.add_aberration(ab_off, false)
 
 	if flow != null:
 		compiled = SpellCompiler.compile(
@@ -560,13 +554,16 @@ func _pick_aberration_defs(fnum: int, count: int) -> Array:
 		var ed: Dictionary = e
 		if not bool(ed.get("is_aberration", false)):
 			continue
-		var eid := str(ed.get("id", ""))
-		if fnum == 1 and (eid.begins_with("enemy_mold") or eid.begins_with("enemy_hall") or eid.begins_with("enemy_pantry") or eid.begins_with("enemy_side_aisle") or eid.begins_with("enemy_floor1")):
+		var tags: Array = ed.get("tags", [])
+		if tags.has("elite") or tags.has("boss") or tags.has("outer_god"):
+			continue
+		if int(ed.get("floor", 1)) == fnum:
 			pool.append(ed)
-		elif fnum == 2 and (eid.begins_with("enemy_tide") or eid.begins_with("enemy_backward") or eid.begins_with("enemy_multi") or eid.begins_with("enemy_salt")):
-			pool.append(ed)
-		elif fnum >= 3:
-			pool.append(ed)
+	if pool.is_empty():
+		for e in flow.db.enemy_list:
+			var ed2: Dictionary = e
+			if bool(ed2.get("is_aberration", false)) and int(ed2.get("floor", 1)) == fnum:
+				pool.append(ed2)
 	if pool.is_empty():
 		for e in flow.db.enemy_list:
 			if bool((e as Dictionary).get("is_aberration", false)):
@@ -753,7 +750,6 @@ func _process(delta: float) -> void:
 		screen_shake = 0.0
 		hitstop_timer = 0.0
 		aberration.tick(dt, false, true)
-		canvas_mod.color = canvas_mod.color.lerp(Color.WHITE, minf(dt * 4.0, 1.0))
 		_read_live_input()
 		player_vel = sim_move_input * (238.0 * aberration.speed_mul())
 		player_pos = _resolve_circle_pillars(_clamp_to_floor(player_pos + player_vel * dt, 16.0), 16.0)
@@ -921,8 +917,6 @@ func _recompile_live_loadout() -> void:
 			aberration.berserk_active = false
 			aberration.value = 0.0
 			aberration.sanity_eyes = 3
-		if canvas_mod != null:
-			canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("11141e")
 	compiled = SpellCompiler.compile(
 		flow.current_weapon(),
 		flow.chain_slot_defs(),
@@ -1356,6 +1350,10 @@ func _spawn_light_segment(a: Vector2, b: Vector2, base_width: float, base_durati
 	})
 
 
+func _personal_light_radius() -> float:
+	return BASE_PERSONAL_LIGHT_RADIUS * clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5)
+
+
 func _update_light_exposure() -> void:
 	if aberration.fallen_god or room_cleared:
 		for e in enemies:
@@ -1363,7 +1361,7 @@ func _update_light_exposure() -> void:
 			e["exposed"] = true
 		return
 	var r_mul := clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5)
-	var personal_r := BASE_PERSONAL_LIGHT_RADIUS * minf(r_mul, 1.35)
+	var personal_r := _personal_light_radius()
 	var tether_w := 42.0 * r_mul
 
 	for e in enemies:
@@ -3311,8 +3309,8 @@ func _on_all_waves_cleared() -> void:
 		_setup_in_room_chest_and_doors()
 	if not headless_mode:
 		Kit.play_sfx("victory")
-		if canvas_mod != null:
-			canvas_mod.color = Color.WHITE
+		if flow != null and flow.overdrive_note != "":
+			_show_toast(flow.overdrive_note, Color("ffd369"))
 		_refresh_clear_banner()
 		if clear_banner != null:
 			clear_banner.visible = not sandbox_mode
@@ -3513,7 +3511,6 @@ func _build_visual_tree() -> void:
 	world_vp.size = Vector2i(int(ARENA_W), int(ARENA_H))
 	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-	world_vp.msaa_2d = Viewport.MSAA_4X
 	viewport_container.add_child(world_vp)
 
 	world_root = Node2D.new()
@@ -3553,10 +3550,11 @@ uniform vec4 u_segs[10];
 uniform float u_seg_widths[10];
 uniform int u_seg_count = 0;
 uniform float u_darkness = 0.78;
-uniform vec2 u_vp_size = vec2(1280.0, 720.0);
+uniform vec2 u_origin = vec2(-24.0, -24.0);
+uniform vec2 u_vp_size = vec2(1328.0, 768.0);
 
 void fragment() {
-	vec2 world_pos = UV * u_vp_size;
+	vec2 world_pos = UV * u_vp_size + u_origin;
 	float lit = 0.0;
 	for (int i = 0; i < 28; i++) {
 		if (i >= u_light_count) {
@@ -3590,8 +3588,8 @@ void fragment() {
 	fog_shader_mat = ShaderMaterial.new()
 	fog_shader_mat.shader = fog_shader
 	fog_mask_rect = ColorRect.new()
-	fog_mask_rect.position = Vector2.ZERO
-	fog_mask_rect.size = Vector2(ARENA_W, ARENA_H)
+	fog_mask_rect.position = Vector2(-24.0, -24.0)
+	fog_mask_rect.size = Vector2(ARENA_W + 48.0, ARENA_H + 48.0)
 	fog_mask_rect.color = Color.WHITE
 	fog_mask_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fog_mask_rect.material = fog_shader_mat
@@ -3622,7 +3620,7 @@ func _sync_visuals() -> void:
 		fog_shader_mat.set_shader_parameter("u_darkness", dark_amt)
 		var l_arr: Array[Vector4] = []
 		var r_mul := clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5)
-		var p_rad := BASE_PERSONAL_LIGHT_RADIUS * r_mul * (1.45 if (flow != null and bool(flow.action_compile_context().get("event_lantern_vision", false))) else 1.0)
+		var p_rad := _personal_light_radius()
 		l_arr.append(Vector4(player_pos.x, player_pos.y, p_rad, 1.0))
 		if not aberration.fallen_god and not room_cleared:
 			for lz in light_zones:
@@ -3636,13 +3634,13 @@ func _sync_visuals() -> void:
 					break
 				if bool(s.get("glow", false)):
 					var sp := s.pos as Vector2
-					l_arr.append(Vector4(sp.x, sp.y, maxf(float(s.get("light_radius", 100.0)), 60.0), 0.95))
+					l_arr.append(Vector4(sp.x, sp.y, maxf(float(s.get("light_radius", 96.0)), 60.0) * r_mul, 0.95))
 			for pb in player_bullets:
 				if l_arr.size() >= 28:
 					break
 				if bool(pb.get("glow", false)) or float(pb.get("light_radius", 0.0)) > 0.0:
 					var bp := pb.pos as Vector2
-					l_arr.append(Vector4(bp.x, bp.y, maxf(float(pb.get("light_radius", 72.0)), 52.0), 0.85))
+					l_arr.append(Vector4(bp.x, bp.y, maxf(float(pb.get("light_radius", 68.0)), 68.0) * r_mul, 0.85))
 		var l_cnt := l_arr.size()
 		while l_arr.size() < 28:
 			l_arr.append(Vector4.ZERO)
@@ -3658,7 +3656,14 @@ func _sync_visuals() -> void:
 				var la := ls.a as Vector2
 				var lb := ls.b as Vector2
 				s_arr.append(Vector4(la.x, la.y, lb.x, lb.y))
-				sw_arr.append(float(ls.get("width", 42.0)))
+				sw_arr.append(float(ls.get("width", 42.0)) * 0.5)
+			for s in summons:
+				if s_arr.size() >= 10:
+					break
+				if bool(s.get("umbilical_tether", false)):
+					var sp_t := s.pos as Vector2
+					s_arr.append(Vector4(player_pos.x, player_pos.y, sp_t.x, sp_t.y))
+					sw_arr.append(42.0 * r_mul)
 		var s_cnt := s_arr.size()
 		while s_arr.size() < 10:
 			s_arr.append(Vector4.ZERO)
@@ -3820,7 +3825,7 @@ func _draw_world_fx(c: CanvasItem) -> void:
 
 	# Spell Lighting rims ONLY (zero opaque blue fill): warm-white dashed perimeter, flickering < 1.0s
 	if not aberration.fallen_god and not room_cleared:
-		_draw_dashed_circle(c, player_pos, BASE_PERSONAL_LIGHT_RADIUS * clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5), Color("fff4d6", 0.22), 1.4, 30)
+		_draw_dashed_circle(c, player_pos, _personal_light_radius(), Color("fff4d6", 0.22), 1.4, 30)
 		for lz in light_zones:
 			var lzp := lz.pos as Vector2
 			var lzr := float(lz.get("radius", 90.0))
@@ -3834,7 +3839,7 @@ func _draw_world_fx(c: CanvasItem) -> void:
 			var alpha_s := 0.28 if rem_s >= 1.0 else (0.10 + 0.18 * (0.5 + 0.5 * sin(sim_elapsed * 16.0)))
 			var la := ls.a as Vector2
 			var lb := ls.b as Vector2
-			var lperp := (lb - la).rotated(PI * 0.5).normalized() * float(ls.get("width", 42.0))
+			var lperp := (lb - la).rotated(PI * 0.5).normalized() * float(ls.get("width", 42.0)) * 0.5
 			c.draw_line(la + lperp, lb + lperp, Color("fff4d6", alpha_s), 1.4, true)
 			c.draw_line(la - lperp, lb - lperp, Color("fff4d6", alpha_s), 1.4, true)
 
@@ -4387,7 +4392,8 @@ func _update_hud() -> void:
 		berserk_banner.visible = false
 
 	var wname := str(compiled.get("weapon_name", ""))
-	var extra_hint := "WASD移动 · 左键施法 · Space闪避(贴弹-10%畸变) · Tab调链"
+	var graze_pct := int(round(10.0 + float(compiled.get("graze_vent_bonus", 0.0))))
+	var extra_hint := "WASD移动 · 左键施法 · Space闪避(贴弹-%d%%畸变) · Tab调链" % graze_pct
 	if flow != null and flow.carried_weapons.size() > 1:
 		extra_hint += " · Q切枪(-8%畸变)"
 	if not bool(compiled.get("has_playable_spell", false)) and not aberration.fallen_god:
@@ -4871,46 +4877,6 @@ func _load_tex(path: String) -> Texture2D:
 	return null
 
 
-func _make_cone_light_tex() -> Texture2D:
-	var size_i := 256
-	var img := Image.create(size_i, size_i, false, Image.FORMAT_RGBA8)
-	var center := Vector2(float(size_i) * 0.5, float(size_i) * 0.5)
-	var half_rad := deg_to_rad(32.0)
-	var max_r := float(size_i) * 0.48
-	for y in size_i:
-		for x in size_i:
-			var v := Vector2(float(x), float(y)) - center
-			var r := v.length()
-			if r <= 2.0:
-				img.set_pixel(x, y, Color(1, 1, 1, 1))
-				continue
-			if r > max_r:
-				img.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var ang := absf(Vector2.RIGHT.angle_to(v / r))
-			if ang > half_rad:
-				img.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var r_fade := pow(1.0 - r / max_r, 0.75)
-			var a_fade := clampf(1.0 - pow(ang / half_rad, 1.6), 0.0, 1.0)
-			var val := r_fade * a_fade
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, val))
-	return ImageTexture.create_from_image(img)
-
-
-func _make_circle_light_tex() -> Texture2D:
-	var size_i := 128
-	var img := Image.create(size_i, size_i, false, Image.FORMAT_RGBA8)
-	var center := Vector2(float(size_i) * 0.5, float(size_i) * 0.5)
-	var max_r := float(size_i) * 0.48
-	for y in size_i:
-		for x in size_i:
-			var d := Vector2(float(x), float(y)).distance_to(center)
-			var val := clampf(1.0 - d / max_r, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, val * val))
-	return ImageTexture.create_from_image(img)
-
-
 func _draw_summon_shape(c: CanvasItem, s: Dictionary) -> void:
 	var sp := s.pos as Vector2
 	var sc := s.color as Color
@@ -5195,8 +5161,6 @@ func _sandbox_toggle_relic(pid: String) -> void:
 		elif pid == "pas_lead_seal_valve":
 			aberration.cap_locked_99 = true
 	flow.phase = "battle"
-	if canvas_mod != null:
-		canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("282d3e")
 	compiled = SpellCompiler.compile(flow.current_weapon(), flow.chain_slot_defs(), flow.equipped_passive_defs(), flow.bonus_damage(), flow.db.fusions, aberration.fallen_god, flow.action_compile_context())
 	_slot_strip_sig = ""
 	_passive_rail_sig = ""

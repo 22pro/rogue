@@ -862,7 +862,7 @@ func discard_passive(uid: String) -> void:
 	_remove_passive(uid)
 
 
-func equip_new_weapon(new_id: String, replace_current := false, grant_starter := false) -> bool:
+func equip_new_weapon(new_id: String, replace_current := false, grant_starter := false, auto_switch := true) -> bool:
 	if not db.weapons.has(new_id):
 		return false
 	if carried_weapons.is_empty():
@@ -878,18 +878,28 @@ func equip_new_weapon(new_id: String, replace_current := false, grant_starter :=
 	_sync_active_chain()
 
 	if not replace_current and carried_weapons.size() < MAX_CARRIED_WEAPONS and new_id != weapon_id:
-		weapon_id = new_id
-		_record_seen("weapons", new_id)
-		var cap := chain_slot_cap()
-		var new_chain: Array = []
-		for _i in cap:
-			new_chain.append("")
-		if grant_starter:
-			_apply_weapon_starter_spells(new_id, new_chain, false)
-		carried_weapons.append({"id": new_id, "chain": new_chain})
-		active_weapon_index = carried_weapons.size() - 1
-		chain = new_chain
-		return true
+		var already_carried := false
+		for cw_raw in carried_weapons:
+			if str((cw_raw as Dictionary).get("id", "")) == new_id:
+				already_carried = true
+				break
+		if not already_carried:
+			_record_seen("weapons", new_id)
+			var target_w := db.weapon(new_id)
+			var cap := clampi(int(target_w.get("link_slots", 4)) + bonus_slots_for(new_id), 4, 10)
+			var new_chain: Array = []
+			for _i in cap:
+				new_chain.append("")
+			if grant_starter:
+				_apply_weapon_starter_spells(new_id, new_chain, false)
+			carried_weapons.append({"id": new_id, "chain": new_chain})
+			if auto_switch:
+				weapon_id = new_id
+				active_weapon_index = carried_weapons.size() - 1
+				chain = new_chain
+			return true
+		if not auto_switch:
+			return false
 
 	weapon_id = new_id
 	_record_seen("weapons", new_id)
@@ -2560,10 +2570,15 @@ func _pick_light_link() -> Dictionary:
 	var pool: Array = []
 	for item in db.link_list:
 		var d: Dictionary = item
-		for eff in d.get("effects", []):
-			if str((eff as Dictionary).get("type", "")).find("light") >= 0:
-				pool.append(d)
-				break
+		var sp: Dictionary = d.get("action_spec", {})
+		var is_light := bool(sp.get("glow", false)) or float(sp.get("light_radius", 0.0)) > 0.0 or str(sp.get("trigger_kind", "")) == "auto_light_pulse"
+		if not is_light:
+			for eff in d.get("effects", []):
+				if str((eff as Dictionary).get("type", "")).find("light") >= 0:
+					is_light = true
+					break
+		if is_light:
+			pool.append(d)
 	if pool.is_empty():
 		return {}
 	return (pool[rng.randi_range(0, pool.size() - 1)] as Dictionary).duplicate()
@@ -2575,8 +2590,8 @@ func _grant_smuggler_legend_reward() -> String:
 		var w := _pick_random_unowned_weapon(["orange", "red"])
 		if not w.is_empty():
 			var wid := str(w.get("id", ""))
-			if equip_new_weapon(wid):
-				return "撬开走私铁箱，获得传奇载匣：%s！" % str(w.get("name", ""))
+			if equip_new_weapon(wid, false, false, false):
+				return "撬开走私铁箱，获得传奇载匣：%s（已收入随身副槽，按 Tab 装配术式后切换）！" % str(w.get("name", ""))
 	var p := _pick_random_passive_by_rarities(["orange", "red"])
 	if not p.is_empty():
 		_try_equip_passive(_add_passive(str(p.get("id", ""))))

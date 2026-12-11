@@ -148,11 +148,19 @@ static func _clamp_panel_to_viewport(panel: PanelContainer) -> void:
 	var sz := Vector2(maxf(panel.size.x, min_sz.x), maxf(panel.size.y, min_sz.y))
 	var win := panel.get_window()
 	if win != null and win != panel.get_tree().root and win.is_inside_tree():
+		var is_emb := win.is_embedded() if win.has_method("is_embedded") else true
+		var w_sz := Vector2(maxi(win.size.x, int(ceil(sz.x))), maxi(win.size.y, int(ceil(sz.y))))
+		if is_emb:
+			var root_vp := panel.get_tree().root
+			var r_rect := root_vp.get_visible_rect()
+			var r_sz := r_rect.size if r_rect.size.x > 1.0 and r_rect.size.y > 1.0 else vp_size
+			var rel_emb := clamp_rect_to_viewport(Rect2(Vector2(win.position), w_sz), r_sz, root_vp.get_mouse_position(), 8.0)
+			win.position = Vector2i(int(round(rel_emb.x)), int(round(rel_emb.y)))
+			return
 		var usable := Rect2i(Vector2i.ZERO, Vector2i(1280, 720))
 		if DisplayServer.get_name() != "headless":
 			usable = DisplayServer.screen_get_usable_rect(win.current_screen)
 		var w_pos := Vector2(win.position)
-		var w_sz := Vector2(maxi(win.size.x, int(ceil(sz.x))), maxi(win.size.y, int(ceil(sz.y))))
 		var m_pos := Vector2(DisplayServer.mouse_get_position())
 		var rel := clamp_rect_to_viewport(Rect2(w_pos - Vector2(usable.position), w_sz), Vector2(usable.size), m_pos - Vector2(usable.position), 8.0)
 		win.position = usable.position + Vector2i(int(round(rel.x)), int(round(rel.y)))

@@ -433,6 +433,22 @@ func _run_full_floor_playthrough() -> bool:
 				if leave_fg != null:
 					await _click_control(leave_fg)
 					await _wait_frames(6)
+			elif rt == "event":
+				var ev_btn := _find_first_enabled_button(cur, "做出此抉择")
+				if ev_btn != null:
+					await _click_control(ev_btn)
+					await _wait_frames(5)
+				var ambush_btn := _find_first_enabled_button(cur, "迎战异形体")
+				if ambush_btn != null:
+					await _click_control(ambush_btn)
+					await _wait_frames(6)
+				else:
+					var leave_ev := _find_button_with_text(cur, "继续深入")
+					if leave_ev == null:
+						leave_ev = _find_button_with_text(cur, "离场前进")
+					if leave_ev != null:
+						await _click_control(leave_ev)
+						await _wait_frames(6)
 			else:
 				var leave_any := _find_button_with_text(cur, "离场前进")
 				if leave_any == null:
