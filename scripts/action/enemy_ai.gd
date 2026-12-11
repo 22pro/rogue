@@ -14,6 +14,7 @@ static func make_unit(enemy_def: Dictionary, pos: Vector2, floor_num: int, is_mi
 		"uid": uid,
 		"id": str(enemy_def.get("id", "")),
 		"name": str(enemy_def.get("name", "异物")),
+		"visual_model": str(enemy_def.get("visual_model", "")),
 		"sprite": str(enemy_def.get("sprite", "enemy_basic_01")),
 		"sprite_tint": str(enemy_def.get("sprite_tint", "")),
 		"pos": pos,
@@ -22,6 +23,8 @@ static func make_unit(enemy_def: Dictionary, pos: Vector2, floor_num: int, is_mi
 		"hp": float(raw_hp),
 		"max_hp": float(raw_hp),
 		"armor": float(enemy_def.get("armor", 0)) * (0.4 if is_minion else 0.7),
+		"prev_armor": float(enemy_def.get("armor", 0)) * (0.4 if is_minion else 0.7),
+		"armor_broken_timer": 0.0,
 		"move_speed": float(enemy_def.get("move_speed", 95.0)) * (1.15 if is_minion else 1.0),
 		"contact_damage": int(enemy_def.get("contact_damage", 8)),
 		"bullet_damage": int(enemy_def.get("bullet_damage", 7)),
@@ -83,6 +86,12 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 		return
 	if float(u.flash_timer) > 0.0:
 		u["flash_timer"] = maxf(float(u.flash_timer) - dt, 0.0)
+	if float(u.get("armor_broken_timer", 0.0)) > 0.0:
+		u["armor_broken_timer"] = maxf(float(u.armor_broken_timer) - dt, 0.0)
+	var cur_arm := float(u.get("armor", 0.0))
+	if float(u.get("prev_armor", 0.0)) > 0.5 and cur_arm <= 0.5:
+		u["armor_broken_timer"] = 0.55
+	u["prev_armor"] = cur_arm
 	if float(u.corrupt_cd) > 0.0:
 		u["corrupt_cd"] = maxf(float(u.corrupt_cd) - dt, 0.0)
 	if float(u.get("phase_invuln_timer", 0.0)) > 0.0:
@@ -120,10 +129,13 @@ static func step_enemy(u: Dictionary, player_pos: Vector2, dt: float, arena: Obj
 	# Active telegraph windup
 	if float(u.windup_timer) > 0.0:
 		u["windup_timer"] = maxf(float(u.windup_timer) - dt, 0.0)
-		u["vel"] = Vector2.ZERO
+		var wk := str(u.get("windup_kind", ""))
+		if wk != "fan_charge" and wk != "orb_charge":
+			u["vel"] = Vector2.ZERO
 		if float(u.windup_timer) <= 0.0:
 			_fire_windup(u, player_pos, arena)
-		return
+		if wk != "fan_charge" and wk != "orb_charge":
+			return
 
 	var to_player := player_pos - (u.pos as Vector2)
 	var dist := to_player.length()
@@ -209,13 +221,9 @@ static func _trigger_pattern(u: Dictionary, pat: String, player_pos: Vector2, di
 			else:
 				u["cd_timer"] = 0.4
 		"fan_shot":
-			var count := 5 if (bool(u.is_boss) or bool(u.is_elite) or bool(u.mutated_live)) else 3
-			var spread := 0.72
-			var base_a := dir.angle()
-			for i in count:
-				var frac := (float(i) / float(maxi(count - 1, 1))) - 0.5
-				var angle := base_a + frac * spread
-				arena.spawn_enemy_bullet(u.pos, Vector2.RIGHT.rotated(angle), float(u.bullet_speed), int(u.bullet_damage), Color("ff6e66"), false)
+			u["windup_kind"] = "fan_charge"
+			u["windup_timer"] = 0.30
+			u["charge_dir"] = dir
 			u["cd_timer"] = 1.85 * mutated_mul
 		"ring_shot":
 			var count := 12 if bool(u.is_boss) else (9 if bool(u.is_elite) or bool(u.mutated_live) else 8)
@@ -225,7 +233,9 @@ static func _trigger_pattern(u: Dictionary, pat: String, player_pos: Vector2, di
 				arena.spawn_enemy_bullet(u.pos, Vector2.RIGHT.rotated(angle), float(u.bullet_speed) * 0.90, int(u.bullet_damage), Color("ff9e5e"), false)
 			u["cd_timer"] = 2.35 * mutated_mul
 		"homing_orb":
-			arena.spawn_enemy_bullet(u.pos, dir, float(u.bullet_speed) * 0.72, int(u.bullet_damage) + 2, Color("d475ff"), true)
+			u["windup_kind"] = "orb_charge"
+			u["windup_timer"] = 0.30
+			u["charge_dir"] = dir
 			u["cd_timer"] = 2.45 * mutated_mul
 		"poison_pool":
 			u["windup_kind"] = "pool"
@@ -242,7 +252,10 @@ static func _trigger_pattern(u: Dictionary, pat: String, player_pos: Vector2, di
 			if int(u.minion_spawns) < 4:
 				u["windup_kind"] = "summon"
 				u["windup_timer"] = 1.0
-				u["teleg_to"] = (u.pos as Vector2) + Vector2(randf_range(-70, 70), randf_range(-70, 70))
+				var arena_rng = arena.get("rng") if arena != null else null
+				var rx := (arena_rng as RandomNumberGenerator).randf_range(-70.0, 70.0) if arena_rng is RandomNumberGenerator else 0.0
+				var ry := (arena_rng as RandomNumberGenerator).randf_range(-70.0, 70.0) if arena_rng is RandomNumberGenerator else 0.0
+				u["teleg_to"] = (u.pos as Vector2) + Vector2(rx, ry)
 				u["teleg_circle_radius"] = 34.0
 			else:
 				arena.spawn_enemy_bullet(u.pos, dir, float(u.bullet_speed), int(u.bullet_damage), Color("b784ff"), false)
@@ -282,6 +295,22 @@ static func _fire_windup(u: Dictionary, _player_pos: Vector2, arena: Object) -> 
 		u["charge_timer"] = 0.24
 	elif kind == "charge":
 		u["charge_timer"] = 0.42
+	elif kind == "fan_charge":
+		var fdir := (u.charge_dir as Vector2).normalized()
+		if fdir.length_squared() < 0.01:
+			fdir = (u.facing as Vector2).normalized()
+		var count := 5 if (bool(u.is_boss) or bool(u.is_elite) or bool(u.mutated_live)) else 3
+		var spread := 0.72
+		var base_a := fdir.angle()
+		for i in count:
+			var frac := (float(i) / float(maxi(count - 1, 1))) - 0.5
+			var angle := base_a + frac * spread
+			arena.spawn_enemy_bullet(u.pos, Vector2.RIGHT.rotated(angle), float(u.bullet_speed), int(u.bullet_damage), Color("ff6e66"), false)
+	elif kind == "orb_charge":
+		var odir := (u.charge_dir as Vector2).normalized()
+		if odir.length_squared() < 0.01:
+			odir = (u.facing as Vector2).normalized()
+		arena.spawn_enemy_bullet(u.pos, odir, float(u.bullet_speed) * 0.72, int(u.bullet_damage) + 2, Color("d475ff"), true)
 	elif kind == "laser":
 		var bdir := (u.charge_dir as Vector2).normalized()
 		if arena.has_method("spawn_laser_beam"):

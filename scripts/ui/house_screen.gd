@@ -108,6 +108,44 @@ func _rebuild() -> void:
 		res_card.add_child(res_row)
 		box.add_child(res_card)
 
+	var o_header := Kit.row(10)
+	o_header.add_child(Kit.label("调查员出身 · 选择初始特性", 22, Color("f0e2c4")))
+	o_header.add_child(Kit.badge("选中出身时自动切换对应初始载匣（下方仓库仍可手动替换）", Color("b7ad9e")))
+	box.add_child(o_header)
+
+	var o_grid := GridContainer.new()
+	o_grid.columns = 3
+	o_grid.add_theme_constant_override("h_separation", 10)
+	o_grid.add_theme_constant_override("v_separation", 6)
+	o_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cur_oid := str(ms.data.get("origin_id", "origin_innsmouth_detective"))
+	for orig in db.origin_list:
+		var od: Dictionary = orig
+		var oid := str(od.get("id", ""))
+		var is_sel := oid == cur_oid
+		var op := Kit.card(is_sel, "gold" if is_sel else "")
+		var oc := Kit.column(5)
+		var o_top := Kit.row(6)
+		o_top.add_child(Kit.badge(str(od.get("badge", "")), Color("f2d08b") if is_sel else Color("7cc4ff")))
+		o_top.add_child(Kit.label(str(od.get("name", "")) + (" · 当前" if is_sel else ""), 17, Color("f6ebd6") if is_sel else Color("d9d0c2")))
+		oc.add_child(o_top)
+		var sum_lbl := Kit.label(str(od.get("summary", "")), 13, Color("9fe0b0"))
+		sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		oc.add_child(sum_lbl)
+		var flv_lbl := Kit.label(str(od.get("flavor", "")), 12, Color("8d8794"))
+		flv_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		oc.add_child(flv_lbl)
+		var obtn := Kit.button("已选出身" if is_sel else "采用此出身", 34)
+		obtn.disabled = is_sel
+		obtn.pressed.connect(func():
+			ms.set_origin(oid, db)
+			call_deferred("_rebuild")
+		)
+		oc.add_child(obtn)
+		op.add_child(oc)
+		o_grid.add_child(op)
+	box.add_child(o_grid)
+
 	var w_header := Kit.row(10)
 	w_header.add_child(Kit.label("仓库 · 选择起始武器", 22, Color("f0e2c4")))
 	if ms.allows_blue_weapons():

@@ -67,6 +67,20 @@ var fallen_god_mode := false
 var fallen_ending := false
 var overdrive_note := ""
 var scrap_fraction_acc := 0.0
+var origin_id := "origin_innsmouth_detective"
+var run_cooldown_mul := 1.0
+var floor_lantern_vision := false
+var floor_exposed_bonus := 0.0
+var floor_bell_armor_bonus := 0
+var floor_enemy_hp_mul := 1.0
+var next_combat_aberration_offset := 0.0
+var next_combat_extra_aberrations := 0
+var pending_event_ambush := false
+var pending_event_ambush_reward := false
+var current_event_id := ""
+var event_resolved := false
+var event_note := ""
+var seen_event_ids: Array = []
 
 
 func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash: Dictionary = {}) -> void:
@@ -76,6 +90,9 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 		rng.seed = seed
 	else:
 		rng.randomize()
+	origin_id = str(meta.get("origin_id", ""))
+	if origin_id != "" and db.origin(origin_id).is_empty():
+		origin_id = ""
 	weapon_id = str(meta.get("weapon_id", db.balance.get("default_weapon_id", "weapon_revolver_old")))
 	if not db.weapons.has(weapon_id):
 		weapon_id = "weapon_revolver_old"
@@ -143,6 +160,19 @@ func setup(content: Content, meta_dict: Dictionary, seed: int = -1, start_stash:
 	fallen_ending = false
 	overdrive_note = ""
 	scrap_fraction_acc = 0.0
+	run_cooldown_mul = 1.0
+	floor_lantern_vision = false
+	floor_exposed_bonus = 0.0
+	floor_bell_armor_bonus = 0
+	floor_enemy_hp_mul = 1.0
+	next_combat_aberration_offset = 0.0
+	next_combat_extra_aberrations = 0
+	pending_event_ambush = false
+	pending_event_ambush_reward = false
+	current_event_id = ""
+	event_resolved = false
+	event_note = ""
+	seen_event_ids.clear()
 	for p in equipped_passive_defs():
 		for eff in p.get("effects", []):
 			if str(eff.get("type", "")) == "outer_god_ascension":
@@ -229,7 +259,12 @@ func action_compile_context() -> Dictionary:
 	return {
 		"floor_num": floor,
 		"run_coins": coins,
-		"light_zone_radius_bonus": light_zone_radius_bonus + _meta_sum_effect("light_zone_radius"),
+		"origin_id": origin_id,
+		"origin_no_summon_hp_penalty": origin_id == "origin_arkham_escapee",
+		"event_cooldown_mul": run_cooldown_mul,
+		"event_exposed_bonus": floor_exposed_bonus,
+		"event_lantern_vision": floor_lantern_vision,
+		"light_zone_radius_bonus": light_zone_radius_bonus + _meta_sum_effect("light_zone_radius") + (0.45 if floor_lantern_vision else 0.0),
 		"light_zone_duration_bonus": light_zone_duration_bonus + _meta_sum_effect("light_zone_duration"),
 		"aberration_gain_mul": aberration_gain_mul * _meta_mul_effect("aberration_gain_mul"),
 		"meta_crit_bonus": _meta_sum_effect("crit_chance"),
@@ -384,6 +419,15 @@ func enter_next_floor() -> bool:
 	route_choices = []
 	path_types = [room_type]
 	active_enemy_id = ""
+	floor_lantern_vision = false
+	floor_exposed_bonus = 0.0
+	floor_bell_armor_bonus = 0
+	floor_enemy_hp_mul = 1.0
+	current_event_id = ""
+	event_resolved = false
+	event_note = ""
+	pending_event_ambush = false
+	pending_event_ambush_reward = false
 	_roll_room_aberration()
 	phase = "prep"
 	return true
@@ -946,6 +990,13 @@ func enter_action_battle() -> bool:
 	return true
 
 
+func begin_event_ambush() -> bool:
+	if not pending_event_ambush:
+		return false
+	phase = "prep"
+	return enter_action_battle()
+
+
 func apply_action_battle_result(report: Dictionary) -> void:
 	sanity_eyes = int(report.get("sanity_eyes", sanity_eyes))
 	overdrive_100_count = int(report.get("overdrive_count", overdrive_100_count))
@@ -978,6 +1029,13 @@ func apply_action_battle_result(report: Dictionary) -> void:
 		if bool(current_enemy().get("is_aberration", false)):
 			coins_notice += 10
 		coins += coins_notice
+		if pending_event_ambush:
+			pending_event_ambush = false
+			if pending_event_ambush_reward:
+				pending_event_ambush_reward = false
+				var chest_msg := _grant_smuggler_legend_reward()
+				if chest_msg != "":
+					overdrive_note = chest_msg if overdrive_note == "" else (overdrive_note + "\n" + chest_msg)
 		if floor >= 4 or (floor == 3 and room_type == "boss"):
 			if floor == 3:
 				meta.runs_cleared = int(meta.get("runs_cleared", 0)) + 1
@@ -1864,6 +1922,8 @@ func room_type_label(kind: String) -> String:
 			return "异界商店"
 		"forge":
 			return "血肉熔炉"
+		"event":
+			return "深廊奇遇"
 		"boss":
 			return "Boss"
 	return kind
@@ -1893,12 +1953,19 @@ func _enter_room(kind: String) -> void:
 	reward_room_note = ""
 	reward_drops = []
 	reward_has_flesh_altar = false
+	current_event_id = ""
+	event_resolved = false
+	event_note = ""
+	pending_event_ambush = false
+	pending_event_ambush_reward = false
 	link_choices = []
 	passive_choices = []
 	weapon_choices = []
 	active_enemy_id = ""
 	if kind == "fight":
 		_roll_room_aberration()
+	if kind == "event":
+		_pick_event_for_room()
 	if kind == "reward":
 		_generate_reward_drops()
 		if not flesh_altar_appeared_this_run and rng.randf() < 0.10:
@@ -1938,10 +2005,10 @@ func _build_route_choices(depth: int) -> Array:
 	for kind in db.allowed_room_types(floor, depth):
 		allowed.append(str(kind))
 	var prev_type := str(path_types[-1]) if not path_types.is_empty() else ""
-	var nc_cnt := path_types.count("reward") + path_types.count("shop") + path_types.count("rest") + path_types.count("forge")
+	var nc_cnt := path_types.count("reward") + path_types.count("shop") + path_types.count("rest") + path_types.count("forge") + path_types.count("event")
 	var nc_max := int(rule.get("non_combat_per_floor_max", 3))
 	var no_consec_nc := bool(rule.get("no_consecutive_non_combat", true))
-	var prev_was_nc := prev_type in ["reward", "shop", "rest", "forge"]
+	var prev_was_nc := prev_type in ["reward", "shop", "rest", "forge", "event"]
 
 	if (bool(rule.get("no_consecutive_rest", false)) and prev_type == "rest") or (no_consec_nc and prev_was_nc):
 		allowed.erase("rest")
@@ -1949,11 +2016,13 @@ func _build_route_choices(depth: int) -> Array:
 		allowed.erase("reward")
 		allowed.erase("shop")
 		allowed.erase("forge")
+		allowed.erase("event")
 	if nc_cnt >= nc_max:
 		allowed.erase("reward")
 		allowed.erase("shop")
 		allowed.erase("rest")
 		allowed.erase("forge")
+		allowed.erase("event")
 
 	if path_types.count("elite") >= int(rule.get("elite_per_path_max", 2)):
 		allowed.erase("elite")
@@ -1965,6 +2034,8 @@ func _build_route_choices(depth: int) -> Array:
 		allowed.erase("rest")
 	if path_types.count("forge") >= int(rule.get("forge_per_path_max", 1)):
 		allowed.erase("forge")
+	if path_types.count("event") >= int(rule.get("event_per_path_max", 2)):
+		allowed.erase("event")
 
 	if allowed.size() < 2:
 		return []
@@ -2370,6 +2441,8 @@ func _door_sub_hint(rtype: String) -> String:
 			return "铜币交易"
 		"forge":
 			return "升星与重铸"
+		"event":
+			return "高风险奇遇"
 		"boss":
 			return "层主镇守"
 	return "继续深入"
@@ -2389,9 +2462,245 @@ func _door_color_hex(rtype: String) -> String:
 			return "5ea8ff"
 		"forge":
 			return "e86a82"
+		"event":
+			return "9c6eff"
 		"boss":
 			return "ff4f5e"
 	return "d8d2c5"
+
+
+# === 深廊奇遇事件房 ===
+func current_event() -> Dictionary:
+	return db.event_def(current_event_id)
+
+
+func _pick_event_for_room() -> void:
+	if db == null or db.event_list.is_empty():
+		return
+	var pool: Array = []
+	for e in db.event_list:
+		var eid := str((e as Dictionary).get("id", ""))
+		if eid != "" and not seen_event_ids.has(eid):
+			pool.append(e)
+	if pool.is_empty():
+		pool = db.event_list
+	var picked: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+	current_event_id = str(picked.get("id", ""))
+	if current_event_id != "" and not seen_event_ids.has(current_event_id):
+		seen_event_ids.append(current_event_id)
+	event_resolved = false
+	event_note = ""
+
+
+func _is_link_equipped_any_weapon(uid: String) -> bool:
+	if chain.has(uid):
+		return true
+	for cw in carried_weapons:
+		var c_arr: Array = (cw as Dictionary).get("chain", [])
+		if c_arr.has(uid):
+			return true
+	return false
+
+
+func _pick_random_link_by_rarities(rarities: Array) -> Dictionary:
+	var pool: Array = []
+	for item in db.link_list:
+		var d: Dictionary = item
+		if rarities.has(str(d.get("rarity", "white"))):
+			pool.append(d)
+	if pool.is_empty():
+		pool = db.link_list
+	if pool.is_empty():
+		return {}
+	return (pool[rng.randi_range(0, pool.size() - 1)] as Dictionary).duplicate()
+
+
+func _pick_random_passive_by_rarities(rarities: Array) -> Dictionary:
+	var owned := _owned_id_set("passive")
+	var pool: Array = []
+	for item in db.passive_list:
+		var d: Dictionary = item
+		var pid := str(d.get("id", ""))
+		if pid == "pas_outer_god_flesh" or owned.has(pid):
+			continue
+		if rarities.has(str(d.get("rarity", "white"))):
+			pool.append(d)
+	if pool.is_empty():
+		for item in db.passive_list:
+			var d: Dictionary = item
+			var pid := str(d.get("id", ""))
+			if pid != "pas_outer_god_flesh" and not owned.has(pid):
+				pool.append(d)
+	if pool.is_empty():
+		return {}
+	return (pool[rng.randi_range(0, pool.size() - 1)] as Dictionary).duplicate()
+
+
+func _pick_random_unowned_weapon(rarities: Array) -> Dictionary:
+	var owned_w := {}
+	for cw in carried_weapons:
+		owned_w[str((cw as Dictionary).get("id", ""))] = true
+	var pool: Array = []
+	for item in db.weapon_list:
+		var d: Dictionary = item
+		var wid := str(d.get("id", ""))
+		if not owned_w.has(wid) and rarities.has(str(d.get("rarity", "white"))):
+			pool.append(d)
+	if pool.is_empty():
+		for item in db.weapon_list:
+			var d: Dictionary = item
+			if not owned_w.has(str(d.get("id", ""))):
+				pool.append(d)
+	if pool.is_empty():
+		return {}
+	return (pool[rng.randi_range(0, pool.size() - 1)] as Dictionary).duplicate()
+
+
+func _pick_light_link() -> Dictionary:
+	var pool: Array = []
+	for item in db.link_list:
+		var d: Dictionary = item
+		for eff in d.get("effects", []):
+			if str((eff as Dictionary).get("type", "")).find("light") >= 0:
+				pool.append(d)
+				break
+	if pool.is_empty():
+		return {}
+	return (pool[rng.randi_range(0, pool.size() - 1)] as Dictionary).duplicate()
+
+
+func _grant_smuggler_legend_reward() -> String:
+	var give_weapon := rng.randf() < 0.45
+	if give_weapon:
+		var w := _pick_random_unowned_weapon(["orange", "red"])
+		if not w.is_empty():
+			var wid := str(w.get("id", ""))
+			if equip_new_weapon(wid):
+				return "撬开走私铁箱，获得传奇载匣：%s！" % str(w.get("name", ""))
+	var p := _pick_random_passive_by_rarities(["orange", "red"])
+	if not p.is_empty():
+		_try_equip_passive(_add_passive(str(p.get("id", ""))))
+		return "撬开走私铁箱，激活传奇遗物：%s！" % str(p.get("name", ""))
+	coins += 65
+	return "铁箱内仅剩封蜡银条与散币，折换 +65 旧铜币。"
+
+
+func choose_event_option(choice: String) -> String:
+	if phase != "non_combat" or room_type != "event" or event_resolved:
+		return ""
+	var ev := current_event()
+	if ev.is_empty():
+		return ""
+	var c := choice.to_lower()
+	if c != "a" and c != "b":
+		return ""
+	event_resolved = true
+	match current_event_id:
+		"evt_soaked_necronomicon":
+			if c == "a":
+				next_combat_aberration_offset = clampf(next_combat_aberration_offset + 35.0, 0.0, 95.0)
+				var sp := _pick_random_link_by_rarities(["purple", "orange"])
+				if not sp.is_empty():
+					var star := _roll_link_star()
+					_try_equip_link(_add_link(str(sp.get("id", "")), star))
+					auto_merge_links()
+					event_note = "你顶着颅内嗡鸣拓印下残页：下场战斗起手畸变 +35%%，获得 %s%s。" % [str(sp.get("name", "")), star_suffix(star)]
+				else:
+					event_note = "残页化作紫雾渗入太阳穴：下场战斗起手畸变 +35%。"
+			else:
+				coins += 35
+				var g_scrap := _award_scrap(2)
+				event_note = "残页在火焰里卷曲成灰：获得 +35 旧铜币与 +%d 锻造残屑。" % g_scrap
+		"evt_mad_clockmaker":
+			if c == "a":
+				max_hp_penalty_ratio = clampf(max_hp_penalty_ratio + 0.15, 0.0, 0.75)
+				hp = mini(hp, max_hp())
+				run_cooldown_mul = maxf(run_cooldown_mul * 0.88, 0.45)
+				event_note = "发条咬合声接管了腕骨：生命上限永久 -15%%（当前 %d），全载匣冷却永续 -12%%。" % max_hp()
+			else:
+				var p := _pick_random_passive_by_rarities(["green", "blue"])
+				if not p.is_empty():
+					_try_equip_passive(_add_passive(str(p.get("id", ""))))
+					next_combat_extra_aberrations += 1
+					event_note = "夺得遗物「%s」，下场战斗将额外涌入 1 只异形体！" % str(p.get("name", ""))
+				else:
+					next_combat_extra_aberrations += 1
+					coins += 30
+					event_note = "工作台只剩铜齿与游丝，捡获 +30 旧铜币，下场将惊动 1 只额外异形体。"
+		"evt_smuggler_chest":
+			if c == "a":
+				if rng.randf() < 0.50:
+					event_note = _grant_smuggler_legend_reward()
+				else:
+					pending_event_ambush = true
+					pending_event_ambush_reward = true
+					event_note = "锁舌断裂，暗格里的两只异形体循血气扑出！（胜出后解锁铁箱传奇奖池）"
+			else:
+				var eff_max := max_hp()
+				var heal := maxi(int(round(float(eff_max) * 0.20)), 1)
+				hp = mini(hp + heal, eff_max)
+				event_note = "绕开锈锁就地包扎调息，回复 %d 点生命（当前 %d/%d）。" % [heal, hp, eff_max]
+		"evt_watchman_lantern":
+			if c == "a":
+				var lost := mini(15, maxi(hp - 1, 0))
+				hp = maxi(hp - 15, 1)
+				floor_lantern_vision = true
+				floor_exposed_bonus += 0.10
+				event_note = "以 %d 点鲜血温热灯芯：本层基础照明半径 +45%%，曝露敌人额外承受 +10%% 易伤。" % lost
+			else:
+				var lsp := _pick_light_link()
+				if not lsp.is_empty():
+					var star := _roll_link_star()
+					_try_equip_link(_add_link(str(lsp.get("id", "")), star))
+					auto_merge_links()
+					event_note = "滤出余温未散的灯油，凝成照明术式：%s%s。" % [str(lsp.get("name", "")), star_suffix(star)]
+				else:
+					coins += 30
+					event_note = "铜壶只剩半勺混水油脂，折变 +30 旧铜币。"
+		"evt_wall_crack_hand":
+			if c == "a":
+				var cand: Dictionary = {}
+				for item in owned_links:
+					var ed: Dictionary = item
+					if not _is_link_equipped_any_weapon(str(ed.get("uid", ""))):
+						cand = ed
+						break
+				if cand.is_empty() and not owned_links.is_empty():
+					cand = owned_links[owned_links.size() - 1] as Dictionary
+				if not cand.is_empty():
+					var old_uid := str(cand.get("uid", ""))
+					var old_def := db.link(str(cand.get("id", "")))
+					var old_r := str(old_def.get("rarity", "white"))
+					var r_order := ["white", "green", "blue", "purple", "orange", "red"]
+					var idx := r_order.find(old_r)
+					var allowed_r := r_order.slice(maxi(idx, 0), r_order.size())
+					_remove_link(old_uid)
+					var got_names: Array[String] = []
+					for _k in 2:
+						var np := _pick_random_link_by_rarities(allowed_r)
+						if not np.is_empty():
+							var st := _roll_link_star()
+							_try_equip_link(_add_link(str(np.get("id", "")), st))
+							got_names.append("%s%s" % [str(np.get("name", "")), star_suffix(st)])
+					auto_merge_links()
+					event_note = "苍白手指抽走了「%s」，缝隙里塞回 %s。" % [str(old_def.get("name", "")), " 与 ".join(got_names)]
+				else:
+					coins += 25
+					event_note = "囊中无余术可换，手指留下 +25 旧铜币便缩回墙缝。"
+			else:
+				next_combat_aberration_offset = maxf(0.0, next_combat_aberration_offset - 20.0)
+				aberration_gain_mul = maxf(0.60, aberration_gain_mul * 0.92)
+				event_note = "你别开视线默念编号：清除 20% 累积畸变队列，并使后续畸变增速 -8%。"
+		"evt_inverted_bell":
+			if c == "a":
+				next_combat_aberration_offset = 0.0
+				floor_bell_armor_bonus += 24
+				floor_enemy_hp_mul *= 1.15
+				event_note = "钟声震散颅内幻听：肃清畸变并获得本层起手 +24 护甲；本层后续敌军生命 +15%。"
+			else:
+				coins += 25
+				event_note = "悄步绕过铜钟底座，拾起 +25 枚旧铜币。"
+	return event_note
 
 
 func enter_door_from_arena(door_info: Dictionary) -> String:
@@ -2573,6 +2882,20 @@ func to_save_dict() -> Dictionary:
 		"fallen_god_mode": fallen_god_mode,
 		"fallen_ending": fallen_ending,
 		"scrap_fraction_acc": scrap_fraction_acc,
+		"origin_id": origin_id,
+		"run_cooldown_mul": run_cooldown_mul,
+		"floor_lantern_vision": floor_lantern_vision,
+		"floor_exposed_bonus": floor_exposed_bonus,
+		"floor_bell_armor_bonus": floor_bell_armor_bonus,
+		"floor_enemy_hp_mul": floor_enemy_hp_mul,
+		"next_combat_aberration_offset": next_combat_aberration_offset,
+		"next_combat_extra_aberrations": next_combat_extra_aberrations,
+		"pending_event_ambush": pending_event_ambush,
+		"pending_event_ambush_reward": pending_event_ambush_reward,
+		"current_event_id": current_event_id,
+		"event_resolved": event_resolved,
+		"event_note": event_note,
+		"seen_event_ids": seen_event_ids.duplicate(),
 		"summary_weapon_name": str(current_weapon().get("name", "")),
 	}
 
@@ -2663,6 +2986,22 @@ func from_save_dict(d: Dictionary, content: Content, meta_dict: Dictionary) -> b
 	fallen_god_mode = bool(d.get("fallen_god_mode", false))
 	fallen_ending = bool(d.get("fallen_ending", false))
 	scrap_fraction_acc = float(d.get("scrap_fraction_acc", 0.0))
+	origin_id = str(d.get("origin_id", ""))
+	if origin_id != "" and db.origin(origin_id).is_empty():
+		origin_id = ""
+	run_cooldown_mul = float(d.get("run_cooldown_mul", 1.0))
+	floor_lantern_vision = bool(d.get("floor_lantern_vision", false))
+	floor_exposed_bonus = float(d.get("floor_exposed_bonus", 0.0))
+	floor_bell_armor_bonus = int(d.get("floor_bell_armor_bonus", 0))
+	floor_enemy_hp_mul = float(d.get("floor_enemy_hp_mul", 1.0))
+	next_combat_aberration_offset = float(d.get("next_combat_aberration_offset", 0.0))
+	next_combat_extra_aberrations = int(d.get("next_combat_extra_aberrations", 0))
+	pending_event_ambush = bool(d.get("pending_event_ambush", false))
+	pending_event_ambush_reward = bool(d.get("pending_event_ambush_reward", false))
+	current_event_id = str(d.get("current_event_id", ""))
+	event_resolved = bool(d.get("event_resolved", false))
+	event_note = str(d.get("event_note", ""))
+	seen_event_ids = _str_arr(d.get("seen_event_ids", []))
 	reward_drops = []
 	for dr in d.get("reward_drops", []):
 		var dd: Dictionary = dr

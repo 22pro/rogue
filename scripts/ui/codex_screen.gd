@@ -2,6 +2,34 @@ extends Control
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 const GlossaryScript = preload("res://scripts/ui/glossary.gd")
+const EnemyRendererScript = preload("res://scripts/action/enemy_renderer.gd")
+
+
+class EnemyPreviewControl extends Control:
+	var enemy_def: Dictionary = {}
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(54, 54)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if enemy_def.is_empty():
+			return
+		var sc := clampf(float(enemy_def.get("sprite_scale", 1.0)) * 0.72, 0.52, 0.92)
+		var unit := {
+			"pos": Vector2(size.x * 0.5, size.y * 0.56),
+			"facing": Vector2.LEFT,
+			"vel": Vector2.ZERO,
+			"uid": 1,
+			"id": str(enemy_def.get("id", "")),
+			"visual_model": str(enemy_def.get("visual_model", "")),
+			"sprite_scale": sc,
+			"exposed": true,
+			"is_aberration": bool(enemy_def.get("is_aberration", false)),
+			"tags": enemy_def.get("tags", []),
+			"armor": int(enemy_def.get("armor", 0)),
+		}
+		EnemyRendererScript.draw_enemy(self, unit, 0.0)
 
 signal closed
 
@@ -236,10 +264,9 @@ func _fill_enemies_and_fusions(host: VBoxContainer, db: Content, ms: Node) -> vo
 		var card := Kit.card(seen, border)
 		var col := Kit.column(5)
 		var head := Kit.row(8)
-		var sp := Kit.sprite(str(e.get("sprite", "enemy_basic_01")), 48)
-		if str(e.get("sprite_tint", "")) != "":
-			sp.modulate = Color(str(e.get("sprite_tint", "#ffffff")))
-		head.add_child(sp)
+		var prev := EnemyPreviewControl.new()
+		prev.enemy_def = e
+		head.add_child(prev)
 		var t_col := Kit.column(2)
 		var b_row := Kit.row(4)
 		if is_og:

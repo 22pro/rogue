@@ -107,15 +107,59 @@ static func _make_pill(text: String, color: Color) -> PanelContainer:
 	return pill
 
 
-static func _wrap_label(text: String, font_size: int, color: Color) -> Label:
+static func _wrap_label(text: String, font_size: int, color: Color, max_w := 336.0) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.custom_minimum_size = Vector2(310, 0)
+	lbl.custom_minimum_size = Vector2(max_w, 0)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
 	return lbl
+
+
+static func clamp_rect_to_viewport(rect: Rect2, vp_size := Vector2(1280.0, 720.0), cursor_pos := Vector2(-1.0, -1.0), margin := 8.0) -> Vector2:
+	var pos := rect.position
+	var sz := rect.size
+	if pos.x + sz.x > vp_size.x - margin:
+		if cursor_pos.x >= 0.0:
+			pos.x = cursor_pos.x - sz.x - 14.0
+		else:
+			pos.x = vp_size.x - sz.x - margin
+	if pos.y + sz.y > vp_size.y - margin:
+		if cursor_pos.y >= 0.0:
+			pos.y = cursor_pos.y - sz.y - 14.0
+		else:
+			pos.y = vp_size.y - sz.y - margin
+	pos.x = clampf(pos.x, margin, maxf(vp_size.x - sz.x - margin, margin))
+	pos.y = clampf(pos.y, margin, maxf(vp_size.y - sz.y - margin, margin))
+	return pos
+
+
+static func _clamp_panel_to_viewport(panel: PanelContainer) -> void:
+	if not is_instance_valid(panel) or not panel.is_inside_tree():
+		return
+	var vp := panel.get_viewport()
+	if vp == null:
+		return
+	var vp_rect := vp.get_visible_rect()
+	var vp_size := vp_rect.size if vp_rect.size.x > 1.0 and vp_rect.size.y > 1.0 else Vector2(1280.0, 720.0)
+	var min_sz := panel.get_combined_minimum_size()
+	var sz := Vector2(maxf(panel.size.x, min_sz.x), maxf(panel.size.y, min_sz.y))
+	var win := panel.get_window()
+	if win != null and win != panel.get_tree().root and win.is_inside_tree():
+		var usable := Rect2i(Vector2i.ZERO, Vector2i(1280, 720))
+		if DisplayServer.get_name() != "headless":
+			usable = DisplayServer.screen_get_usable_rect(win.current_screen)
+		var w_pos := Vector2(win.position)
+		var w_sz := Vector2(maxi(win.size.x, int(ceil(sz.x))), maxi(win.size.y, int(ceil(sz.y))))
+		var m_pos := Vector2(DisplayServer.mouse_get_position())
+		var rel := clamp_rect_to_viewport(Rect2(w_pos - Vector2(usable.position), w_sz), Vector2(usable.size), m_pos - Vector2(usable.position), 8.0)
+		win.position = usable.position + Vector2i(int(round(rel.x)), int(round(rel.y)))
+		return
+	var mouse_local := vp.get_mouse_position()
+	var clamped := clamp_rect_to_viewport(Rect2(panel.global_position, sz), vp_size, mouse_local, 8.0)
+	panel.global_position = clamped
 
 
 static func make_for_control(ctrl: Control, fallback_text: String) -> Object:
@@ -150,6 +194,7 @@ static func build(payload: Dictionary) -> PanelContainer:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(340, 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.07, 0.09, 0.14, 0.98)
 	st.border_color = r_col.lerp(Color("f5f0e5"), 0.15)
@@ -162,6 +207,7 @@ static func build(payload: Dictionary) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", st)
 
 	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(336, 0)
 	col.add_theme_constant_override("separation", 6)
 
 	# 1. 名称行（按品质着色 + 术式星级角标）
@@ -224,4 +270,6 @@ static func build(payload: Dictionary) -> PanelContainer:
 		col.add_child(_wrap_label(hint, 11, Color("b7ad9e")))
 
 	panel.add_child(col)
+	panel.tree_entered.connect(func(): _clamp_panel_to_viewport.call_deferred(panel))
+	panel.resized.connect(func(): _clamp_panel_to_viewport.call_deferred(panel))
 	return panel

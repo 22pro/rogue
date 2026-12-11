@@ -4,6 +4,7 @@ const RUN_SAVE_PATH := "user://run_save.json"
 
 var data := {
 	"scrap": 2,
+	"origin_id": "origin_innsmouth_detective",
 	"weapon_id": "weapon_revolver_old",
 	"stash_links": [],
 	"stash_passives": [],
@@ -34,6 +35,7 @@ func load_state() -> void:
 		reset_progress()
 		return
 	data.scrap = int(file.get_value("meta", "scrap", 2))
+	data.origin_id = str(file.get_value("meta", "origin_id", "origin_innsmouth_detective"))
 	data.weapon_id = str(file.get_value("meta", "weapon_id", "weapon_revolver_old"))
 	data.stash_links = _as_array(file.get_value("meta", "stash_links", []))
 	data.stash_passives = _as_array(file.get_value("meta", "stash_passives", []))
@@ -72,6 +74,8 @@ func _sanitize_against_db() -> void:
 	var db: Content = gd.db
 	if db.weapon(str(data.get("weapon_id", ""))).is_empty():
 		data["weapon_id"] = "weapon_revolver_old"
+	if db.origin(str(data.get("origin_id", ""))).is_empty():
+		data["origin_id"] = "origin_innsmouth_detective"
 	var clean_links: Array = []
 	for lid in data.get("stash_links", []):
 		if not db.link(str(lid)).is_empty():
@@ -91,6 +95,7 @@ func _sanitize_against_db() -> void:
 func save_state() -> void:
 	var file := ConfigFile.new()
 	file.set_value("meta", "scrap", int(data.scrap))
+	file.set_value("meta", "origin_id", str(data.get("origin_id", "origin_innsmouth_detective")))
 	file.set_value("meta", "weapon_id", str(data.weapon_id))
 	file.set_value("meta", "stash_links", PackedStringArray(data.stash_links))
 	file.set_value("meta", "stash_passives", PackedStringArray(data.stash_passives))
@@ -112,6 +117,7 @@ func save_state() -> void:
 func reset_progress() -> void:
 	data = {
 		"scrap": 2,
+		"origin_id": "origin_innsmouth_detective",
 		"weapon_id": "weapon_revolver_old",
 		"stash_links": [],
 		"stash_passives": [],
@@ -149,6 +155,19 @@ func mark_tutorial_done() -> void:
 		data.tutorial_done = true
 		data.scrap = int(data.get("scrap", 0)) + 2
 		save_state()
+
+
+func set_origin(oid: String, db: Content) -> void:
+	if db == null:
+		return
+	var od := db.origin(oid)
+	if od.is_empty():
+		return
+	data["origin_id"] = oid
+	var def_wid := str(od.get("weapon_id", ""))
+	if def_wid != "" and not db.weapon(def_wid).is_empty():
+		data["weapon_id"] = def_wid
+	save_state()
 
 
 func consume_stash() -> Dictionary:

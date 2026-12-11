@@ -195,6 +195,9 @@ func _play_non_combat(flow: RunFlow) -> float:
 			if w != "":
 				flow.pick_room_reward(w)
 		return 18.0
+	elif flow.room_type == "event":
+		flow.choose_event_option("b")
+		return 14.0
 	elif flow.room_type == "shop":
 		if flow.hp < int(float(flow.max_hp()) * 0.65):
 			flow.shop_buy(flow.shop_items.size() - 1)

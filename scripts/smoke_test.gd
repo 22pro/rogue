@@ -51,6 +51,7 @@ func _run() -> int:
 	await _check_ui_screens(db)
 	await _check_v3_magicraft_overhaul(db)
 	_check_v031_overhaul(db)
+	_check_v032_overhaul(db)
 	ItemArt.clear_cache()
 	await process_frame
 	await process_frame
@@ -309,6 +310,8 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 				run1.rest_heal()
 			elif run1.room_type == "reward":
 				run1.choose_reward_room_option("coins")
+			elif run1.room_type == "event":
+				run1.choose_event_option("b")
 			run1.continue_non_combat()
 			run1.next_stage()
 			if run1.phase == "clear":
@@ -320,13 +323,13 @@ func _check_floor1_10stage_and_rooms(db: Content) -> void:
 			run1.discard_link(str(run1.owned_links[0].uid))
 		while run1.over_passive_cap():
 			run1.discard_passive(str(run1.owned_passives[0].uid))
-		if run1.room_type == "boss" or (run1.stage >= 4 and run1.weapon_id != "weapon_keymaster_lantern"):
+		if run1.room_type == "boss" or (run1.stage >= 4 and run1.weapon_id != "weapon_keymaster_lantern") or (run1.stage >= 8 and bool(run1.current_enemy().get("is_aberration", false))):
 			run1.equip_new_weapon("weapon_keymaster_lantern")
-			if run1.room_type == "boss":
+			if run1.room_type == "boss" or (run1.stage >= 8 and bool(run1.current_enemy().get("is_aberration", false))):
 				run1.clear_chain()
-				for lid in ["link_copper_pipe", "link_redirect_gear", "link_chapel_clasp", "link_formula_scrap", "link_boiling_bile", "link_wax_seal"]:
+				for lid in ["link_copper_pipe", "link_redirect_gear", "link_chapel_clasp", "link_formula_scrap", "link_silver_rail", "link_boiling_bile", "link_wax_seal"]:
 					run1.equip_link(run1._add_link(lid))
-				for pid in ["pas_salt_crystal", "pas_chain_binder", "pas_missing_notes"]:
+				for pid in ["pas_salt_crystal", "pas_chain_binder", "pas_missing_notes", "pas_molar", "pas_iron_buckle"]:
 					run1._try_equip_passive(run1._add_passive(pid))
 			else:
 				for lid in ["link_silver_rail", "link_burnt_page", "link_chapel_clasp", "link_crimson_amplifier", "link_copper_pipe", "link_boiling_bile", "link_wax_seal"]:
@@ -1480,6 +1483,152 @@ func _check_v031_overhaul(db: Content) -> void:
 	wp_node.free()
 	lk_node.free()
 	ps_node.free()
+
+
+func _check_v032_overhaul(db: Content) -> void:
+	# 1. project.godot 渲染参数 & 双星公转银环旧名修复
+	var cfg_txt := FileAccess.get_file_as_string("res://project.godot")
+	_check(
+		cfg_txt.find("config/version=\"0.3.2\"") >= 0
+		and cfg_txt.find("textures/canvas_textures/default_texture_filter=1") >= 0
+		and cfg_txt.find("2d/snap/snap_2d_transforms_to_pixel=false") >= 0
+		and cfg_txt.find("anti_aliasing/quality/msaa_2d=2") >= 0,
+		"v0.3.2 project.godot 切换清晰 2D 渲染配置（0.3.2 / Linear / 禁用像素吸附 / 4x MSAA）"
+	)
+
+	var twin := db.link("link_twin_echo_lens")
+	var twin_joined := str(twin.get("effect_text", "")) + "\n" + str(twin.get("action_text", "")) + "\n" + "\n".join(PackedStringArray(twin.get("effect_lines", [])))
+	_check(
+		twin_joined.find("星轨定时撞针") >= 0 and twin_joined.find("定时脉动触发器") < 0,
+		"v0.3.2 双星公转银环已同步更名为「星轨定时撞针」，无旧名残留"
+	)
+
+	# 2. 41 名敌人公版克苏鲁重制 + >=10 套差异化 2D 矢量轮廓模型 + 版权词清零
+	var banned := ["格拉基", "格赫罗斯", "克图格亚", "拜亚基", "廷达罗斯"]
+	var copyright_hits := 0
+	var models := {}
+	for e_raw in db.enemy_list:
+		var ed: Dictionary = e_raw
+		var vm := str(ed.get("visual_model", ""))
+		if vm != "":
+			models[vm] = true
+		var text_blob := str(ed.get("name", "")) + str(ed.get("special_text", ""))
+		for bw in banned:
+			if text_blob.find(bw) >= 0:
+				copyright_hits += 1
+	var hall_unit := EnemyAI.make_unit(db.enemy("enemy_mold_guest"), Vector2(500, 360), 1, false, 991)
+	_check(
+		db.enemy_list.size() == 41 and models.size() >= 10 and copyright_hits == 0 and str(hall_unit.get("visual_model", "")) != "",
+		"v0.3.2 敌人全面重命名（41名 / %d种轮廓模型 / 版权词=%d）" % [models.size(), copyright_hits]
+	)
+
+	# 3. 3 个调查员出身机制验证
+	_check(db.origin_list.size() == 3, "v0.3.2 调查员出身数据共 3 项已加载")
+	var det_plan := SpellCompiler.compile(db.weapon("weapon_revolver_old"), [db.link("link_brass_mag")], [], 0, db.fusions, false, {"origin_id": "origin_innsmouth_detective"})
+	_check(
+		is_equal_approx(float(det_plan.get("graze_vent_bonus", 0.0)), 5.0)
+		and is_equal_approx(float(det_plan.get("origin_dash_cd_mul", 1.0)), 0.90),
+		"v0.3.2 出身「印斯茅斯退伍警探」：擦弹泄压+5%%，翻滚冷却×0.90"
+	)
+
+	var base_folk := SpellCompiler.compile(db.weapon("weapon_brass_gramophone"), [db.link("link_mirror_shard")], [], 0, db.fusions, false, {})
+	var folk_plan := SpellCompiler.compile(db.weapon("weapon_brass_gramophone"), [db.link("link_mirror_shard")], [], 0, db.fusions, false, {"origin_id": "origin_mu_folklorist"})
+	_check(
+		is_equal_approx(float(folk_plan.light_zone_duration_bonus) - float(base_folk.light_zone_duration_bonus), 1.5)
+		and is_equal_approx(float(folk_plan.light_zone_radius_mul) / maxf(float(base_folk.light_zone_radius_mul), 0.01), 1.15),
+		"v0.3.2 出身「密大民俗学者」：光区留存+1.5s，光区半径×1.15"
+	)
+
+	var ab_ark := AberrationState.new()
+	ab_ark.configure_from_run(3, 0, 0.0, false, false, 1.0, true)
+	ab_ark.value = 60.0
+	var ark_frenzy := ab_ark.summon_frenzy_spec()
+	_check(
+		bool(ark_frenzy.get("active", false))
+		and is_equal_approx(float(ark_frenzy.get("hp_drain_ratio", -1.0)), 0.0)
+		and is_equal_approx(float(ark_frenzy.get("life_drain_mul", -1.0)), 1.0),
+		"v0.3.2 出身「阿卡姆逃院患者」：50%%+ 造物狂暴移除掉血/减寿惩罚"
+	)
+
+	# 4. 6 个深廊奇遇事件房 + 走私铁箱伏击流程 + 跨层清理
+	_check(db.event_list.size() == 6, "v0.3.2 深廊奇遇事件库共 6 项已加载")
+	for ev_raw in db.event_list:
+		var ev_id := str((ev_raw as Dictionary).get("id", ""))
+		for ch in ["a", "b"]:
+			var rf := RunFlow.new()
+			rf.setup(db, {"scrap": 5, "origin_id": "origin_innsmouth_detective", "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 400 + ev_id.length() + (1 if ch == "a" else 2))
+			rf._enter_room("event")
+			rf.current_event_id = ev_id
+			rf.event_resolved = false
+			rf.pending_event_ambush = false
+			var res_note := rf.choose_event_option(ch)
+			_check(res_note != "" and rf.event_resolved, "v0.3.2 奇遇 %s 选择 %s 正常结算" % [ev_id, ch.to_upper()])
+
+	var ambush_rf := RunFlow.new()
+	ambush_rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 777)
+	ambush_rf._enter_room("event")
+	ambush_rf.current_event_id = "evt_smuggler_chest"
+	ambush_rf.pending_event_ambush = true
+	ambush_rf.pending_event_ambush_reward = true
+	ambush_rf.event_resolved = true
+	var nc_ev: Control = NonCombatScreenScript.new()
+	nc_ev.setup(ambush_rf)
+	nc_ev._rebuild()
+	_check(nc_ev.get_child_count() > 0, "v0.3.2 NonCombatScreen 奇遇事件页正常构建")
+	nc_ev.free()
+	var started := ambush_rf.begin_event_ambush()
+	ambush_rf.apply_action_battle_result({"win": true, "player_hp": 70, "time": 8.0, "sanity_eyes": 3, "overdrive_count": 0, "max_hp_penalty_ratio": 0.0, "coins_earned": 10, "scrap_earned": 0})
+	_check(
+		started and not ambush_rf.pending_event_ambush and not ambush_rf.pending_event_ambush_reward and ambush_rf.overdrive_note != "",
+		"v0.3.2 沉船走私铁箱伏击战→胜出解锁传奇奖池全流程正常"
+	)
+
+	var lantern_rf := RunFlow.new()
+	lantern_rf.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 778)
+	lantern_rf.hp = 60
+	lantern_rf._enter_room("event")
+	lantern_rf.current_event_id = "evt_watchman_lantern"
+	lantern_rf.choose_event_option("a")
+	var vision_ok := lantern_rf.hp == 45 and lantern_rf.floor_lantern_vision and float(lantern_rf.action_compile_context().get("event_exposed_bonus", 0.0)) >= 0.099
+	lantern_rf.stage = 10
+	lantern_rf.phase = "reward_next"
+	lantern_rf.enter_next_floor()
+	_check(
+		vision_ok and not lantern_rf.floor_lantern_vision and is_equal_approx(lantern_rf.floor_exposed_bonus, 0.0),
+		"v0.3.2 熄灭守夜人提灯 A 抉择生效且切换新层正确重置"
+	)
+
+	# 5. 敌方毒池 0.4s 落地预警期免伤 vs 友方毒池无前摇 + 悬浮窗防截断 + DPS 估算
+	var pool_flow := RunFlow.new()
+	pool_flow.setup(db, {"scrap": 0, "weapon_id": "weapon_revolver_old", "stash_links": [], "stash_passives": [], "upgrades": {}}, 779)
+	pool_flow.enter_action_battle()
+	var pool_arena: ArenaScreen = ArenaScreenScript.new()
+	pool_arena.setup(pool_flow, true, true)
+	pool_arena._init_combat_state()
+	pool_arena.enemies.clear()
+	pool_arena.pending_spawns.clear()
+	pool_arena.enemy_bullets.clear()
+	pool_arena.poison_pools.clear()
+	var hp_pre := pool_arena.hp
+	pool_arena.spawn_poison_pool(pool_arena.player_pos, 60.0, 25, false, false, "poison")
+	pool_arena.spawn_poison_pool(pool_arena.player_pos + Vector2(120, 0), 60.0, 12, true, true, "poison")
+	var enemy_wind := float((pool_arena.poison_pools[0] as Dictionary).get("windup_timer", 0.0))
+	var friend_wind := float((pool_arena.poison_pools[1] as Dictionary).get("windup_timer", -1.0))
+	pool_arena.step_sim(0.25)
+	_check(
+		enemy_wind >= 0.35 and is_equal_approx(friend_wind, 0.0) and is_equal_approx(pool_arena.hp, hp_pre),
+		"v0.3.2 敌方毒圈 0.4s 落地收缩预警期内免伤（windup=%.2f, hp_pre=%.0f -> %.0f），友方毒池立即生效" % [enemy_wind, hp_pre, pool_arena.hp]
+	)
+	pool_arena.free()
+
+	var rt_script := preload("res://scripts/ui/rich_tooltip.gd")
+	var lp_script := preload("res://scripts/ui/loadout_panel.gd")
+	var clamped: Vector2 = rt_script.clamp_rect_to_viewport(Rect2(1150, 620, 360, 280), Vector2(1280, 720))
+	var est_dps: float = lp_script.estimate_compiled_dps(det_plan)
+	_check(
+		clamped.x >= 0.0 and clamped.y >= 0.0 and clamped.x + 360.0 <= 1280.0 and clamped.y + 280.0 <= 720.0 and est_dps > 0.0,
+		"v0.3.2 RichTooltip 边缘钳制（%s）与 Tab 面板 DPS 实时估算（%.1f）正常" % [str(clamped), est_dps]
+	)
 
 
 func _check(cond: bool, message: String) -> void:

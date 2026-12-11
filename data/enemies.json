@@ -1,15 +1,15 @@
 {
-  "_note": "22 原体敌人（覆盖 20 张独立敌怪精灵，无白板）+ 16 个同外形异形体 + 3 尊终局外神（共 41 条）。",
+  "_note": "v0.3.2 全量公版克苏鲁敌人体系（19 基础与精英 + 3 层 Boss + 3 外神 + 16 异形体，覆盖 12+ 独立 2D 暗黑描边轮廓模型）。",
   "items": [
     {
       "id": "enemy_mold_guest",
-      "name": "发霉客房杂兵",
+      "name": "印斯茅斯潮湿渔民",
       "hp": 115,
       "damage": 3,
       "attack_interval": 1.9,
       "armor": 0,
       "tags": [],
-      "special_text": "湿冷的旧住客，命中会沾染霉斑让你下次出手延后 0.05 秒。",
+      "special_text": "深潜者渔民近战突扑，命中沾染海腥霉斑令下次出手延后 0.05 秒。",
       "scripts": [
         {
           "action": "on_hit_delay_player_next",
@@ -24,17 +24,18 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "deep_one"
     },
     {
       "id": "enemy_hall_shadow",
-      "name": "甬道杂兵",
+      "name": "暗廊潜影",
       "hp": 175,
       "damage": 3,
       "attack_interval": 1.8,
       "armor": 4,
       "tags": [],
-      "special_text": "贴墙游走的暗影，开战获得 4 点硬皮护甲。",
+      "special_text": "未破暗时呈半透暗影高速游走，开战聚拢 4 点阴影护甲；照亮后瞬间显形。",
       "scripts": [
         {
           "action": "combat_start_armor",
@@ -49,11 +50,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "shadow_stalker"
     },
     {
       "id": "enemy_pantry_thing",
-      "name": "储藏间异形",
+      "name": "盐壳重盾畸体",
       "hp": 235,
       "damage": 4,
       "attack_interval": 1.7,
@@ -61,7 +63,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "每隔 6 秒，自身护甲增加 5 点。",
+      "special_text": "举起骨质铁铆重盾正面减伤，每隔 6 秒额外加固 5 点护甲。",
       "scripts": [
         {
           "every_sec": 6,
@@ -77,11 +79,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "shell_shield"
     },
     {
       "id": "enemy_side_aisle",
-      "name": "侧廊异变",
+      "name": "密教提灯信徒",
       "hp": 310,
       "damage": 4,
       "attack_interval": 1.6,
@@ -89,7 +92,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "命中你之后，2 秒内你的攻击间隔变长。",
+      "special_text": "高举暗红提灯蓄力 0.3 秒倾泻扇形弹幕，命中使你 2 秒内攻击间隔变长。",
       "scripts": [
         {
           "action": "on_hit_player_interval_mul",
@@ -105,11 +108,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "lantern_cultist"
     },
     {
       "id": "elite_white_glove",
-      "name": "戴白手套的侍者",
+      "name": "苍白执事（精英）",
       "hp": 720,
       "damage": 5,
       "attack_interval": 1.42,
@@ -118,7 +122,7 @@
         "eldritch",
         "elite"
       ],
-      "special_text": "精英 · 诡异。每隔 8 秒鞠躬，你接下来 2 次攻击的伤害会被压低。",
+      "special_text": "精英 · 诡异。头戴高礼帽的苍白执事，每隔 8 秒鞠躬压低你接下来 2 次攻击伤害。",
       "scripts": [
         {
           "every_sec": 8,
@@ -135,17 +139,18 @@
       "contact_damage": 11,
       "bullet_damage": 10,
       "bullet_speed": 225.0,
-      "sprite_scale": 1.18
+      "sprite_scale": 1.18,
+      "visual_model": "elite_tophat"
     },
     {
       "id": "enemy_floor1_stage6",
-      "name": "没登记的访客",
+      "name": "浮空凝视颅眼",
       "hp": 420,
       "damage": 5,
       "attack_interval": 1.5,
       "armor": 10,
       "tags": [],
-      "special_text": "命中时使你下一次开火的伤害乘 0.92。",
+      "special_text": "悬空苍白巨眼收缩瞳孔蓄力射出追踪法球，命中使下次开火伤害 ×0.92。",
       "scripts": [
         {
           "action": "on_hit_next_fire_damage_mul",
@@ -161,17 +166,18 @@
       "contact_damage": 7,
       "bullet_damage": 6,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "floating_eye"
     },
     {
       "id": "enemy_floor1_stage7",
-      "name": "守着冷灶的厨子",
+      "name": "腐液臃肿囊体",
       "hp": 500,
       "damage": 5,
       "attack_interval": 1.45,
       "armor": 10,
       "tags": [],
-      "special_text": "命中时将你下一次出手延后 0.12 秒。",
+      "special_text": "行动迟缓的毒疱囊体，在身周预设 0.4 秒预警并铺设高危暗紫红敌方毒圈。",
       "scripts": [
         {
           "action": "on_hit_delay_player_next",
@@ -187,11 +193,12 @@
       "contact_damage": 7,
       "bullet_damage": 6,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "bloated_bile"
     },
     {
       "id": "enemy_floor1_stage8",
-      "name": "对不上号的门房",
+      "name": "铁铆骨盾守卫",
       "hp": 580,
       "damage": 6,
       "attack_interval": 1.42,
@@ -199,7 +206,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "诡异。每隔 7 秒，自身护甲增加 6 点。",
+      "special_text": "强化骨盾重卫，每隔 7 秒再生 6 点护甲；护盾在光芒曝露下失效。",
       "scripts": [
         {
           "every_sec": 7,
@@ -216,11 +223,12 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "shell_shield"
     },
     {
       "id": "enemy_floor1_stage9",
-      "name": "话没说完的管家",
+      "name": "敦威治唤虫祭司",
       "hp": 660,
       "damage": 6,
       "attack_interval": 1.38,
@@ -228,7 +236,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "诡异。开战时额外获得 8 点护甲。",
+      "special_text": "佩戴高耸骨冠举臂咏唱召唤仆从，开战获得 8 点护甲。",
       "scripts": [
         {
           "action": "combat_start_armor",
@@ -244,7 +252,8 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "insect_priest"
     },
     {
       "id": "boss_floor1_stage10",
@@ -257,7 +266,7 @@
         "eldritch",
         "boss"
       ],
-      "special_text": "第一层 Boss · 诡异。生命低于 50% 后进入狂暴：伤害 ×1.18，间隔 ×0.90。",
+      "special_text": "第一层 Boss · 诡异。携带沉重钟摆与钥匙环的滞留房东；半血后狂暴（伤×1.18，间隔×0.90）。",
       "scripts": [
         {
           "action": "enrage_below_hp",
@@ -275,11 +284,12 @@
       "contact_damage": 14,
       "bullet_damage": 10,
       "bullet_speed": 235.0,
-      "sprite_scale": 1.35
+      "sprite_scale": 1.35,
+      "visual_model": "boss_landlord"
     },
     {
       "id": "enemy_tide_resident",
-      "name": "潮痕住客",
+      "name": "腐殖分裂蠕虫",
       "hp": 1325,
       "damage": 7,
       "attack_interval": 1.48,
@@ -287,7 +297,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "浑身渗着咸湿潮迹，命中后 2 秒内使你攻击间隔 ×1.06。",
+      "special_text": "贴地蠕行的多节寄生虫，阵亡时爆裂为数只微型异肢继续扑咬。",
       "scripts": [
         {
           "action": "on_hit_player_interval_mul",
@@ -304,11 +314,12 @@
       "contact_damage": 10,
       "bullet_damage": 8,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "splitting_worm"
     },
     {
       "id": "enemy_backward_servant",
-      "name": "倒走的仆人",
+      "name": "折肢疾行猎手",
       "hp": 1586,
       "damage": 9,
       "attack_interval": 1.42,
@@ -316,7 +327,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "命中时把你的下一次出手延后 0.15 秒。",
+      "special_text": "蜘蛛状折叠长肢贴地潜行，地面拉出猩红轨迹后高速直线冲锋。",
       "scripts": [
         {
           "action": "on_hit_delay_player_next",
@@ -332,11 +343,12 @@
       "contact_damage": 13,
       "bullet_damage": 11,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "long_limb_charger"
     },
     {
       "id": "enemy_multi_finger_scribe",
-      "name": "多指抄写员",
+      "name": "多指狂信抄录者",
       "hp": 2000,
       "damage": 6,
       "attack_interval": 1.45,
@@ -344,7 +356,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "每次行动连续划出 2 下，命中压低你下次伤害 ×0.95。",
+      "special_text": "每次行动连续划出 2 波提灯咒弹，命中压低下次伤害 ×0.95。",
       "scripts": [
         {
           "action": "on_hit_next_fire_damage_mul",
@@ -361,11 +373,12 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "lantern_cultist"
     },
     {
       "id": "enemy_salt_shell_nightwatch",
-      "name": "盐壳巡夜",
+      "name": "深海重甲潜行者",
       "hp": 2276,
       "damage": 12,
       "attack_interval": 1.35,
@@ -373,7 +386,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "每隔 7 秒，自身护甲增加 8 点。",
+      "special_text": "重装厚甲海渊守卫，每隔 7 秒再生成 8 点硬甲。",
       "scripts": [
         {
           "every_sec": 7,
@@ -390,11 +403,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "shell_shield"
     },
     {
       "id": "elite_empty_plate_steward",
-      "name": "捧空盘的执事",
+      "name": "沉城捧皿祭司（精英）",
       "hp": 3106,
       "damage": 13,
       "attack_interval": 1.3,
@@ -403,7 +417,7 @@
         "eldritch",
         "elite"
       ],
-      "special_text": "精英 · 诡异。每隔 9 秒举起空盘：你下一次攻击伤害 ×0.6。",
+      "special_text": "精英 · 诡异。每隔 9 秒举起深海空盘献祭：你下一次攻击伤害 ×0.6。",
       "scripts": [
         {
           "every_sec": 9,
@@ -421,7 +435,8 @@
       "contact_damage": 11,
       "bullet_damage": 10,
       "bullet_speed": 225.0,
-      "sprite_scale": 1.18
+      "sprite_scale": 1.18,
+      "visual_model": "elite_priest"
     },
     {
       "id": "boss_long_table_master",
@@ -434,7 +449,7 @@
         "eldritch",
         "boss"
       ],
-      "special_text": "第二层 Boss · 诡异。生命低于 50% 后，伤害 ×1.20，间隔 ×0.90。",
+      "special_text": "第二层 Boss · 诡异。长桌主座的多臂黑影；半血后召唤连排腐蚀毒圈并狂暴。",
       "scripts": [
         {
           "action": "enrage_below_hp",
@@ -452,11 +467,12 @@
       "contact_damage": 14,
       "bullet_damage": 13,
       "bullet_speed": 235.0,
-      "sprite_scale": 1.35
+      "sprite_scale": 1.35,
+      "visual_model": "boss_table"
     },
     {
       "id": "enemy_late_step_shadow",
-      "name": "晚一步的影子",
+      "name": "错位暗影行者",
       "hp": 3367,
       "damage": 13,
       "attack_interval": 1.35,
@@ -464,7 +480,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "慢了半拍的影子，开战先聚拢 10 点阴影护甲。",
+      "special_text": "延后半拍现身的暗影潜行者，开战凝结 10 点护甲；进入光区立刻破潜。",
       "scripts": [
         {
           "action": "combat_start_armor",
@@ -480,11 +496,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "shadow_stalker"
     },
     {
       "id": "enemy_inward_facing_gatekeeper",
-      "name": "脸朝里的看门人",
+      "name": "无面铁面冲锋者",
       "hp": 3880,
       "damage": 15,
       "attack_interval": 1.3,
@@ -492,7 +509,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "开战时，自身护甲增加 15 点。",
+      "special_text": "披挂铁面具的多肢猛兽，开战自带 15 点重甲并以长距冲锋锁敌。",
       "scripts": [
         {
           "action": "combat_start_armor",
@@ -508,11 +525,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "long_limb_charger"
     },
     {
       "id": "enemy_missing_segment_guide",
-      "name": "少了一截的引路人",
+      "name": "断肢分裂宿主",
       "hp": 4392,
       "damage": 10,
       "attack_interval": 1.38,
@@ -520,7 +538,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "每次行动连续攻击 2 下，命中推迟你下次出手 0.08 秒。",
+      "special_text": "每次行动连咬 2 下，被彻底击碎时分裂出残肢继续围攻。",
       "scripts": [
         {
           "action": "on_hit_delay_player_next",
@@ -537,11 +555,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "splitting_worm"
     },
     {
       "id": "enemy_sideways_wall_thing",
-      "name": "侧身出墙的东西",
+      "name": "墙缝凝视魔眼",
       "hp": 4904,
       "damage": 16,
       "attack_interval": 1.25,
@@ -549,7 +568,7 @@
       "tags": [
         "eldritch"
       ],
-      "special_text": "命中后，你下一次开火的伤害乘 0.9。",
+      "special_text": "从墙隙漂浮而出的高频巨眼，发射追踪法球并压低命中目标下次伤害。",
       "scripts": [
         {
           "action": "on_hit_next_fire_damage_mul",
@@ -565,11 +584,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 0.94
+      "sprite_scale": 0.94,
+      "visual_model": "floating_eye"
     },
     {
       "id": "elite_empty_cuff_master_of_ceremonies",
-      "name": "袖口空着的司仪",
+      "name": "黄衣无面司仪（精英）",
       "hp": 6295,
       "damage": 18,
       "attack_interval": 1.2,
@@ -578,7 +598,7 @@
         "eldritch",
         "elite"
       ],
-      "special_text": "精英 · 诡异。每隔 10 秒，你下一次攻击间隔乘 1.12。",
+      "special_text": "精英 · 诡异。披挂黄袍的空袖司仪，召唤眷族并每 10 秒迟滞你的射速。",
       "scripts": [
         {
           "every_sec": 10,
@@ -595,7 +615,8 @@
       "contact_damage": 11,
       "bullet_damage": 10,
       "bullet_speed": 225.0,
-      "sprite_scale": 1.18
+      "sprite_scale": 1.18,
+      "visual_model": "elite_yellow_mc"
     },
     {
       "id": "boss_seated_below",
@@ -608,7 +629,7 @@
         "eldritch",
         "boss"
       ],
-      "special_text": "第三层 Boss · 不可名状。生命低于 50% 后，伤害 ×1.25，间隔 ×0.88。",
+      "special_text": "第三层 Boss · 不可名状。端坐王座底部的多眼旧支配者眷族；半血后高伤狂暴。",
       "scripts": [
         {
           "action": "enrage_below_hp",
@@ -626,7 +647,8 @@
       "contact_damage": 14,
       "bullet_damage": 15,
       "bullet_speed": 235.0,
-      "sprite_scale": 1.35
+      "sprite_scale": 1.35,
+      "visual_model": "boss_seated"
     },
     {
       "id": "outer_god_clockmaker",
@@ -640,7 +662,7 @@
         "boss",
         "outer_god"
       ],
-      "special_text": "终局外神 · 不可名状。每隔 7 秒拨慢你的钟表（下一次间隔 ×1.18），半血后狂暴加速。",
+      "special_text": "终局外神 · 不可名状。拨慢时间钟摆（间隔 ×1.18），半血狂暴射线压制。",
       "scripts": [
         {
           "every_sec": 7,
@@ -663,7 +685,8 @@
       "contact_damage": 20,
       "bullet_damage": 16,
       "bullet_speed": 275.0,
-      "sprite_scale": 1.45
+      "sprite_scale": 1.45,
+      "visual_model": "outer_god_clock"
     },
     {
       "id": "outer_god_salt_sea",
@@ -677,7 +700,7 @@
         "boss",
         "outer_god"
       ],
-      "special_text": "终局外神 · 不可名状。每隔 6 秒聚拢盐壳护甲 +10 点，半血后狂暴。",
+      "special_text": "终局外神 · 不可名状。每隔 6 秒聚拢 10 点盐壳护甲并铺设深渊毒域。",
       "scripts": [
         {
           "every_sec": 6,
@@ -700,7 +723,8 @@
       "contact_damage": 20,
       "bullet_damage": 16,
       "bullet_speed": 275.0,
-      "sprite_scale": 1.45
+      "sprite_scale": 1.45,
+      "visual_model": "outer_god_sea"
     },
     {
       "id": "outer_god_hollow_choir",
@@ -715,7 +739,7 @@
         "outer_god"
       ],
       "hit_count": 2,
-      "special_text": "终局外神 · 不可名状。每次齐声攻击 2 下，每 8 秒压低你接下来 2 次攻击伤害 ×0.7。",
+      "special_text": "终局外神 · 不可名状。每次齐声 2 连发，每 8 秒压低你接下来 2 次攻击伤害 ×0.7。",
       "scripts": [
         {
           "every_sec": 8,
@@ -739,11 +763,12 @@
       "contact_damage": 20,
       "bullet_damage": 16,
       "bullet_speed": 275.0,
-      "sprite_scale": 1.45
+      "sprite_scale": 1.45,
+      "visual_model": "outer_god_choir"
     },
     {
       "id": "ab_mold_guest_spore",
-      "name": "孢殖旧住客",
+      "name": "孢殖·印斯茅斯潮湿渔民",
       "base_enemy_id": "enemy_mold_guest",
       "is_aberration": true,
       "mutation_tag": "寄生囊肿",
@@ -777,11 +802,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "deep_one"
     },
     {
       "id": "ab_hall_shadow_thorn",
-      "name": "荆棘甬道影",
+      "name": "畸化·暗廊潜影",
       "base_enemy_id": "enemy_hall_shadow",
       "is_aberration": true,
       "mutation_tag": "骨刺反甲",
@@ -814,11 +840,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "shadow_stalker"
     },
     {
       "id": "ab_pantry_salt_shell",
-      "name": "晶化储藏尸",
+      "name": "孢殖·盐壳重盾畸体",
       "base_enemy_id": "enemy_pantry_thing",
       "is_aberration": true,
       "mutation_tag": "盐壳反噬",
@@ -848,11 +875,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "shell_shield"
     },
     {
       "id": "ab_side_aisle_frenzy",
-      "name": "狂乱侧廊体",
+      "name": "狂乱·密教提灯信徒",
       "base_enemy_id": "enemy_side_aisle",
       "is_aberration": true,
       "mutation_tag": "血怒撕裂",
@@ -883,11 +911,12 @@
       "contact_damage": 6,
       "bullet_damage": 5,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "lantern_cultist"
     },
     {
       "id": "ab_white_glove_void",
-      "name": "空瞳白手套侍者",
+      "name": "畸化·苍白执事",
       "base_enemy_id": "elite_white_glove",
       "is_aberration": true,
       "mutation_tag": "相位护罩",
@@ -924,11 +953,12 @@
       "contact_damage": 11,
       "bullet_damage": 10,
       "bullet_speed": 225.0,
-      "sprite_scale": 1.18
+      "sprite_scale": 1.18,
+      "visual_model": "elite_tophat"
     },
     {
       "id": "ab_stage6_leech",
-      "name": "吸血未登记客",
+      "name": "畸化·浮空凝视颅眼",
       "base_enemy_id": "enemy_floor1_stage6",
       "is_aberration": true,
       "mutation_tag": "汲甲反伤",
@@ -962,11 +992,12 @@
       "contact_damage": 7,
       "bullet_damage": 6,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "floating_eye"
     },
     {
       "id": "ab_stage7_ash",
-      "name": "余烬冷灶厨",
+      "name": "孢殖·腐液臃肿囊体",
       "base_enemy_id": "enemy_floor1_stage7",
       "is_aberration": true,
       "mutation_tag": "余灰自愈",
@@ -1000,11 +1031,12 @@
       "contact_damage": 7,
       "bullet_damage": 6,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "bloated_bile"
     },
     {
       "id": "ab_stage8_mirror",
-      "name": "棱镜错号门房",
+      "name": "畸化·铁铆骨盾守卫",
       "base_enemy_id": "enemy_floor1_stage8",
       "is_aberration": true,
       "mutation_tag": "渊毒侵蚀",
@@ -1039,11 +1071,12 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "shell_shield"
     },
     {
       "id": "ab_stage9_chitin",
-      "name": "硬壳畸变管家",
+      "name": "畸化·敦威治唤虫祭司",
       "base_enemy_id": "enemy_floor1_stage9",
       "is_aberration": true,
       "mutation_tag": "相位甲盾",
@@ -1077,11 +1110,12 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "insect_priest"
     },
     {
       "id": "ab_tide_bloated",
-      "name": "胀潮畸变住客",
+      "name": "孢殖·腐殖分裂蠕虫",
       "base_enemy_id": "enemy_tide_resident",
       "is_aberration": true,
       "mutation_tag": "海藻再生",
@@ -1116,11 +1150,12 @@
       "contact_damage": 10,
       "bullet_damage": 8,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "splitting_worm"
     },
     {
       "id": "ab_backward_void",
-      "name": "倒影无面仆",
+      "name": "狂乱·折肢疾行猎手",
       "base_enemy_id": "enemy_backward_servant",
       "is_aberration": true,
       "mutation_tag": "蚀骨反刺",
@@ -1155,11 +1190,12 @@
       "contact_damage": 13,
       "bullet_damage": 11,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "long_limb_charger"
     },
     {
       "id": "ab_scribe_frenzy",
-      "name": "百指疯抄写员",
+      "name": "狂乱·多指狂信抄录者",
       "base_enemy_id": "enemy_multi_finger_scribe",
       "is_aberration": true,
       "mutation_tag": "笔尖蚀血",
@@ -1194,11 +1230,12 @@
       "contact_damage": 8,
       "bullet_damage": 7,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "lantern_cultist"
     },
     {
       "id": "ab_salt_watch_core",
-      "name": "盐核重甲巡夜",
+      "name": "畸化·深海重甲潜行者",
       "base_enemy_id": "enemy_salt_shell_nightwatch",
       "is_aberration": true,
       "mutation_tag": "晶盾爆发",
@@ -1232,11 +1269,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "shell_shield"
     },
     {
       "id": "ab_plate_steward_corrupt",
-      "name": "盛渊空盘执事",
+      "name": "畸化·沉城捧皿祭司",
       "base_enemy_id": "elite_empty_plate_steward",
       "is_aberration": true,
       "mutation_tag": "深渊侵蚀",
@@ -1272,11 +1310,12 @@
       "contact_damage": 11,
       "bullet_damage": 10,
       "bullet_speed": 225.0,
-      "sprite_scale": 1.18
+      "sprite_scale": 1.18,
+      "visual_model": "elite_priest"
     },
     {
       "id": "ab_late_shadow_phase",
-      "name": "重叠迟步影",
+      "name": "狂乱·错位暗影行者",
       "base_enemy_id": "enemy_late_step_shadow",
       "is_aberration": true,
       "mutation_tag": "裂影狂暴",
@@ -1312,11 +1351,12 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "shadow_stalker"
     },
     {
       "id": "ab_gatekeeper_aegis",
-      "name": "反扣铁面门卫",
+      "name": "畸化·无面铁面冲锋者",
       "base_enemy_id": "enemy_inward_facing_gatekeeper",
       "is_aberration": true,
       "mutation_tag": "渊盾荆棘",
@@ -1350,7 +1390,8 @@
       "contact_damage": 14,
       "bullet_damage": 12,
       "bullet_speed": 205.0,
-      "sprite_scale": 1.05
+      "sprite_scale": 1.05,
+      "visual_model": "long_limb_charger"
     }
   ]
 }

@@ -6,6 +6,7 @@ const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 const SandboxBuilderScript = preload("res://scripts/ui/sandbox_builder_panel.gd")
 const RichTooltipScript = preload("res://scripts/ui/rich_tooltip.gd")
+const EnemyRendererScript = preload("res://scripts/action/enemy_renderer.gd")
 
 signal finished(report: Dictionary)
 signal retreat_home
@@ -45,6 +46,7 @@ var devoured_bonus_mul := 1.0
 var hp_drain_acc := 0.0
 var screen_shake := 0.0
 var hitstop_timer := 0.0
+var shake_scale := 1.0
 var hurt_slow_timer := 0.0
 var hurt_slow_cd := 0.0
 var hurt_nova_cd := 0.0
@@ -140,7 +142,12 @@ var moth_lights: Array = []
 var player_sprite: Sprite2D
 var mirror_sprite: Sprite2D
 var enemy_sprites := {}
+var ground_layer: Node2D
+var actor_layer: Node2D
+var fog_mask_rect: ColorRect
+var fog_shader_mat: ShaderMaterial
 var fx_layer: Node2D
+var switch_vent_lbl: Label
 
 # HUD Nodes
 var hud_root: Control
@@ -230,8 +237,9 @@ class AberrationVignette:
 	func _draw() -> void:
 		if owner_arena == null or owner_arena.aberration == null:
 			return
+		var ab_val := owner_arena.aberration.value
 		var t := owner_arena.aberration.tier()
-		if t <= 0:
+		if t <= 0 and ab_val < 50.0:
 			return
 		var pulse := 0.72 + 0.28 * sin(float(Time.get_ticks_msec()) * 0.007)
 		var col := Color("f2d08b")
@@ -241,22 +249,22 @@ class AberrationVignette:
 			col = Color("b784ff")
 			alpha = 0.16 * pulse
 			border = 24.0
+		elif t >= 4 or ab_val >= 100.0:
+			col = Color("ff2e48")
+			alpha = 0.36 * pulse
+			border = 44.0
+		elif ab_val >= 75.0 or t == 3:
+			col = Color("d9264e")
+			alpha = 0.28 * pulse
+			border = 38.0
+		elif ab_val >= 50.0 or t == 2:
+			col = Color("b5263f")
+			alpha = 0.19 * pulse
+			border = 28.0
 		elif t == 1:
 			col = Color("d8b464")
 			alpha = 0.08 * pulse
 			border = 16.0
-		elif t == 2:
-			col = Color("d475ff")
-			alpha = 0.15 * pulse
-			border = 24.0
-		elif t == 3:
-			col = Color("b738ff")
-			alpha = 0.24 * pulse
-			border = 34.0
-		else:
-			col = Color("ff2e48")
-			alpha = 0.34 * pulse
-			border = 42.0
 		var w := size.x
 		var h := size.y
 		var c1 := Color(col.r, col.g, col.b, alpha)
@@ -265,6 +273,34 @@ class AberrationVignette:
 		draw_rect(Rect2(0, border, border, maxf(h - border * 2.0, 0.0)), c1)
 		draw_rect(Rect2(w - border, border, border, maxf(h - border * 2.0, 0.0)), c1)
 		draw_rect(Rect2(2, 2, w - 4, h - 4), Color(col.r, col.g, col.b, minf(alpha * 1.4, 0.65)), false, 3.0)
+
+
+class ArenaGroundLayer:
+	extends Node2D
+
+	var owner_arena: ArenaScreen
+
+	func _init(arena_ref: ArenaScreen) -> void:
+		owner_arena = arena_ref
+		z_index = 12
+
+	func _draw() -> void:
+		if owner_arena != null:
+			owner_arena._draw_ground_fx(self)
+
+
+class ArenaActorLayer:
+	extends Node2D
+
+	var owner_arena: ArenaScreen
+
+	func _init(arena_ref: ArenaScreen) -> void:
+		owner_arena = arena_ref
+		z_index = 20
+
+	func _draw() -> void:
+		if owner_arena != null:
+			owner_arena._draw_actors(self)
 
 
 class ArenaFxLayer:
@@ -288,12 +324,15 @@ func setup(run: RunFlow, is_headless := false, is_sandbox := false) -> void:
 	flow = run
 	headless_mode = is_headless
 	sandbox_mode = is_sandbox
+	if is_headless and run != null:
+		rng.seed = int(run.rng.seed) + run.floor * 1009 + run.stage * 97
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	headless_mode = headless_mode or DisplayServer.get_name() == "headless"
-	rng.randomize()
+	if not headless_mode:
+		rng.randomize()
 	_cone_tex = _make_cone_light_tex()
 	_halo_tex = _make_circle_light_tex()
 
@@ -356,6 +395,7 @@ func _init_combat_state() -> void:
 					is_fallen = true
 					flow.fallen_god_mode = true
 
+	var no_sum_pen := flow != null and flow.origin_id == "origin_arkham_escapee"
 	var meta_vent_mul := float(flow.action_compile_context().get("meta_vent_mul", 1.0)) if flow != null else 1.0
 	aberration.configure_from_run(
 		flow.sanity_eyes if flow != null else 3,
@@ -363,9 +403,15 @@ func _init_combat_state() -> void:
 		flow.max_hp_penalty_ratio if flow != null else 0.0,
 		cap_99,
 		is_fallen,
-		meta_vent_mul
+		meta_vent_mul,
+		no_sum_pen
 	)
 	aberration.reset_room_flags()
+	if flow != null and flow.next_combat_aberration_offset != 0.0:
+		var ab_off := flow.next_combat_aberration_offset
+		flow.next_combat_aberration_offset = 0.0
+		if ab_off > 0.0:
+			aberration.add(ab_off)
 
 	if flow != null:
 		compiled = SpellCompiler.compile(
@@ -388,7 +434,7 @@ func _init_combat_state() -> void:
 	_dash_perfect_done = false
 	_weapon_switch_vent_cd = 0.0
 	_last_sixth_vent_id = -1
-	armor = float(int(compiled.get("on_fire_armor", 0))) + float(int(pm_init.get("room_start_shield", 0)))
+	armor = float(int(compiled.get("on_fire_armor", 0))) + float(int(pm_init.get("room_start_shield", 0))) + (float(flow.floor_bell_armor_bonus) if flow != null else 0.0)
 	aegis_shield_active = float(pm_init.get("aegis_shield_cd", 0.0)) > 0.0
 	aegis_cd_timer = 0.0
 	hurt_slow_timer = 0.0
@@ -448,6 +494,17 @@ func _generate_pillars() -> void:
 func _build_waves() -> void:
 	if flow == null:
 		return
+	if flow.pending_event_ambush:
+		var ambush_defs := _pick_aberration_defs(flow.floor, 2)
+		var ambush_w: Array = []
+		for ad in ambush_defs:
+			ambush_w.append({"def": ad, "is_minion": false})
+		if ambush_w.is_empty():
+			ambush_w.append({"def": flow.current_enemy(), "is_minion": false})
+		waves = [ambush_w]
+		total_waves = 1
+		current_wave = 0
+		return
 	var e_def := flow.current_enemy()
 	var tags: Array = e_def.get("tags", [])
 	var is_boss := tags.has("boss") or tags.has("outer_god")
@@ -486,8 +543,40 @@ func _build_waves() -> void:
 				w2.append({"def": ed, "is_minion": false})
 			waves.append(w2)
 
+	if flow.next_combat_extra_aberrations > 0 and not waves.is_empty():
+		var extra_defs := _pick_aberration_defs(flow.floor, flow.next_combat_extra_aberrations)
+		flow.next_combat_extra_aberrations = 0
+		for xd in extra_defs:
+			(waves[0] as Array).append({"def": xd, "is_minion": false})
 	total_waves = waves.size()
 	current_wave = 0
+
+
+func _pick_aberration_defs(fnum: int, count: int) -> Array:
+	var pool: Array = []
+	if flow == null or flow.db == null:
+		return pool
+	for e in flow.db.enemy_list:
+		var ed: Dictionary = e
+		if not bool(ed.get("is_aberration", false)):
+			continue
+		var eid := str(ed.get("id", ""))
+		if fnum == 1 and (eid.begins_with("enemy_mold") or eid.begins_with("enemy_hall") or eid.begins_with("enemy_pantry") or eid.begins_with("enemy_side_aisle") or eid.begins_with("enemy_floor1")):
+			pool.append(ed)
+		elif fnum == 2 and (eid.begins_with("enemy_tide") or eid.begins_with("enemy_backward") or eid.begins_with("enemy_multi") or eid.begins_with("enemy_salt")):
+			pool.append(ed)
+		elif fnum >= 3:
+			pool.append(ed)
+	if pool.is_empty():
+		for e in flow.db.enemy_list:
+			if bool((e as Dictionary).get("is_aberration", false)):
+				pool.append(e)
+	var out: Array = []
+	if pool.is_empty():
+		return out
+	for _i in maxi(count, 0):
+		out.append(pool[rng.randi_range(0, pool.size() - 1)])
+	return out
 
 
 func _pick_normal_pool_ids(fnum: int) -> Array:
@@ -553,6 +642,9 @@ func _random_spawn_pos(idx: int, total: int) -> Vector2:
 func _spawn_enemy_unit(edef: Dictionary, pos: Vector2, is_minion := false) -> Dictionary:
 	var u := EnemyAI.make_unit(edef, pos, flow.floor if flow != null else 1, is_minion, next_uid)
 	next_uid += 1
+	if flow != null and flow.floor_enemy_hp_mul > 1.0:
+		u["max_hp"] = maxi(int(round(float(u.max_hp) * flow.floor_enemy_hp_mul)), 1)
+		u["hp"] = int(u["max_hp"])
 	var eid := str(u.get("id", ""))
 	if eid == "boss_seated_below" or eid.begins_with("outer_god_"):
 		u["has_phase_lock"] = true
@@ -595,11 +687,14 @@ func spawn_enemy_bullet(pos: Vector2, dir: Vector2, speed: float, dmg: int, colo
 
 
 func spawn_poison_pool(pos: Vector2, radius: float, dmg: int, hurt_all := false, friendly := false, pool_kind := "poison") -> void:
+	var windup := 0.0 if friendly else 0.40
 	poison_pools.append({
 		"pos": _clamp_to_floor(pos, radius * 0.5),
 		"radius": radius,
 		"dmg": dmg,
-		"timer": 4.5,
+		"windup_timer": windup,
+		"max_windup": maxf(windup, 0.01),
+		"timer": 4.5 + windup,
 		"tick_cd": 0.4,
 		"hurt_all": hurt_all,
 		"friendly": friendly,
@@ -909,7 +1004,7 @@ func _try_dash() -> bool:
 	dash_dir = sim_move_input if sim_move_input.length_squared() > 0.01 else aim_dir
 	dash_timer = 0.24
 	invuln_timer = maxf(invuln_timer, 0.28)
-	dash_cd = 0.85 * clampf(float(pm.get("dash_cd_mul", 1.0)), 0.45, 1.0)
+	dash_cd = 0.85 * clampf(float(pm.get("dash_cd_mul", 1.0)), 0.45, 1.0) * float(compiled.get("origin_dash_cd_mul", 1.0))
 	_dash_perfect_done = false
 	ambush_ready = true
 	if not headless_mode:
@@ -1052,8 +1147,9 @@ func step_sim(dt: float) -> void:
 					break
 		if grazed:
 			_dash_perfect_done = true
-			aberration.vent(10.0)
-			_add_float_text(player_pos + Vector2(0, -34), "完美擦弹 -10%", Color("9cc4ff"))
+			var g_vent := 10.0 + float(compiled.get("graze_vent_bonus", 0.0))
+			aberration.vent(g_vent)
+			_add_float_text(player_pos + Vector2(0, -34), "完美擦弹 -%d%%" % int(round(g_vent)), Color("9cc4ff"))
 			_spawn_particles(player_pos, Color("9cc4ff"), 8)
 
 	# Aberration tick + continuous drain
@@ -1375,6 +1471,9 @@ func _perform_attack(practice_mode := false) -> void:
 	var sixth_bonus := bool(compiled.get("sixth_shot_bonus", false)) and (shot_counter % 6 == 0)
 	var sixth_vent_tag := shot_counter if sixth_bonus else -1
 	var overload_mul := 1.45 if sixth_bonus else 1.0
+	if sixth_bonus and not headless_mode:
+		hitstop_timer = maxf(hitstop_timer, 0.035)
+		screen_shake = maxf(screen_shake, 3.8 * shake_scale)
 
 	if not headless_mode:
 		Kit.play_sfx("fire")
@@ -1484,6 +1583,9 @@ func _spawn_projectile_salvo(
 			var max_ex := clampi(int(p_def.get("discharge_max_extra", 8)), 1, 14)
 			var extra_n := mini(int(floor(eff_ab_for_cast / step_sd)), max_ex)
 			aberration.value = 0.0
+			if not headless_mode:
+				hitstop_timer = maxf(hitstop_timer, 0.042)
+				screen_shake = maxf(screen_shake, 4.6 * shake_scale)
 			_add_float_text(player_pos + Vector2(0, -40), "理智倾泻 -%d%% · +%d波" % [int(round(eff_ab_for_cast)), extra_n], Color("ffe79e"))
 			var dis_def: Dictionary = p_def.duplicate(true)
 			dis_def["_discharge_consumed"] = true
@@ -1587,6 +1689,9 @@ func _spawn_projectile_salvo(
 				if absorbed_cnt >= max_abs:
 					break
 		if absorbed_cnt > 0:
+			if not headless_mode:
+				hitstop_timer = maxf(hitstop_timer, 0.045)
+				screen_shake = maxf(screen_shake, 5.2 * shake_scale)
 			_add_float_text(spawn_origin + Vector2(0, -28), "引力聚合 ×%d" % absorbed_cnt, Color("ffe38a"))
 			_spawn_particles(spawn_origin, Color("ffe38a"), 12)
 
@@ -2782,8 +2887,8 @@ func _damage_enemy(e: Dictionary, amount: float, knock_dir: Vector2, is_crit: bo
 		e["pos"] = _resolve_circle_pillars(_clamp_to_floor((e.pos as Vector2) + knock_dir * 6.0, float(e.radius)), float(e.radius))
 	if show_pop:
 		_add_float_text(e.pos as Vector2 + Vector2(rng.randf_range(-10, 10), -26), "%d%s" % [int(round(final_dmg)), "!" if is_crit else ""], Color("ff9c42") if is_crit else (Color("ffe79e") if bool(e.exposed) else Color("c8c0b4")))
-	if is_crit:
-		screen_shake = maxf(screen_shake, 3.5)
+	if is_crit and not headless_mode:
+		screen_shake = maxf(screen_shake, 3.2 * shake_scale)
 		hitstop_timer = maxf(hitstop_timer, 0.016)
 	if sandbox_mode:
 		_record_sandbox_damage(final_dmg)
@@ -2950,6 +3055,10 @@ func _step_poison_pools(dt: float) -> void:
 		pool["timer"] = float(pool.timer) - dt
 		if float(pool.timer) <= 0.0:
 			poison_pools.remove_at(i)
+			continue
+		var wu := float(pool.get("windup_timer", 0.0))
+		if wu > 0.0:
+			pool["windup_timer"] = maxf(wu - dt, 0.0)
 			continue
 		pool["tick_cd"] = float(pool.tick_cd) - dt
 		if float(pool.tick_cd) <= 0.0:
@@ -3403,7 +3512,8 @@ func _build_visual_tree() -> void:
 	world_vp = SubViewport.new()
 	world_vp.size = Vector2i(int(ARENA_W), int(ARENA_H))
 	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	world_vp.msaa_2d = Viewport.MSAA_4X
 	viewport_container.add_child(world_vp)
 
 	world_root = Node2D.new()
@@ -3411,6 +3521,7 @@ func _build_visual_tree() -> void:
 
 	floor_sprite = Sprite2D.new()
 	floor_sprite.centered = false
+	floor_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var fnum := flow.floor if flow != null else 1
 	var bg_path := "res://assets/backgrounds/room_battle_01.png"
 	if fnum == 2:
@@ -3422,77 +3533,80 @@ func _build_visual_tree() -> void:
 		floor_sprite.texture = bg_tex
 		var ts := bg_tex.get_size()
 		floor_sprite.scale = Vector2(ARENA_W / maxf(ts.x, 1.0), ARENA_H / maxf(ts.y, 1.0))
-	floor_sprite.modulate = Color(0.82, 0.84, 0.90, 1.0)
+	floor_sprite.modulate = Color(0.90, 0.91, 0.95, 1.0)
 	world_root.add_child(floor_sprite)
 
-	canvas_mod = CanvasModulate.new()
-	canvas_mod.color = Color.WHITE if aberration.fallen_god else Color("24293a")
-	world_root.add_child(canvas_mod)
+	ground_layer = ArenaGroundLayer.new(self)
+	world_root.add_child(ground_layer)
 
-	halo_light = PointLight2D.new()
-	halo_light.texture = _halo_tex
-	halo_light.color = Color("ffe6b0")
-	halo_light.energy = 0.95
-	halo_light.texture_scale = clampf(BASE_PERSONAL_LIGHT_RADIUS / 52.0, 1.4, 2.8)
-	world_root.add_child(halo_light)
+	actor_layer = ArenaActorLayer.new(self)
+	world_root.add_child(actor_layer)
 
-	front_light = PointLight2D.new()
-	front_light.texture = _cone_tex
-	front_light.color = Color("fff0c4")
-	front_light.energy = 0.0
-	front_light.visible = false
-	world_root.add_child(front_light)
+	# Darkness fog-of-war subtraction mask (Max/Lighten blending, zero solid blue fill)
+	var fog_shader := Shader.new()
+	fog_shader.code = """
+shader_type canvas_item;
 
-	back_light = PointLight2D.new()
-	back_light.texture = _cone_tex
-	back_light.color = Color("b7dcff")
-	back_light.energy = 0.0
-	back_light.visible = false
-	world_root.add_child(back_light)
+uniform vec4 u_lights[28];
+uniform int u_light_count = 0;
+uniform vec4 u_segs[10];
+uniform float u_seg_widths[10];
+uniform int u_seg_count = 0;
+uniform float u_darkness = 0.78;
+uniform vec2 u_vp_size = vec2(1280.0, 720.0);
 
-	mirror_sprite = Sprite2D.new()
-	mirror_sprite.texture = _load_tex("res://assets/sprites/investigator_idle.png")
-	mirror_sprite.scale = Vector2(-1.45, 1.45)
-	mirror_sprite.modulate = Color(0.62, 0.82, 1.0, 0.72)
-	mirror_sprite.visible = false
-	mirror_sprite.z_index = 18
-	world_root.add_child(mirror_sprite)
-
-	player_sprite = Sprite2D.new()
-	player_sprite.texture = _load_tex("res://assets/sprites/investigator_idle.png")
-	player_sprite.scale = Vector2(1.5, 1.5)
-	player_sprite.z_index = 20
-	world_root.add_child(player_sprite)
-
-	for e in enemies:
-		_create_enemy_sprite(e)
+void fragment() {
+	vec2 world_pos = UV * u_vp_size;
+	float lit = 0.0;
+	for (int i = 0; i < 28; i++) {
+		if (i >= u_light_count) {
+			break;
+		}
+		vec4 lt = u_lights[i];
+		float r = max(lt.z, 1.0);
+		float d = distance(world_pos, lt.xy);
+		float falloff = clamp(1.0 - smoothstep(r * 0.56, r, d), 0.0, 1.0) * lt.w;
+		lit = max(lit, falloff);
+	}
+	for (int j = 0; j < 10; j++) {
+		if (j >= u_seg_count) {
+			break;
+		}
+		vec4 sg = u_segs[j];
+		vec2 a = sg.xy;
+		vec2 b = sg.zw;
+		vec2 ab = b - a;
+		float lsq = max(dot(ab, ab), 0.001);
+		float t = clamp(dot(world_pos - a, ab) / lsq, 0.0, 1.0);
+		float d_seg = distance(world_pos, a + ab * t);
+		float sw = max(u_seg_widths[j], 1.0);
+		float seg_lit = clamp(1.0 - smoothstep(sw * 0.55, sw, d_seg), 0.0, 1.0);
+		lit = max(lit, seg_lit);
+	}
+	float alpha = u_darkness * (1.0 - clamp(lit, 0.0, 1.0));
+	COLOR = vec4(0.035, 0.045, 0.085, alpha);
+}
+"""
+	fog_shader_mat = ShaderMaterial.new()
+	fog_shader_mat.shader = fog_shader
+	fog_mask_rect = ColorRect.new()
+	fog_mask_rect.position = Vector2.ZERO
+	fog_mask_rect.size = Vector2(ARENA_W, ARENA_H)
+	fog_mask_rect.color = Color.WHITE
+	fog_mask_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fog_mask_rect.material = fog_shader_mat
+	fog_mask_rect.z_index = 26
+	world_root.add_child(fog_mask_rect)
 
 	fx_layer = ArenaFxLayer.new(self)
 	world_root.add_child(fx_layer)
 
 	moth_lights.clear()
-	for _li in 24:
-		var ml := PointLight2D.new()
-		ml.texture = _halo_tex
-		ml.energy = 1.35
-		ml.visible = false
-		world_root.add_child(ml)
-		moth_lights.append(ml)
 
 
-func _create_enemy_sprite(e: Dictionary) -> void:
-	if world_root == null:
-		return
-	var uid := int(e.uid)
-	var sp := Sprite2D.new()
-	var tex := _load_tex("res://assets/sprites/%s.png" % str(e.sprite))
-	if tex != null:
-		sp.texture = tex
-	var sc := float(e.get("sprite_scale", 1.0)) * 1.45
-	sp.scale = Vector2(sc, sc)
-	sp.z_index = 19
-	world_root.add_child(sp)
-	enemy_sprites[uid] = sp
+func _create_enemy_sprite(_e: Dictionary) -> void:
+	# v0.3.2: All enemies render via crisp 2D dark-outlined EnemyRenderer inside actor_layer
+	pass
 
 
 func _sync_visuals() -> void:
@@ -3503,115 +3617,149 @@ func _sync_visuals() -> void:
 	else:
 		world_root.position = Vector2.ZERO
 
-	if front_light != null:
-		front_light.visible = false
-	if back_light != null:
-		back_light.visible = false
-	if halo_light != null:
-		halo_light.position = player_pos
-		halo_light.texture_scale = clampf(BASE_PERSONAL_LIGHT_RADIUS / 52.0, 1.4, 2.8)
+	if fog_shader_mat != null:
+		var dark_amt := 0.0 if (aberration.fallen_god or room_cleared) else 0.78
+		fog_shader_mat.set_shader_parameter("u_darkness", dark_amt)
+		var l_arr: Array[Vector4] = []
+		var r_mul := clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5)
+		var p_rad := BASE_PERSONAL_LIGHT_RADIUS * r_mul * (1.45 if (flow != null and bool(flow.action_compile_context().get("event_lantern_vision", false))) else 1.0)
+		l_arr.append(Vector4(player_pos.x, player_pos.y, p_rad, 1.0))
+		if not aberration.fallen_god and not room_cleared:
+			for lz in light_zones:
+				if l_arr.size() >= 28:
+					break
+				var lzp := lz.pos as Vector2
+				var fade := clampf(float(lz.get("timer", 1.0)) / maxf(float(lz.get("max_timer", 1.0)), 0.1), 0.35, 1.0)
+				l_arr.append(Vector4(lzp.x, lzp.y, float(lz.get("radius", 90.0)), clampf(0.88 + 0.12 * fade, 0.0, 1.0)))
+			for s in summons:
+				if l_arr.size() >= 28:
+					break
+				if bool(s.get("glow", false)):
+					var sp := s.pos as Vector2
+					l_arr.append(Vector4(sp.x, sp.y, maxf(float(s.get("light_radius", 100.0)), 60.0), 0.95))
+			for pb in player_bullets:
+				if l_arr.size() >= 28:
+					break
+				if bool(pb.get("glow", false)) or float(pb.get("light_radius", 0.0)) > 0.0:
+					var bp := pb.pos as Vector2
+					l_arr.append(Vector4(bp.x, bp.y, maxf(float(pb.get("light_radius", 72.0)), 52.0), 0.85))
+		var l_cnt := l_arr.size()
+		while l_arr.size() < 28:
+			l_arr.append(Vector4.ZERO)
+		fog_shader_mat.set_shader_parameter("u_lights", l_arr)
+		fog_shader_mat.set_shader_parameter("u_light_count", l_cnt)
 
-	if player_sprite != null:
-		var p_bob := sin(sim_elapsed * 14.0) * 2.4 if player_vel.length_squared() > 100.0 else 0.0
-		player_sprite.position = player_pos + Vector2(0.0, p_bob)
-		player_sprite.flip_h = aim_dir.x < 0.0
-		if aberration.berserk_active or aberration.fallen_god:
-			player_sprite.modulate = Color("ff4f78")
-			player_sprite.scale = Vector2(1.75, 1.75)
-		elif invuln_timer > 0.0:
-			player_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
-			player_sprite.scale = Vector2(1.5, 1.5)
-		else:
-			player_sprite.modulate = Color.WHITE
-			player_sprite.scale = Vector2(1.5, 1.5)
+		var s_arr: Array[Vector4] = []
+		var sw_arr: Array[float] = []
+		if not aberration.fallen_god and not room_cleared:
+			for ls in light_segments:
+				if s_arr.size() >= 10:
+					break
+				var la := ls.a as Vector2
+				var lb := ls.b as Vector2
+				s_arr.append(Vector4(la.x, la.y, lb.x, lb.y))
+				sw_arr.append(float(ls.get("width", 42.0)))
+		var s_cnt := s_arr.size()
+		while s_arr.size() < 10:
+			s_arr.append(Vector4.ZERO)
+			sw_arr.append(0.0)
+		fog_shader_mat.set_shader_parameter("u_segs", s_arr)
+		fog_shader_mat.set_shader_parameter("u_seg_widths", sw_arr)
+		fog_shader_mat.set_shader_parameter("u_seg_count", s_cnt)
 
-	if mirror_sprite != null:
-		mirror_sprite.visible = _rear_mirror_vis_timer > 0.0 and not aberration.berserk_active and not aberration.fallen_god and not room_cleared
-		if mirror_sprite.visible:
-			mirror_sprite.position = player_pos - aim_dir * 16.0
-			mirror_sprite.flip_h = aim_dir.x >= 0.0
-
-	# Bind dynamic PointLight2D pool to spell light zones, segments & glowing summons/projectiles
-	var light_idx := 0
-	if not aberration.fallen_god and not room_cleared:
-		for lz in light_zones:
-			if light_idx >= moth_lights.size():
-				break
-			var mlz := moth_lights[light_idx] as PointLight2D
-			mlz.position = lz.pos as Vector2
-			mlz.color = lz.get("color", Color("ffe79e")) as Color
-			mlz.texture_scale = clampf(float(lz.get("radius", 90.0)) / 52.0, 1.0, 3.6)
-			mlz.energy = 1.35 * clampf(float(lz.get("timer", 1.0)) / maxf(float(lz.get("max_timer", 1.0)), 0.1), 0.35, 1.0)
-			mlz.visible = true
-			light_idx += 1
-		for s in summons:
-			if light_idx >= moth_lights.size():
-				break
-			if bool(s.get("glow", false)):
-				var ml := moth_lights[light_idx] as PointLight2D
-				ml.position = s.pos as Vector2
-				ml.color = s.color as Color
-				ml.texture_scale = clampf(float(s.get("light_radius", 105.0)) / 52.0, 1.0, 3.4)
-				ml.energy = 1.30
-				ml.visible = true
-				light_idx += 1
-		for pb in player_bullets:
-			if light_idx >= moth_lights.size():
-				break
-			if bool(pb.get("glow", false)) or float(pb.get("light_radius", 0.0)) > 0.0:
-				var ml2 := moth_lights[light_idx] as PointLight2D
-				ml2.position = pb.pos as Vector2
-				ml2.color = pb.color as Color
-				ml2.texture_scale = clampf(float(pb.get("light_radius", 78.0)) / 52.0, 0.9, 2.4)
-				ml2.energy = 1.10
-				ml2.visible = true
-				light_idx += 1
-	while light_idx < moth_lights.size():
-		(moth_lights[light_idx] as PointLight2D).visible = false
-		light_idx += 1
-
-	for e in enemies:
-		var uid := int(e.uid)
-		var sp = enemy_sprites.get(uid)
-		if sp == null or not is_instance_valid(sp):
-			continue
-		var node := sp as Sprite2D
-		var e_bob := sin(sim_elapsed * 11.0 + float(uid)) * 2.0 if (e.vel as Vector2).length_squared() > 60.0 else 0.0
-		node.position = (e.pos as Vector2) + Vector2(0.0, e_bob)
-		var sc := float(e.get("sprite_scale", 1.0)) * 1.45
-		node.scale = Vector2(sc, sc)
-		node.flip_h = (e.facing as Vector2).x > 0.0
-		if float(e.flash_timer) > 0.0:
-			node.modulate = Color(2.2, 2.2, 2.2, 1.0)
-		elif float(e.get("freeze_timer", 0.0)) > 0.0:
-			node.modulate = Color("88e0ff")
-		elif str(e.ai_pattern) == "dark_stalker" and not bool(e.exposed):
-			node.modulate = Color(0.55, 0.55, 0.72, 0.30)
-		elif bool(e.mutated_live) or bool(e.is_aberration):
-			node.modulate = Color("d88cff") if bool(e.exposed) else Color("8a55aa")
-		else:
-			node.modulate = Color.WHITE if bool(e.exposed) else Color(0.75, 0.78, 0.85, 0.85)
-
+	if ground_layer != null:
+		ground_layer.queue_redraw()
+	if actor_layer != null:
+		actor_layer.queue_redraw()
 	if fx_layer != null:
 		fx_layer.queue_redraw()
+	if vignette_layer != null:
+		vignette_layer.queue_redraw()
 	_update_hud()
+
+
+func _draw_dashed_circle(c: CanvasItem, center: Vector2, rad: float, color: Color, width := 1.6, dash_count := 28) -> void:
+	for di in dash_count:
+		if di % 2 == 1:
+			continue
+		var a0 := TAU * float(di) / float(dash_count)
+		var a1 := TAU * float(di + 1) / float(dash_count)
+		c.draw_arc(center, rad, a0, a1, 4, color, width, true)
+
+
+func _draw_ground_fx(c: CanvasItem) -> void:
+	# Arena playable border + clear 2D outlined Stone pillars + Destructible crates
+	c.draw_rect(FLOOR_RECT, Color(0.32, 0.36, 0.48, 0.48), false, 2.0)
+	for rect in pillars:
+		var r := rect as Rect2
+		c.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(0.02, 0.03, 0.06, 0.45))
+		c.draw_rect(r, Color("222736"))
+		c.draw_rect(r.grow(-4.0), Color("2c3347"))
+		c.draw_rect(r, Color("0d1018"), false, 2.4)
+		c.draw_rect(r, Color("66708c"), false, 1.2)
+	for cr in crates:
+		var cpos := cr.pos as Vector2
+		var crect := Rect2(cpos - Vector2(16, 16), Vector2(32, 32))
+		c.draw_rect(Rect2(crect.position + Vector2(2, 4), crect.size), Color(0.02, 0.03, 0.06, 0.38))
+		c.draw_rect(crect, Color("69492f"))
+		c.draw_rect(crect, Color("0d1018"), false, 2.2)
+		c.draw_rect(crect.grow(-1.5), Color("b88e6b"), false, 1.4)
+		c.draw_line(crect.position + Vector2(2, 2), crect.end - Vector2(2, 2), Color("8a6646"), 1.6, true)
+		c.draw_line(Vector2(crect.end.x - 2, crect.position.y + 2), Vector2(crect.position.x + 2, crect.end.y - 2), Color("8a6646"), 1.6, true)
+
+	# Ground poison / fire pools interiors (under actors so monsters remain clear)
+	for pool in poison_pools:
+		var ppos := pool.pos as Vector2
+		var pr := float(pool.radius)
+		var pk := str(pool.get("pool_kind", "poison"))
+		var is_friendly := bool(pool.get("friendly", false))
+		var wu := float(pool.get("windup_timer", 0.0))
+		if is_friendly:
+			var fill_c := Color("ff8c42", 0.18) if pk == "fire" else Color("2dd4bf", 0.17)
+			c.draw_circle(ppos, pr, fill_c)
+			# Slowly rising tiny cyan bubbles
+			var bub_col := Color("7ee8ff", 0.65) if pk != "fire" else Color("ffd369", 0.65)
+			for bi in 5:
+				var phase := fmod(sim_elapsed * 0.75 + float(bi) * 0.23, 1.0)
+				var bx := ppos.x + sin(float(bi) * 2.1 + ppos.x * 0.05) * (pr * 0.55)
+				var by := ppos.y + (0.45 - phase) * (pr * 0.85)
+				c.draw_circle(Vector2(bx, by), 2.4 * (1.0 - phase * 0.4), bub_col)
+		else:
+			if wu > 0.0:
+				var max_w := maxf(float(pool.get("max_windup", 0.40)), 0.01)
+				var prog := 1.0 - clampf(wu / max_w, 0.0, 1.0)
+				c.draw_circle(ppos, pr, Color("7a1c38", 0.16))
+				c.draw_arc(ppos, pr * maxf(1.0 - prog * 0.75, 0.2), 0.0, TAU, 28, Color("ff3b5c", 0.85), 2.0, true)
+			else:
+				c.draw_circle(ppos, pr, Color("7a1c38", 0.35))
+				# Inward-contracting diagonal warning hatch texture
+				var shift := fmod(sim_elapsed * 18.0, 14.0)
+				for di in range(-2, 3):
+					var off := float(di) * 14.0 + shift - 7.0
+					if absf(off) < pr * 0.78:
+						var half_len := sqrt(maxf(pr * pr - off * off, 0.0)) * 0.65
+						c.draw_line(ppos + Vector2(off - half_len, -half_len * 0.55), ppos + Vector2(off + half_len, half_len * 0.55), Color("ff3b5c", 0.24), 1.4, true)
+
+
+func _draw_actors(c: CanvasItem) -> void:
+	if _rear_mirror_vis_timer > 0.0 and not aberration.berserk_active and not aberration.fallen_god and not room_cleared:
+		EnemyRendererScript.draw_investigator(c, player_pos - aim_dir * 16.0, -aim_dir, player_vel, sim_elapsed, false, true, flow.origin_id if flow != null else "")
+	EnemyRendererScript.draw_investigator(
+		c,
+		player_pos,
+		aim_dir,
+		player_vel,
+		sim_elapsed,
+		aberration.berserk_active or aberration.fallen_god,
+		invuln_timer > 0.0,
+		flow.origin_id if flow != null else ""
+	)
+	for e in enemies:
+		EnemyRendererScript.draw_enemy(c, e, sim_elapsed)
 
 
 func _draw_world_fx(c: CanvasItem) -> void:
 	var fnt := Kit.font()
-	# Arena playable border + Stone pillars + Destructible crates
-	c.draw_rect(FLOOR_RECT, Color(0.32, 0.36, 0.48, 0.45), false, 2.0)
-	for rect in pillars:
-		var r := rect as Rect2
-		c.draw_rect(r, Color("1f2330"))
-		c.draw_rect(r, Color("5a627a"), false, 2.0)
-	for cr in crates:
-		var cpos := cr.pos as Vector2
-		var crect := Rect2(cpos - Vector2(16, 16), Vector2(32, 32))
-		c.draw_rect(crect, Color("61442c"))
-		c.draw_rect(crect, Color("b08968"), false, 2.0)
-		c.draw_line(crect.position, crect.end, Color("8a6646"), 1.6)
-		c.draw_line(Vector2(crect.end.x, crect.position.y), Vector2(crect.position.x, crect.end.y), Color("8a6646"), 1.6)
 
 	# Ground pickups (magnetic coins & blood orbs)
 	for pk in pickups:
@@ -3670,30 +3818,40 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		var du := clampf(float(da.timer) / maxf(float(da.max_timer), 0.01), 0.0, 1.0)
 		c.draw_circle(da.pos as Vector2, 14.0, Color(0.62, 0.84, 1.0, 0.28 * du))
 
-	# Spell Lighting: personal micro safety aura + spell-spawned light zones & laser segments
+	# Spell Lighting rims ONLY (zero opaque blue fill): warm-white dashed perimeter, flickering < 1.0s
 	if not aberration.fallen_god and not room_cleared:
-		c.draw_arc(player_pos, BASE_PERSONAL_LIGHT_RADIUS, 0.0, TAU, 36, Color(1.0, 0.90, 0.65, 0.16), 1.4)
+		_draw_dashed_circle(c, player_pos, BASE_PERSONAL_LIGHT_RADIUS * clampf(float(compiled.get("light_zone_radius_mul", 1.0)), 0.7, 2.5), Color("fff4d6", 0.22), 1.4, 30)
 		for lz in light_zones:
 			var lzp := lz.pos as Vector2
 			var lzr := float(lz.get("radius", 90.0))
-			var lzu := clampf(float(lz.get("timer", 1.0)) / maxf(float(lz.get("max_timer", 1.0)), 0.1), 0.0, 1.0)
-			var lzc: Color = lz.get("color", Color("ffe79e")) as Color
-			c.draw_circle(lzp, lzr, Color(lzc.r, lzc.g, lzc.b, 0.09 * lzu))
-			c.draw_arc(lzp, lzr, 0.0, TAU, 32, Color(lzc.r, lzc.g, lzc.b, 0.34 * lzu), 1.8)
+			var rem_t := float(lz.get("timer", 1.0))
+			var alpha_rim := 0.30
+			if rem_t < 1.0:
+				alpha_rim = 0.10 + 0.22 * (0.5 + 0.5 * sin(sim_elapsed * 16.0))
+			_draw_dashed_circle(c, lzp, lzr, Color("fff4d6", alpha_rim), 1.6, 32)
 		for ls in light_segments:
-			var lsu := clampf(float(ls.get("timer", 1.0)) / maxf(float(ls.get("max_timer", 1.0)), 0.1), 0.0, 1.0)
-			var lsc: Color = ls.get("color", Color("ffe79e")) as Color
-			var lsw := float(ls.get("width", 42.0)) * 2.0
-			c.draw_line(ls.a as Vector2, ls.b as Vector2, Color(lsc.r, lsc.g, lsc.b, 0.14 * lsu), lsw)
+			var rem_s := float(ls.get("timer", 1.0))
+			var alpha_s := 0.28 if rem_s >= 1.0 else (0.10 + 0.18 * (0.5 + 0.5 * sin(sim_elapsed * 16.0)))
+			var la := ls.a as Vector2
+			var lb := ls.b as Vector2
+			var lperp := (lb - la).rotated(PI * 0.5).normalized() * float(ls.get("width", 42.0))
+			c.draw_line(la + lperp, lb + lperp, Color("fff4d6", alpha_s), 1.4, true)
+			c.draw_line(la - lperp, lb - lperp, Color("fff4d6", alpha_s), 1.4, true)
 
-	# Ground poison / fire pools
+	# Poison pool boundaries (high readability above fog: cyan dashed for friendly vs crimson warning rim for enemy)
 	for pool in poison_pools:
 		var ppos := pool.pos as Vector2
 		var pr := float(pool.radius)
 		var pk := str(pool.get("pool_kind", "poison"))
-		var col := Color(0.68, 0.28, 0.82, 0.32) if bool(pool.get("hurt_all", false)) else (Color(0.95, 0.48, 0.18, 0.36) if pk == "fire" else Color(0.38, 0.82, 0.42, 0.32))
-		c.draw_circle(ppos, pr, col)
-		c.draw_arc(ppos, pr, 0.0, TAU, 28, col.lightened(0.35), 2.0)
+		if bool(pool.get("friendly", false)):
+			var edge_col := Color("ff9e5e", 0.55) if pk == "fire" else Color("38bdf8", 0.55)
+			_draw_dashed_circle(c, ppos, pr, edge_col, 1.8, 26)
+		else:
+			var wu := float(pool.get("windup_timer", 0.0))
+			if wu > 0.0:
+				c.draw_arc(ppos, pr, 0.0, TAU, 30, Color("ff3b5c", 0.80), 2.0, true)
+			else:
+				c.draw_arc(ppos, pr, 0.0, TAU, 32, Color("ff3b5c", 0.94), 2.5, true)
 
 	# Dash timed bombs
 	for db in dash_bombs:
@@ -3711,31 +3869,50 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		var pulse := 26.0 + sin(float(ps.timer) * 14.0) * 5.0
 		c.draw_arc(ppos, pulse, 0.0, TAU, 24, Color("ff4f5e"), 2.5)
 
-	# Enemy telegraphs, HP bars, shield arcs & glowing dark eyes
+	# Enemy telegraphs, HP bars, shield arcs & exposed floating break icon
 	for e in enemies:
 		var ep := e.pos as Vector2
 		var er := float(e.radius)
 		if float(e.windup_timer) > 0.0:
 			var kind := str(e.windup_kind)
 			if kind == "lunge" or kind == "charge" or kind == "laser":
-				var line_w := 5.0 if kind == "laser" else 3.0
-				var line_c := Color(1.0, 0.20, 0.45, 0.92) if kind == "laser" else Color(1.0, 0.25, 0.28, 0.85)
-				c.draw_line(e.teleg_from as Vector2, e.teleg_to as Vector2, line_c, line_w)
+				var t_from := e.teleg_from as Vector2
+				var t_to := e.teleg_to as Vector2
+				var t_dir := (t_to - t_from).normalized()
+				var t_perp := Vector2(-t_dir.y, t_dir.x) * (10.0 if kind == "charge" else 7.0)
+				if kind == "laser":
+					c.draw_line(t_from, t_to, Color(1.0, 0.20, 0.45, 0.92), 5.0, true)
+				else:
+					c.draw_line(t_from + t_perp, t_to + t_perp, Color(1.0, 0.24, 0.36, 0.65), 1.8, true)
+					c.draw_line(t_from - t_perp, t_to - t_perp, Color(1.0, 0.24, 0.36, 0.65), 1.8, true)
+					c.draw_line(t_from, t_to, Color(1.0, 0.22, 0.34, 0.88), 3.0, true)
+					c.draw_circle(t_to, 7.0, Color(1.0, 0.24, 0.36, 0.55))
 			elif float(e.teleg_circle_radius) > 0.0:
-				c.draw_arc(e.teleg_to as Vector2, float(e.teleg_circle_radius), 0.0, TAU, 24, Color("ff5c6c"), 2.2)
+				c.draw_arc(e.teleg_to as Vector2, float(e.teleg_circle_radius), 0.0, TAU, 24, Color("ff3b5c"), 2.2, true)
 
 		if str(e.ai_pattern) == "shield_guard" and not bool(e.exposed):
 			var fa := (e.facing as Vector2).angle()
-			c.draw_arc(ep, er + 7.0, fa - 0.95, fa + 0.95, 14, Color("7cc4ff"), 3.2)
+			c.draw_arc(ep, er + 7.0, fa - 0.95, fa + 0.95, 14, Color("7cc4ff"), 3.2, true)
 
 		if bool(e.exposed):
-			c.draw_arc(ep, er + 3.0, 0.0, TAU, 22, Color(1.0, 0.86, 0.38, 0.72), 1.8)
+			c.draw_arc(ep, er + 3.0, 0.0, TAU, 22, Color(1.0, 0.86, 0.38, 0.72), 1.8, true)
+			# High-contrast golden eye / armor-break icon floating above exposed enemy
+			var eye_c := ep + Vector2(0.0, -er - 24.0)
+			var diamond := PackedVector2Array([
+				eye_c + Vector2(-8.0, 0.0),
+				eye_c + Vector2(0.0, -5.0),
+				eye_c + Vector2(8.0, 0.0),
+				eye_c + Vector2(0.0, 5.0),
+			])
+			c.draw_colored_polygon(diamond, Color("ffd369"))
+			c.draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color("0d1018"), 1.6, true)
+			c.draw_circle(eye_c, 2.4, Color("140a24"))
 		else:
-			# Glowing eyes in shadow so enemies remain trackable
+			# Subtle dark threat glint when lurking in darkness
 			c.draw_circle(ep + Vector2(-4, -8), 2.3, Color("ff5566"))
 			c.draw_circle(ep + Vector2(4, -8), 2.3, Color("ff5566"))
 		if float(e.get("phase_invuln_timer", 0.0)) > 0.0:
-			c.draw_arc(ep, er + 10.0, 0.0, TAU, 24, Color("d475ff"), 3.0)
+			c.draw_arc(ep, er + 10.0, 0.0, TAU, 24, Color("d475ff"), 3.0, true)
 
 		# Compact HP bar above enemy
 		var bw := 38.0 if not bool(e.is_boss) else 56.0
@@ -3783,9 +3960,10 @@ func _draw_world_fx(c: CanvasItem) -> void:
 				c.draw_line(bp - d, bp + d, col.lightened(0.25), 2.8)
 			c.draw_circle(bp, rad * 0.45, Color.WHITE)
 		else:
-			c.draw_line(bp - bdir * (rad * 2.0), bp, Color(col.r, col.g, col.b, 0.42), rad * 0.9)
+			c.draw_line(bp - bdir * (rad * 2.0), bp, Color(col.r, col.g, col.b, 0.42), rad * 0.9, true)
 			if bool(b.glow):
-				c.draw_circle(bp, rad * 2.1, Color(col.r, col.g, col.b, 0.25))
+				c.draw_circle(bp, rad * 2.0, Color(col.r, col.g, col.b, 0.22))
+			c.draw_circle(bp, rad + 1.6, Color("0d1018"))
 			c.draw_circle(bp, rad, col)
 
 	# Player lasers & Chain lightning arcs
@@ -3830,12 +4008,15 @@ func _draw_world_fx(c: CanvasItem) -> void:
 		pcol.a = pu
 		c.draw_circle(pt.pos as Vector2, float(pt.size) * pu, pcol)
 
-	# Enemy bullets (high contrast bright unshaded!)
+	# Enemy bullets (forced glowing halo + dark outline + bright core for dark-area clarity)
 	for b in enemy_bullets:
 		var bp := b.pos as Vector2
+		var br := float(b.radius)
 		var col := b.color as Color
-		c.draw_circle(bp, float(b.radius) + 2.0, col)
-		c.draw_circle(bp, float(b.radius) * 0.52, Color.WHITE)
+		c.draw_circle(bp, br + 6.5, Color(col.r, col.g, col.b, 0.28))
+		c.draw_circle(bp, br + 3.4, Color("0d1018"))
+		c.draw_circle(bp, br + 1.8, col.lightened(0.15))
+		c.draw_circle(bp, br * 0.56, Color.WHITE)
 
 	# Slash, ground spike & explosion arcs
 	for sa in slash_arcs:
@@ -4262,6 +4443,19 @@ func _rebuild_slot_strip() -> void:
 func _rebuild_weapon_dock() -> void:
 	if weapon_dock == null or flow == null:
 		return
+	if switch_vent_lbl == null:
+		switch_vent_lbl = Kit.label_fit("", 11, Color("7ee8ff"))
+		switch_vent_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if flow.carried_weapons.size() > 1:
+		switch_vent_lbl.visible = true
+		if _weapon_switch_vent_cd <= 0.0:
+			switch_vent_lbl.text = "⚡ 切枪泄压 就绪 (-8% 畸变)"
+			switch_vent_lbl.add_theme_color_override("font_color", Color("ffd369"))
+		else:
+			switch_vent_lbl.text = "切枪泄压 冷却 %.1fs" % _weapon_switch_vent_cd
+			switch_vent_lbl.add_theme_color_override("font_color", Color("8f9ab0"))
+	else:
+		switch_vent_lbl.visible = false
 	var sig := "%s|%d|%d|" % [flow.weapon_id, flow.active_weapon_index, flow.carried_weapons.size()]
 	for cw in flow.carried_weapons:
 		var cwd: Dictionary = cw
@@ -4276,8 +4470,14 @@ func _rebuild_weapon_dock() -> void:
 		return
 	_weapon_dock_sig = sig
 	for ch in weapon_dock.get_children():
+		if ch == switch_vent_lbl:
+			continue
 		weapon_dock.remove_child(ch)
 		ch.queue_free()
+	if switch_vent_lbl.get_parent() != weapon_dock:
+		weapon_dock.add_child(switch_vent_lbl)
+	else:
+		weapon_dock.move_child(switch_vent_lbl, 0)
 	if flow.carried_weapons.is_empty():
 		return
 	var cap_hdr := Kit.label_fit("随身载匣 (%d/%d · 1-5切 · 槽可跨拖)" % [flow.carried_weapons.size(), RunFlow.MAX_CARRIED_WEAPONS], 11, Color("b7ad9e"))

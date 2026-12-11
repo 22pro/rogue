@@ -22,17 +22,19 @@ var min_floor := 0.0
 var idle_timer := 0.0
 var max_hp_penalty_ratio := 0.0
 var vent_speed_mul := 1.0
+var no_summon_hp_penalty := false
 var dead := false
 var death_reason := ""
 
 
-func configure_from_run(eyes: int, count_100: int, penalty: float, cap_99: bool, is_fallen: bool, vent_mul_in := 1.0) -> void:
+func configure_from_run(eyes: int, count_100: int, penalty: float, cap_99: bool, is_fallen: bool, vent_mul_in := 1.0, no_sum_hp_pen := false) -> void:
 	sanity_eyes = clampi(eyes, 0, 3)
 	overdrive_count = maxi(count_100, 0)
 	max_hp_penalty_ratio = clampf(penalty, 0.0, 0.75)
 	cap_locked_99 = cap_99
 	fallen_god = is_fallen
 	vent_speed_mul = maxf(vent_mul_in, 0.5)
+	no_summon_hp_penalty = no_sum_hp_pen
 	dead = false
 	death_reason = ""
 	if fallen_god:
@@ -132,8 +134,8 @@ func summon_frenzy_spec() -> Dictionary:
 		"active": true,
 		"speed_mul": 1.38 if tier() < 3 else 1.50,
 		"interval_mul": 0.72 if tier() < 3 else 0.64,
-		"hp_drain_ratio": 0.12 if tier() < 3 else 0.18,
-		"life_drain_mul": 2.0,
+		"hp_drain_ratio": 0.0 if no_summon_hp_penalty else (0.12 if tier() < 3 else 0.18),
+		"life_drain_mul": 1.0 if no_summon_hp_penalty else 2.0,
 		"death_explode": true,
 	}
 

@@ -69,17 +69,23 @@ static func compile(
 	var pas_ctx := context.duplicate()
 	pas_ctx["filled_slots"] = non_empty_slots
 	var pas_stats := _collect_passives(passive_defs, pas_ctx)
+	var origin_id := str(context.get("origin_id", ""))
+	var graze_vent_bonus := 5.0 if origin_id == "origin_innsmouth_detective" else 0.0
+	var origin_dash_cd_mul := 0.90 if origin_id == "origin_innsmouth_detective" else 1.0
+	var origin_no_sum_pen := (origin_id == "origin_arkham_escapee") or bool(context.get("origin_no_summon_hp_penalty", false))
 	var atype := str(weapon.get("apparatus_type", "revolver"))
 	var base_damage := float(bonus_damage)
-	var base_interval := maxf(float(weapon.get("attack_interval", 0.9)), 0.25)
+	var base_interval := maxf(float(weapon.get("attack_interval", 0.9)) * clampf(float(context.get("event_cooldown_mul", 1.0)), 0.50, 1.50), 0.25)
 	var base_crit := float(weapon.get("crit_chance", 0.05)) + float(context.get("meta_crit_bonus", 0.0))
 	var base_crit_mult := float(weapon.get("crit_multiplier", 2.0)) + float(context.get("meta_crit_mult_bonus", 0.0))
 	var slot_cap := clampi(int(weapon.get("link_slots", 4)), 4, 10)
 	var speed_mul := float(weapon.get("projectile_speed_mul", 1.0))
 	var cone_angle := float(weapon.get("cone_angle_deg", 60.0))
 	var cone_range := float(weapon.get("cone_range", 360.0))
-	var lz_radius_mul := float(pas_stats.light_zone_radius_mul) * (1.0 + float(context.get("light_zone_radius_bonus", 0.0)))
-	var lz_dur_bonus := float(pas_stats.light_zone_duration_bonus) + float(context.get("light_zone_duration_bonus", 0.0))
+	var lz_radius_mul := float(pas_stats.light_zone_radius_mul) * (1.0 + float(context.get("light_zone_radius_bonus", 0.0))) * (1.15 if origin_id == "origin_mu_folklorist" else 1.0)
+	var lz_dur_bonus := float(pas_stats.light_zone_duration_bonus) + float(context.get("light_zone_duration_bonus", 0.0)) + (1.5 if origin_id == "origin_mu_folklorist" else 0.0)
+	if float(context.get("event_exposed_bonus", 0.0)) > 0.0:
+		pas_stats["exposed_bonus"] = float(pas_stats.get("exposed_bonus", 0.0)) + float(context.get("event_exposed_bonus", 0.0))
 	var ab_gain_mul := float(context.get("aberration_gain_mul", 1.0)) * float(pas_stats.aberration_gain_mul)
 	var base_ab_cost := (float(weapon.get("aberration_per_cast", 4.0)) * 1.28 + float(non_empty_slots) * 0.16) * ab_gain_mul
 	var multicast_blocks := maxi(int(weapon.get("multicast_blocks", 1)), 1)
@@ -171,6 +177,10 @@ static func compile(
 		"rear_mirror_ratio": 0.85,
 		"rear_mirror_trail": 3.0,
 		"auto_light_triggers": [],
+		"origin_id": origin_id,
+		"graze_vent_bonus": graze_vent_bonus,
+		"origin_dash_cd_mul": origin_dash_cd_mul,
+		"origin_no_summon_hp_penalty": origin_no_sum_pen,
 	}
 
 	var tagged_chain: Array = []

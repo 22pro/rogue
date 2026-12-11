@@ -5,6 +5,7 @@ const GlossaryScript = preload("res://scripts/ui/glossary.gd")
 const LoadoutPanelScript = preload("res://scripts/ui/loadout_panel.gd")
 
 signal leave
+signal start_ambush_battle
 
 var flow: RunFlow
 var selected_id := ""
@@ -80,6 +81,8 @@ func _rebuild() -> void:
 			_build_shop(box)
 		"forge":
 			_build_forge(box)
+		"event":
+			_build_event(box)
 		_:
 			box.add_child(_leave_button("继续前进"))
 
@@ -767,6 +770,56 @@ func _pick_room_reward() -> void:
 		selected_id = ""
 		status_msg = flow.reward_room_note
 		call_deferred("_rebuild")
+
+
+func _build_event(box: VBoxContainer) -> void:
+	var ev := flow.current_event()
+	if ev.is_empty():
+		box.add_child(_leave_button("继续前进 →"))
+		return
+	var intro := Kit.card(false, "purple")
+	var ic := Kit.column(6)
+	var h_row := Kit.row(8)
+	h_row.add_child(Kit.badge("深廊奇遇", Color("b48cff")))
+	h_row.add_child(Kit.label(str(ev.get("name", "未知事件")), 22, Color("f0e2c4")))
+	ic.add_child(h_row)
+	var d_lbl := Kit.label(str(ev.get("desc", "")), 15, Color("d9d0c2"))
+	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ic.add_child(d_lbl)
+	intro.add_child(ic)
+	box.add_child(intro)
+
+	if not flow.event_resolved:
+		var ca: Dictionary = ev.get("choice_a", {})
+		var cb: Dictionary = ev.get("choice_b", {})
+		var opt_row := Kit.row(12)
+		opt_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for spec in [{"key": "a", "dict": ca, "border": "orange", "col": Color("ff9f5a")}, {"key": "b", "dict": cb, "border": "blue", "col": Color("7cc4ff")}]:
+			var sd: Dictionary = spec
+			var cd: Dictionary = sd.dict
+			var card := Kit.card(false, str(sd.border))
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var col := Kit.column(8)
+			col.add_child(Kit.label(str(cd.get("label", "")), 19, sd.col as Color))
+			var det := Kit.label(str(cd.get("detail", "")), 14, Color("e6dccb"))
+			det.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(det)
+			var key_str := str(sd.key)
+			var btn := Kit.button("做出此抉择", 42)
+			btn.pressed.connect(func():
+				status_msg = flow.choose_event_option(key_str)
+				call_deferred("_rebuild")
+			)
+			col.add_child(btn)
+			card.add_child(col)
+			opt_row.add_child(card)
+		box.add_child(opt_row)
+	elif flow.pending_event_ambush:
+		var fight_btn := Kit.button("迎战异形体（胜出解锁铁箱奖池） →", 48)
+		fight_btn.pressed.connect(func(): start_ambush_battle.emit())
+		box.add_child(fight_btn)
+	else:
+		box.add_child(_leave_button("继续深入 →"))
 
 
 func _leave_button(text: String) -> Button:

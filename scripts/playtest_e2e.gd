@@ -310,8 +310,8 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 				if bool((p as Dictionary).get("orbit", false)):
 					has_orbit = true
 					break
-			var ideal_far := 92.0 if has_orbit else 270.0
-			var ideal_near := 62.0 if has_orbit else 195.0
+			var ideal_far := 92.0 if has_orbit else 185.0
+			var ideal_near := 62.0 if has_orbit else 125.0
 			var dt := 0.05
 			var venting := false
 			while not arena.room_cleared and not arena.battle_over and arena.sim_elapsed < 75.0:
@@ -326,17 +326,15 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 						arena.aim_dir = dir
 						arena.sim_move_input = dir
 						arena.sim_fire_held = true
+						if arena.dash_cd <= 0.0:
+							arena._try_dash()
 					else:
-						if arena.aberration.value >= 74.0:
-							venting = true
-						elif arena.aberration.value <= 42.0:
-							venting = false
-						arena.aim_dir = -dir if venting else dir
+						arena.aim_dir = dir
 						var strafe := Vector2(-dir.y, dir.x)
 						var is_boss_room := flow.room_type == "boss"
-						var eff_far := 92.0 if has_orbit else (315.0 if is_boss_room else ideal_far)
-						var eff_near := 62.0 if has_orbit else (230.0 if is_boss_room else ideal_near)
-						var mv := (-dir + strafe * 0.45) if venting else ((dir + strafe * 0.55) if dist > eff_far else ((-dir + strafe * 0.65) if dist < eff_near else strafe))
+						var eff_far := 92.0 if has_orbit else (200.0 if is_boss_room else ideal_far)
+						var eff_near := 62.0 if has_orbit else (140.0 if is_boss_room else ideal_near)
+						var mv := ((dir + strafe * 0.55) if dist > eff_far else ((-dir + strafe * 0.65) if dist < eff_near else strafe))
 						var wall_push := Vector2.ZERO
 						if arena.player_pos.x < 245.0:
 							wall_push.x += 1.2
@@ -348,16 +346,17 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 							wall_push.y -= 1.2
 						if wall_push.length_squared() > 0.01:
 							mv = (mv * 0.45 + wall_push.normalized()).normalized()
-						var danger := dist < 82.0
+						var graze_r := 115.0 if arena.aberration.value >= 62.0 else 72.0
+						var danger := dist < 82.0 or (arena.aberration.value >= 72.0 and dist < 130.0)
 						if not danger:
 							for eb in arena.enemy_bullets:
-								if ((eb as Dictionary).get("pos", Vector2.ZERO) as Vector2).distance_to(arena.player_pos) < 72.0:
+								if ((eb as Dictionary).get("pos", Vector2.ZERO) as Vector2).distance_to(arena.player_pos) < graze_r:
 									danger = true
 									break
 						arena.sim_move_input = mv.normalized()
 						if danger and arena.dash_cd <= 0.0:
 							arena._try_dash()
-						arena.sim_fire_held = not venting
+						arena.sim_fire_held = true
 				else:
 					arena.sim_fire_held = false
 				arena.step_sim(dt)
@@ -374,26 +373,86 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 			# Pick modal rewards inside flow
 			while flow.phase in ["reward_link", "reward_passive", "reward_weapon"]:
 				if flow.phase == "reward_link":
+					var score_lc := func(lc: Dictionary) -> float:
+						var lid_c := str(lc.get("id", ""))
+						if lid_c == "link_mirror_oil":
+							return -100.0
+						var sk := str(lc.get("spell_kind", ""))
+						if sk == "trigger":
+							return -50.0
+						var sc := float(lc.get("base_damage", 0.0)) * 1.4
+						if sk == "modifier":
+							sc += 18.0
+						elif sk == "projectile":
+							sc += 14.0
+						elif sk == "summon":
+							sc += 12.0
+						for ef in lc.get("effects", []):
+							var et := str((ef as Dictionary).get("type", ""))
+							var ev := float((ef as Dictionary).get("value", 0.0))
+							if et in ["damage_add", "damage_mul", "multicast", "count_add", "pierce_add", "homing", "aoe_radius", "chain_lightning", "burn_dps"]:
+								sc += 16.0 + ev * 2.0
+						return sc
 					var pick_idx := 0
+					var best_sc := -999.0
 					for ci in flow.link_choices.size():
-						var lc: Dictionary = flow.link_choices[ci]
-						if str(lc.get("spell_kind", "")) == "modifier":
+						var sc: float = score_lc.call(flow.link_choices[ci] as Dictionary)
+						if sc > best_sc:
+							best_sc = sc
 							pick_idx = ci
-							break
+					if best_sc < 30.0 and flow.can_reroll_reward():
+						flow.reroll_current_reward()
+						best_sc = -999.0
+						pick_idx = 0
+						for ci in flow.link_choices.size():
+							var sc2: float = score_lc.call(flow.link_choices[ci] as Dictionary)
+							if sc2 > best_sc:
+								best_sc = sc2
+								pick_idx = ci
 					flow.pick_link(str(flow.link_choices[pick_idx].id))
 					if flow.chain.has("") and not flow.owned_links.is_empty():
-						flow.equip_link(str((flow.owned_links.back() as Dictionary).uid))
+						var last_u: Dictionary = flow.owned_links.back()
+						var last_def := flow.db.link(str(last_u.get("id", "")))
+						var last_kind := str(last_def.get("spell_kind", ""))
+						if str(last_u.get("id", "")) != "link_mirror_oil" and last_kind != "trigger":
+							flow.equip_link(str(last_u.uid))
 				elif flow.phase == "reward_passive":
 					flow.pick_passive(str(flow.passive_choices[0].id))
 					if not flow.owned_passives.is_empty():
 						flow.toggle_passive(str((flow.owned_passives.back() as Dictionary).uid))
 				elif flow.phase == "reward_weapon":
-					flow.skip_weapon_offer()
+					if not flow.weapon_choices.is_empty() and int((flow.weapon_choices[0] as Dictionary).get("link_slots", 4)) > flow.chain_slot_cap() and flow.owned_links.size() >= 3:
+						flow.pick_weapon_offer(str(flow.weapon_choices[0].id))
+						for item_raw in flow.owned_links:
+							if not flow.chain.has(""):
+								break
+							var u_it: Dictionary = item_raw
+							var uid_s := str(u_it.get("uid", ""))
+							var ld := flow.db.link(str(u_it.get("id", "")))
+							var lk_s := str(ld.get("spell_kind", ""))
+							if not flow.chain.has(uid_s) and str(u_it.get("id", "")) != "link_mirror_oil" and lk_s != "trigger":
+								flow.equip_link(uid_s)
+						if flow.equipped_link_count() == 0:
+							flow.switch_weapon_slot(0)
+					else:
+						flow.skip_weapon_offer()
 			var doors := arena.room_doors
 			arena.free()
 			if doors.is_empty():
 				break
-			var dest := flow.enter_door_from_arena(doors[0] as Dictionary)
+			var picked_door: Dictionary = doors[0] as Dictionary
+			if doors.size() >= 2:
+				var rt0 := str((doors[0] as Dictionary).get("room_type", ""))
+				var rt1 := str((doors[1] as Dictionary).get("room_type", ""))
+				if flow.hp < 75 and rt1 == "rest":
+					picked_door = doors[1] as Dictionary
+				elif flow.hp < 75 and rt0 == "rest":
+					picked_door = doors[0] as Dictionary
+				elif rt1 in ["reward", "shop", "rest"] and not (rt0 in ["reward", "shop", "rest"]):
+					picked_door = doors[1] as Dictionary
+				elif rt0 == "elite" and rt1 != "elite":
+					picked_door = doors[1] as Dictionary
+			var dest := flow.enter_door_from_arena(picked_door)
 			if dest == "result_clear":
 				break
 		else:
@@ -404,12 +463,26 @@ func _test_live_10_room_floor_playthrough(db: Content) -> void:
 				# v0.2.0 局内新武为空槽：AI 若捡到新武仅当当前武已有配置时不切到空武
 				if flow.equipped_link_count() == 0 and flow.carried_weapons.size() >= 2:
 					flow.switch_weapon_slot(0)
-			elif flow.room_type == "shop" and flow.shop_items.size() > 1:
-				flow.shop_buy(1)
+			elif flow.room_type == "event":
+				flow.choose_event_option("b")
+			elif flow.room_type == "shop" and not flow.shop_items.is_empty():
+				if flow.hp < 80:
+					flow.shop_buy(flow.shop_items.size() - 1)
+				for si in flow.shop_items.size() - 1:
+					var sh: Dictionary = flow.shop_items[si]
+					if str(sh.get("kind", "")) == "passive" or (str(sh.get("kind", "")) == "link" and str((sh.get("item", {}) as Dictionary).get("spell_kind", "")) != "trigger" and str((sh.get("item", {}) as Dictionary).get("id", "")) != "link_mirror_oil"):
+						flow.shop_buy(si)
+						break
 			flow.continue_non_combat()
 			flow.next_stage()
 			if flow.phase == "route_choice" and not flow.route_choices.is_empty():
-				flow.choose_route(0)
+				var rc_idx := 0
+				if flow.route_choices.size() >= 2:
+					if flow.hp < 70 and str(flow.route_choices[1]) == "rest":
+						rc_idx = 1
+					elif str(flow.route_choices[0]) == "elite":
+						rc_idx = 1
+				flow.choose_route(rc_idx)
 			if flow.phase == "prep":
 				flow.enter_action_battle()
 	_check(cleared_rooms >= 5 and flow.phase != "defeat", "AI 实玩整层通关（连续打穿 %d 间战斗并击败第1层 Boss，余血 %d/%d）" % [cleared_rooms, flow.hp, flow.max_hp()])

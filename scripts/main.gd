@@ -65,7 +65,7 @@ func _ready() -> void:
 	room_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	room_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	room_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	room_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(room_art)
 
 	var shade := ColorRect.new()
@@ -493,7 +493,14 @@ func _show_non_combat() -> void:
 	var screen := NonCombatScreen.new()
 	screen.setup(flow)
 	screen.leave.connect(func(): call_deferred("_leave_non_combat"))
+	screen.start_ambush_battle.connect(func(): call_deferred("_enter_event_ambush_battle"))
 	_mount(screen)
+
+
+func _enter_event_ambush_battle() -> void:
+	if flow != null and flow.begin_event_ambush():
+		_save_active_run()
+		_show_battle()
 
 
 func _leave_non_combat() -> void:

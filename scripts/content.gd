@@ -5,6 +5,8 @@ var weapons := {}
 var links := {}
 var passives := {}
 var enemies := {}
+var origins := {}
+var events := {}
 var rooms := {}
 var floor_sizes := {}
 var floor_routes := {}
@@ -14,6 +16,8 @@ var weapon_list: Array = []
 var link_list: Array = []
 var passive_list: Array = []
 var enemy_list: Array = []
+var origin_list: Array = []
+var event_list: Array = []
 var aberrations_by_base := {}
 var errors: PackedStringArray = []
 
@@ -173,6 +177,8 @@ func load_all() -> void:
 	var link_doc = _read("res://data/links.json")
 	var passive_doc = _read("res://data/passives.json")
 	var enemy_doc = _read("res://data/enemies.json")
+	var origin_doc = _read("res://data/origins.json")
+	var event_doc = _read("res://data/events.json")
 	var room_doc = _read("res://data/rooms.json")
 	var fusion_doc = _read("res://data/fusions.json")
 	balance = _read("res://data/balance.json")
@@ -181,10 +187,14 @@ func load_all() -> void:
 	link_list = link_doc.get("items", [])
 	passive_list = passive_doc.get("items", [])
 	enemy_list = enemy_doc.get("items", [])
+	origin_list = origin_doc.get("items", [])
+	event_list = event_doc.get("items", [])
 	weapons = _index(weapon_list)
 	links = _index(link_list)
 	passives = _index(passive_list)
 	enemies = _index(enemy_list)
+	origins = _index(origin_list)
+	events = _index(event_list)
 	aberrations_by_base = {}
 	for e in enemy_list:
 		if bool(e.get("is_aberration", false)):
@@ -217,6 +227,14 @@ func passive(id: String) -> Dictionary:
 
 func enemy(id: String) -> Dictionary:
 	return enemies.get(id, {})
+
+
+func origin(id: String) -> Dictionary:
+	return origins.get(id, {})
+
+
+func event_def(id: String) -> Dictionary:
+	return events.get(id, {})
 
 
 func aberrations_for(base_enemy_id: String) -> Array:
@@ -401,6 +419,10 @@ func _validate() -> void:
 		errors.append("遗物数量不在 50~55 范围（当前 %d）" % passive_list.size())
 	if not fusions.is_empty():
 		errors.append("Phase 1 应彻底清空仪式合成表（当前 %d）" % fusions.size())
+	if origin_list.size() < 3:
+		errors.append("调查员出身数量不足 3（当前 %d）" % origin_list.size())
+	if event_list.size() < 6:
+		errors.append("深廊奇遇事件数量不足 6（当前 %d）" % event_list.size())
 	var w_arch := {}
 	var l_arch := {}
 	var p_arch := {}

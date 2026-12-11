@@ -1,0 +1,40 @@
+{
+  "_note": "v0.3.2 调查员出身系统（3 项初始背景与专属机制底座）。",
+  "items": [
+    {
+      "id": "origin_innsmouth_detective",
+      "name": "印斯茅斯退伍警探",
+      "weapon_id": "weapon_revolver_old",
+      "badge": "近身泄压 · 机动",
+      "summary": "初始配装：印斯茅斯旧左轮\n极限闪避（擦弹）泄压 +5%（10% → 15%）；翻滚冷却 -10%。",
+      "flavor": "风衣口袋里还留着海港警局的黄铜警徽，贴身滑步时本能压下枪口散热。",
+      "mechanics": {
+        "graze_vent_bonus": 5.0,
+        "dash_cd_mul": 0.90
+      }
+    },
+    {
+      "id": "origin_mu_folklorist",
+      "name": "密大民俗学者",
+      "weapon_id": "weapon_brass_gramophone",
+      "badge": "广域照明 · 控场",
+      "summary": "初始配装：密大手摇留声机\n所有法术光照区域留存 +1.5 秒，有效基础半径 +15%。",
+      "flavor": "熟读《无名祭祀书》的民俗讲师，知道该把每一寸磷光留在墙角多亮几拍。",
+      "mechanics": {
+        "light_zone_duration_bonus": 1.5,
+        "light_zone_radius_mul": 1.15
+      }
+    },
+    {
+      "id": "origin_arkham_escapee",
+      "name": "阿卡姆逃院患者",
+      "weapon_id": "weapon_living_specimen_box",
+      "badge": "高压狂暴 · 召唤",
+      "summary": "初始配装：阿卡姆活体标本箱\n畸变 ≥50% 时全部造物激活狂暴态，且移除寿命减半/掉血惩罚（保留攻速强化与阵亡爆裂）。",
+      "flavor": "指甲缝里嵌着病历卡碎片——越接近疯狂临界线，养在玻璃箱里的触肢越听话。",
+      "mechanics": {
+        "no_summon_hp_penalty_at_50": true
+      }
+    }
+  ]
+}

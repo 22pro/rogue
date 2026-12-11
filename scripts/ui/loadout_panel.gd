@@ -58,7 +58,7 @@ class DragTile:
 			tr.custom_minimum_size = Vector2(24, 24)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			row.add_child(tr)
 		var lbl := Label.new()
 		lbl.text = str(drag_payload.get("label", "术式"))
@@ -293,9 +293,11 @@ func _rebuild() -> void:
 	if not has_spell and not flow.fallen_god_mode:
 		sum_col.add_child(Kit.label("⚠ 当前载匣尚未装入有效的【投射】或【召唤】术式，将无法施法！请从下方背包拖入或右键装入。", 14, Color("ff7875")))
 	else:
-		var stats_text := "单发冷却 %s · 每次激发 +%s%% 畸变" % [
+		var est_dps := estimate_compiled_dps(compiled_plan)
+		var stats_text := "单发冷却 %s · 每次激发 +%s%% 畸变 · 预估DPS %d" % [
 			Kit.seconds(float(compiled_plan.get("interval", 0.8))),
 			"%.1f" % float(compiled_plan.get("aberration_cost", 4.0)),
+			int(round(est_dps)),
 		]
 		if atype == "specimen_box":
 			stats_text += " · 每次孵2只(共%d类) · 造物继承弹道 %d(0.40×)" % [sum_n, payload_n]
@@ -390,6 +392,36 @@ func _rebuild() -> void:
 	bag_col.add_child(l_grid)
 	bag_panel.add_child(bag_col)
 	add_child(bag_panel)
+
+
+static func estimate_compiled_dps(plan: Dictionary) -> float:
+	if plan.is_empty():
+		return 0.0
+	var interval := maxf(float(plan.get("interval", 0.9)), 0.12)
+	var burst := 0.0
+	for fp_raw in plan.get("front_projectiles", []):
+		var fp: Dictionary = fp_raw
+		var crit_c := clampf(float(fp.get("crit", 0.05)), 0.0, 1.0)
+		var crit_m := maxf(float(fp.get("crit_mult", 2.0)), 1.0)
+		var avg_crit := 1.0 + crit_c * (crit_m - 1.0)
+		var cnt := maxf(float(fp.get("count", 1)), 1.0)
+		burst += float(fp.get("damage", 0.0)) * cnt * avg_crit + float(fp.get("dot_dps", 0.0)) * 2.5
+	if bool(plan.get("has_rear_mirror", false)):
+		var ratio := float(plan.get("rear_mirror_ratio", 0.85))
+		for bp_raw in plan.get("back_projectiles", []):
+			var bp: Dictionary = bp_raw
+			var crit_c2 := clampf(float(bp.get("crit", 0.05)), 0.0, 1.0)
+			var crit_m2 := maxf(float(bp.get("crit_mult", 2.0)), 1.0)
+			var cnt2 := maxf(float(bp.get("count", 1)), 1.0)
+			burst += float(bp.get("damage", 0.0)) * cnt2 * (1.0 + crit_c2 * (crit_m2 - 1.0)) * ratio
+	var summon_dps := 0.0
+	for sp_raw in plan.get("summon_spawns", []):
+		var sp: Dictionary = sp_raw
+		var s_cd := maxf(float(sp.get("attack_interval", 1.1)), 0.18)
+		var s_cap := clampf(float(sp.get("max_count", 2)), 1.0, 8.0)
+		var s_dmg := float(sp.get("damage", 0.0))
+		summon_dps += (s_dmg / s_cd) * minf(s_cap, 3.0) * 0.65
+	return (burst / interval) + summon_dps
 
 
 func _build_chain_slot(index: int, step_info: Dictionary, link_info: Dictionary, db: Content, slot_cap: int, compiled_stat: Dictionary = {}) -> Control:
